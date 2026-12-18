@@ -1,0 +1,39 @@
+# Windward · Merchants of the Caribbean
+
+A browser sailing and trading game in the spirit of Port Royale, set in the Caribbean of 1665.
+Sail between eight ports, buy goods where they are made, sell them where they are wanted, and grow your fortune.
+
+Play in the browser on iPhone (Safari) or on a desktop. No installs, no libraries, no external assets.
+Every picture is drawn with canvas / CSS / SVG, and every sound is made with the Web Audio API.
+
+## Play
+
+Open the GitHub Pages link for this repository (root `index.html`).
+
+## How to play
+
+- **Phone:** tap the sea to set a course. Drag to steer. Tap **Half sail** to slow down. When you are near a pier, tap **Trade at ...**.
+- **Desktop:** click the sea to set a course. Arrow keys or A / D turn the ship. W / S set full or half sail. Press E near a port to trade.
+- The compass shows the wind. A fair wind fills the sails; a headwind slows you down.
+- Each port **produces** some goods cheaply and **wants** others. Buying raises the price; selling lowers it.
+- Prices shift every day, and tavern news brings sudden shortages and gluts.
+- Hire crew to sail faster and repair your hull after scraping reefs.
+- Progress saves by itself in this browser (localStorage). Use the menu to save or start again.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Page shell, HUD, title, market and help screens |
+| `style.css` | Pirate-era look, phone-first responsive layout |
+| `js/config.js` | Goods, ports, nations and balance numbers |
+| `js/utils.js` | Math, seeded random, dates, wind |
+| `js/audio.js` | Web Audio sound effects and sea ambience |
+| `js/world.js` | Islands, coastlines, collision, island drawing cache |
+| `js/economy.js` | Supply, demand, prices, daily market drift, news |
+| `js/ship.js` | Sailing, wind, cargo, coast collision |
+| `js/save.js` | Save and load with localStorage |
+| `js/input.js` | Touch, mouse and keyboard input |
+| `js/render.js` | Canvas rendering of sea, islands, ports and ship |
+| `js/ui.js` | HUD, screens and market list |
+| `js/main.js` | Game flow and main loop |
