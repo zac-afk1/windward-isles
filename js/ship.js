@@ -1,0 +1,110 @@
+/* Windward · ship: sailing feel, cargo, collision */
+(function () {
+  'use strict';
+  const W = (window.W = window.W || {});
+  const S = {};
+
+  S.MAX_SPEED = 155;
+  S.TURN_RATE = 2.5;
+
+  S.create = function (x, y, heading) {
+    return {
+      x: x, y: y, heading: heading || 0, speed: 0, sail: 1,
+      gold: W.START_GOLD, cargo: {}, cap: W.CARGO_CAP,
+      hull: 100, maxHull: 100, crew: W.START_CREW, maxCrew: W.MAX_CREW,
+      target: null, scrapCd: 0
+    };
+  };
+
+  S.cargoUsed = function (ship) {
+    let n = 0;
+    for (const k in ship.cargo) n += ship.cargo[k];
+    return n;
+  };
+  S.cargoFree = function (ship) { return Math.max(0, ship.cap - S.cargoUsed(ship)); };
+
+  S.crewFactor = function (ship) { return 0.72 + 0.28 * Math.min(1, ship.crew / W.MAX_CREW); };
+
+  /* Wind blows toward wind.dir. Tailwind fills the sails, headwind slows the ship. */
+  S.windFactor = function (heading, wind) {
+    const dot = Math.cos(heading - wind.dir);
+    return dot >= 0 ? 0.86 + 0.34 * dot : 0.86 + 0.48 * dot;
+  };
+  S.windMood = function (heading, wind) {
+    const f = S.windFactor(heading, wind);
+    if (f > 1.02) return 'fair';
+    if (f > 0.72) return 'steady';
+    return 'against';
+  };
+
+  /* ctrl = { point: {x,y}|null (steer toward this world point), steer: -1|0|1 } */
+  S.update = function (ship, dt, ctrl, wind, world) {
+    const ev = { hit: false, damage: 0, reachedTarget: false };
+    if (ship.scrapCd > 0) ship.scrapCd -= dt;
+
+    let wantHeading = ship.heading;
+    let turning = false;
+
+    if (ctrl.point) {
+      const dx = ctrl.point.x - ship.x, dy = ctrl.point.y - ship.y;
+      if (dx * dx + dy * dy > 25) { wantHeading = Math.atan2(dy, dx); turning = true; }
+    } else if (ship.target) {
+      const dx = ship.target.x - ship.x, dy = ship.target.y - ship.y;
+      if (dx * dx + dy * dy < 20 * 20) { ship.target = null; ev.reachedTarget = true; }
+      else { wantHeading = Math.atan2(dy, dx); turning = true; }
+    }
+
+    if (turning) {
+      const diff = W.angleDiff(ship.heading, wantHeading);
+      const step = S.TURN_RATE * dt;
+      ship.heading += W.clamp(diff, -step, step);
+    } else if (ctrl.steer) {
+      ship.heading += ctrl.steer * S.TURN_RATE * dt;
+    }
+    ship.heading = W.normAngle(ship.heading);
+
+    /* speed */
+    const shallow = world.shallowAt(ship.x, ship.y);
+    const hullF = ship.hull < 25 ? 0.72 : 1;
+    const targetSpeed = S.MAX_SPEED * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF;
+    /* the ship sails only with a course set or while the helm is held; otherwise it drifts to a stop */
+    const active = turning || !!ctrl.steer;
+    const wanted = active ? targetSpeed : 0;
+    const rate = wanted < ship.speed ? 2.2 : 1.5;
+    ship.speed += (wanted - ship.speed) * Math.min(1, dt * rate);
+    if (ship.speed < 0.4 && !active) ship.speed = 0;
+
+    /* move with simple coast sliding */
+    const step = ship.speed * dt;
+    const nx = ship.x + Math.cos(ship.heading) * step;
+    const ny = ship.y + Math.sin(ship.heading) * step;
+    const hit = world.islandAt(nx, ny, 16);
+    if (!hit) {
+      ship.x = nx; ship.y = ny;
+    } else {
+      const hitX = world.islandAt(nx, ship.y, 16);
+      const hitY = world.islandAt(ship.x, ny, 16);
+      let slid = false;
+      if (!hitX) { ship.x = nx; slid = true; }
+      if (!hitY) { ship.y = ny; slid = true; }
+      ship.target = null;
+      if (slid) {
+        ship.speed *= 0.86;
+      } else {
+        ev.hit = true;
+        ship.speed *= 0.25;
+      }
+      if (ship.speed > 80 && ship.scrapCd <= 0) {
+        ship.hull = Math.max(5, ship.hull - 3);
+        ship.scrapCd = 1.8;
+        ev.damage = 3;
+      }
+    }
+
+    ship.x = W.clamp(ship.x, 70, W.WORLD.w - 70);
+    ship.y = W.clamp(ship.y, 70, W.WORLD.h - 70);
+    return ev;
+  };
+
+  W.Ship = S;
+})();
