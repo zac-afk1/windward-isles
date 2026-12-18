@@ -1,0 +1,51 @@
+/* Windward · save and load with browser localStorage */
+(function () {
+  'use strict';
+  const W = (window.W = window.W || {});
+  const Save = {};
+
+  Save.has = function () {
+    try { return !!localStorage.getItem(W.SAVE_KEY); } catch (e) { return false; }
+  };
+
+  Save.save = function (st) {
+    try {
+      const s = st.ship;
+      const data = {
+        v: 1,
+        savedAt: Date.now(),
+        ship: {
+          x: s.x, y: s.y, heading: s.heading, sail: s.sail,
+          gold: s.gold, cargo: s.cargo, cap: s.cap,
+          hull: s.hull, maxHull: s.maxHull, crew: s.crew, maxCrew: s.maxCrew
+        },
+        day: st.day,
+        clock: st.clock,
+        markets: st.markets,
+        news: (st.news || []).slice(0, 6)
+      };
+      localStorage.setItem(W.SAVE_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  Save.load = function () {
+    try {
+      const raw = localStorage.getItem(W.SAVE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || d.v !== 1 || !d.ship) return null;
+      return d;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  Save.clear = function () {
+    try { localStorage.removeItem(W.SAVE_KEY); } catch (e) {}
+  };
+
+  W.Save = Save;
+})();
