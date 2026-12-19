@@ -97,6 +97,14 @@
         }
       }
     }
+    /* average prices paid for goods in the hold (old saves have none) */
+    ship.cost = {};
+    if (s.cost && typeof s.cost === 'object') {
+      for (const gid in s.cost) {
+        const avg = +s.cost[gid];
+        if (ship.cargo[gid] > 0 && isFinite(avg) && avg > 0) ship.cost[gid] = Math.round(avg * 100) / 100;
+      }
+    }
     ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
 
     st.day = Math.max(0, +d.day || 0);
@@ -245,7 +253,8 @@
     W.Audio.play('deny');
   }
 
-  function trade(goodId, action) {
+  /* action = 'buy' or 'sell'. unit = 1, 10, 50 or 'max' (trade size chosen in the market) */
+  function trade(goodId, action, unit) {
     const st = G.state;
     if (G.mode !== 'market' || !st.docked) return;
     const port = W.Ports.byId[st.docked];
@@ -253,13 +262,14 @@
     if (!port || !good) return;
     const ps = st.markets[port.id][goodId];
     const ship = st.ship;
-    const want = action.slice(-2) === '10' ? 10 : 1;
-    const buying = action.indexOf('buy') === 0;
+    const all = unit === 'max';
+    const want = all ? Infinity : Math.max(1, Math.floor(+unit || 1));
+    const buying = action === 'buy';
 
     if (buying) {
       const maxByStock = Math.max(0, Math.floor(ps.stock) - 5);
       const free = W.Ship.cargoFree(ship);
-      const limit = Math.min(want, maxByStock, free);
+      const limit = all ? Math.min(maxByStock, free) : Math.min(want, maxByStock, free);
       if (limit <= 0) {
         deny(free <= 0 ? 'Your cargo hold is full.' : 'This market has no stock to sell.');
         return;
@@ -271,24 +281,34 @@
         total += p; qty++;
       }
       if (qty === 0) { deny('Not enough gold for even one ' + good.name + '.'); return; }
+      W.Ship.recordBuy(ship, goodId, qty, total);
       W.Econ.applyBuy(ps, qty);
       ship.gold -= total;
       ship.cargo[goodId] = (ship.cargo[goodId] || 0) + qty;
       W.Audio.play('buy');
       const partial = qty < want;
+      const avg = W.Ship.costOf(ship, goodId);
       UI.toast('Bought ' + qty + ' ' + good.name + ' for ' + W.fmt(total) + ' gold.'
-        + (partial ? (free < want ? ' Cargo hold or purse is nearly full.' : ' That is all you could take.') : ''), 'ok');
+        + (avg != null ? ' Average paid: ' + avg.toFixed(1) + ' each.' : '')
+        + (partial ? ' Cargo hold or purse is nearly full.' : ''), 'ok');
     } else {
       const owned = ship.cargo[goodId] || 0;
-      const qty = Math.min(want, owned);
+      const qty = all ? owned : Math.min(want, owned);
       if (qty <= 0) { deny('No ' + good.name + ' in your hold to sell.'); return; }
+      const avg = W.Ship.costOf(ship, goodId);
       const total = W.Econ.quoteSell(ps, good, qty);
       W.Econ.applySell(ps, qty);
       ship.gold += total;
-      ship.cargo[goodId] = owned - qty;
-      if (ship.cargo[goodId] <= 0) delete ship.cargo[goodId];
+      const left = owned - qty;
+      if (left > 0) ship.cargo[goodId] = left;
+      else { delete ship.cargo[goodId]; W.Ship.recordSell(ship, goodId, 0); }
       W.Audio.play('sell');
-      UI.toast('Sold ' + qty + ' ' + good.name + ' for ' + W.fmt(total) + ' gold.', 'ok');
+      let plTxt = '';
+      if (avg != null) {
+        const pl = Math.round(total - qty * avg);
+        plTxt = pl >= 0 ? ' Profit +' + W.fmt(pl) + ' gold.' : ' Loss -' + W.fmt(Math.abs(pl)) + ' gold.';
+      }
+      UI.toast('Sold ' + qty + ' ' + good.name + ' for ' + W.fmt(total) + ' gold.' + plTxt, 'ok');
     }
 
     W.Econ.notePrices(st, port.id);
