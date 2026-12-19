@@ -105,59 +105,139 @@
     }
     if (!isFinite(st.activeShip)) st.activeShip = 0;
     st.activeShip = W.clamp(Math.floor(st.activeShip), 0, st.ships.length - 1);
-    st.ship = st.ships[st.activeShmeŠw¬ãMür«±Ë­N­¢‰Z–·šw*Ú:+y§m…é«y§m¢‰hºÚn¶'dæ2²ÕÒGâzWlµÚ.¶‡ß±ëzç¾\ÙÎˆ	ÔİÚ]ÚÈ[›İ\ˆÚ\™Y›Ü™H[İHÙ[\ÈÛ™K‰ÈNÂˆYˆ
-İœÚ\Ë›[™İHJH™]\›ˆÈÚÎˆ˜[ÙK\ÙÎˆ	Ö[İH]\İÙY\]X\İÛ™HÚ\‰ÈNÂˆÛÛœİHË\SÙŠ\RY
-NÂˆÛÛœİ™Y[™HX]œ›İ[™
-œšXÙH
-ˆJNÂˆİœÚ\ËœÜXÙJYJNÂˆYˆ
-Yİ˜Xİ]™TÚ\
-Hİ˜Xİ]™TÚ\OHNÂˆİœÚ\HİœÚ\ÖÜİ˜Xİ]™TÚ\NÂˆİœÚ\™ÛÛ
-ÏH™Y[™ÂˆËœŞ[˜Êİ
-NÂˆ™]\›ˆÈÚÎˆYK\ÙÎˆ	ÔÛÛH	È
-È›˜[YH
-È	È›Üˆ	È
-ÈË™›]
-™Y[™
-H
-È	ÈÛÛ‰ÈNÂˆNÂ‚ˆÊˆKKKKKKKKKHØ]™HÈØYKKKKKKKKKH
-‹ÂˆËœØ]™TÚ\H[˜İ[Ûˆ
-Ú\
-HÂˆ™]\›ˆÂˆ\NˆÚ\\H	ÜÛÛÜ	ËˆˆÚ\NˆÚ\KXY[™ÎˆÚ\šXY[™ËØZ[ˆÚ\œØZ[ˆÛÛˆÚ\™ÛÛØ\™ÛÎˆÚ\˜Ø\™ÛËÛÜİˆÚ\˜ÛÜİßKØ\ˆÚ\˜Ø\ˆ[ˆÚ\š[X^[ˆÚ\›X^[Ü™]ÎˆÚ\˜Ü™]ËX^Ü™]ÎˆÚ\›X^Ü™]Ëˆ\ˆÚ\\ÈÈÛˆÚ\\šÛİ[œÎˆÚ\\™İ[œÈ[ˆÚ\\š[ØZ[ÎˆÚ\\œØZ[ÈHˆ[ˆ˜\ÙPØ\ˆÚ\˜˜\ÙPØ\˜\ÙSX^[ˆÚ\˜˜\ÙSX^[˜\ÙSX^Ü™]ÎˆÚ\˜˜\ÙSX^Ü™]Ëˆ˜\ÙTÜYYˆÚ\˜˜\ÙTÜYYX^ÜYYˆÚ\›X^ÜYY\›”˜]NˆÚ\\›”˜]K˜\ÙQİ[œÎˆÚ\˜˜\ÙQİ[œÂˆNÂˆNÂ‚ˆË™œ›ÛTØ]™HH[˜İ[Ûˆ
-ÊHÂˆÛÛœİ\HH
-È	‰ˆË˜RYÜË\WJHÈË\Hˆ	ÜÛÛÜ	ÎÂˆÛÛœİÚ\HË”Ú\˜Ü™X]J\Ñš[š]JË
-HÈ
-ÜËˆ\Ñš[š]JËJHÈ
-ÜËHˆ\Ñš[š]JËšXY[™ÊHÈ
-ÜËšXY[™Èˆ\JNÂˆYˆ
-\Ñš[š]JËœØZ[
-JHÚ\œØZ[HËœØZ[HNHÈHˆNÂˆÚ\™ÛÛHX]›X^
-X]™›ÛÜŠ
-ÜË™ÛÛ
-JNÂˆË•\Ü˜Y\Ë›ØYÚ\
-Ú\ÈßJNÂˆÚ\š[HË˜Û[\
-X]œ›İ[™
+    st.ship = st.ships[st.activeShip];
+    if (!st.visitedPorts) st.visitedPorts = [];
+    if (!st.unlockedShips || typeof st.unlockedShips !== 'object') st.unlockedShips = {};
+  };
 
-ÜËš[Ú\›X^[
-KKÚ\›X^[
-NÂˆÚ\˜Ü™]ÈHË˜Û[\
-X]œ›İ[™
+  S.activeIndex = function (st) { S.ensureState(st); return st.activeShip; };
+  S.ownedIndex = function (st, typeId) {
+    S.ensureState(st);
+    for (let i = 0; i < st.ships.length; i++) if (st.ships[i].type === typeId) return i;
+    return -1;
+  };
+  S.isOwned = function (st, typeId) { return S.ownedIndex(st, typeId) >= 0; };
 
-ÜË˜Ü™]ÈÚ\›X^Ü™]ÊKKÚ\›X^Ü™]ÊNÂˆÚ\˜Ø\™ÛÈHßNÂˆ]\ÙYHÂˆYˆ
-È	‰ˆË˜Ø\™ÛÊHÂˆ›Üˆ
-ÛÛœİÚY[ˆË˜Ø\™ÛÊHÂˆÛÛœİˆHX]™›ÛÜŠ
-ÜË˜Ø\™ÛÖÙÚYH
-NÂˆYˆ
-Ë‘ÛÛÙË˜RYÙÚYH	‰ˆˆˆ	‰ˆ\ÙYÚ\˜Ø\
-HÂˆÛÛœİZÙHHX]›Z[Š‹Ú\˜Ø\H\ÙY
-NÂˆÚ\˜Ø\™ÛÖÙÚYHHZÙNÈ\ÙY
-ÏHZÙNÂˆBˆBˆBˆÚ\˜ÛÜİHßNÂˆYˆ
-È	‰ˆË˜ÛÜİ	‰ˆ\[ÙˆË˜ÛÜİOOH	ÛØš™Xİ	ÊHÂˆ›Üˆ
-ÛÛœİÚY[ˆË˜ÛÜİ
-HÂˆÛÛœİ]™ÈH
-ÜË˜ÛÜİÙÚYNÂˆYˆ
-Ú\˜Ø\™ÛÖÙÚYHˆ	‰ˆ\Ñš[š]J]™ÊH	‰ˆ]™Èˆ
-HÚ\˜ÛÜİÙÚYHHX]œ›İ[™
-]™È
-ˆL
-HÈLÂˆBˆBˆÚ\œÜYYHÈÚ\\™Ù]H[ÈÚ\œ›İ]HH×NÈÚ\œØÜ˜\ÙHÂˆË˜\U\JÚ\\JNÂˆ™]\›ˆÚ\ÂˆNÂ‚ˆË”Ú\ÈHÎÂŸJJ
-NÂ
+  S.sync = function (st) {
+    if (!st) return;
+    S.ensureState(st);
+    TYPES.forEach(function (t) {
+      if (S.isUnlocked(t.id, st)) st.unlockedShips[t.id] = true;
+    });
+  };
+
+  /* ---------- actions ---------- */
+  S.buy = function (st, typeId) {
+    S.ensureState(st);
+    const t = S.typeOf(typeId);
+    if (typeId === 'sloop') return { ok: false, msg: 'You already start with a Sloop.' };
+    if (!S.isUnlocked(typeId, st)) return { ok: false, msg: S.unlockHint(t, st) };
+    if (S.isOwned(st, typeId)) return { ok: false, msg: 'You already own a ' + t.name + '.' };
+    const active = st.ship;
+    if (active.gold < t.price) return { ok: false, msg: 'Not enough gold. ' + t.name + ' costs ' + W.fmt(t.price) + ' gold.' };
+
+    const port = st.docked ? W.Ports.byId[st.docked] : null;
+    let x = active.x, y = active.y, heading = active.heading;
+    if (port) {
+      const a = port.dockAngle;
+      x = port.dock.x + Math.cos(a) * 40;
+      y = port.dock.y + Math.sin(a) * 40;
+      heading = a;
+    }
+    const newShip = S.createShip(t.id, x, y, heading);
+    active.gold -= t.price;
+    st.ships.push(newShip);
+    S.sync(st);
+    return { ok: true, ship: newShip, msg: 'Bought a ' + t.name + ' for ' + W.fmt(t.price) + ' gold.' };
+  };
+
+  S.switchTo = function (st, typeId) {
+    S.ensureState(st);
+    const idx = S.ownedIndex(st, typeId);
+    if (idx < 0) return { ok: false, msg: 'You do not own a ' + S.typeOf(typeId).name + '.' };
+    if (idx === st.activeShip) return { ok: true, msg: 'Already sailing the ' + st.ship.type + '.' };
+    if (!st.docked) return { ok: false, msg: 'You can only change ships while docked.' };
+
+    const port = W.Ports.byId[st.docked];
+    const old = st.ships[st.activeShip];
+    // move the captain's purse with them
+    const purse = old.gold;
+    old.gold = 0;
+    const ship = st.ships[idx];
+    ship.gold = purse;
+    // park at the dock
+    if (port) {
+      const a = port.dockAngle;
+      ship.x = port.dock.x + Math.cos(a) * 34;
+      ship.y = port.dock.y + Math.sin(a) * 34;
+      ship.heading = a;
+      ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
+    }
+    st.activeShip = idx;
+    st.ship = ship;
+    S.sync(st);
+    return { ok: true, ship: ship, msg: 'You now sail the ' + S.typeOf(typeId).name + '.' };
+  };
+
+  S.sell = function (st, typeId) {
+    S.ensureState(st);
+    const idx = S.ownedIndex(st, typeId);
+    if (idx < 0) return { ok: false, msg: 'You do not own a ' + S.typeOf(typeId).name + '.' };
+    if (idx === st.activeShip) return { ok: false, msg: 'Switch to another ship before you sell this one.' };
+    if (st.ships.length <= 1) return { ok: false, msg: 'You must keep at least one ship.' };
+    const t = S.typeOf(typeId);
+    const refund = Math.round(t.price * 0.5);
+    st.ships.splice(idx, 1);
+    if (idx < st.activeShip) st.activeShip -= 1;
+    st.ship = st.ships[st.activeShip];
+    st.ship.gold += refund;
+    S.sync(st);
+    return { ok: true, msg: 'Sold the ' + t.name + ' for ' + W.fmt(refund) + ' gold.' };
+  };
+
+  /* ---------- save / load ---------- */
+  S.saveShip = function (ship) {
+    return {
+      type: ship.type || 'sloop',
+      x: ship.x, y: ship.y, heading: ship.heading, sail: ship.sail,
+      gold: ship.gold, cargo: ship.cargo, cost: ship.cost || {}, cap: ship.cap,
+      hull: ship.hull, maxHull: ship.maxHull, crew: ship.crew, maxCrew: ship.maxCrew,
+      up: ship.up ? { hold: ship.up.hold || 0, guns: ship.up.guns || 0, hull: ship.up.hull || 0, sails: ship.up.sails || 0 } : null,
+      baseCap: ship.baseCap, baseMaxHull: ship.baseMaxHull, baseMaxCrew: ship.baseMaxCrew,
+      baseSpeed: ship.baseSpeed, maxSpeed: ship.maxSpeed, turnRate: ship.turnRate, baseGuns: ship.baseGuns
+    };
+  };
+
+  S.fromSave = function (s) {
+    const type = (s && S.byId[s.type]) ? s.type : 'sloop';
+    const ship = W.Ship.create(isFinite(s.x) ? +s.x : 0, isFinite(s.y) ? +s.y : 0, isFinite(s.heading) ? +s.heading : 0, type);
+    if (isFinite(s.sail)) ship.sail = s.sail >= 0.99 ? 1 : 0.5;
+    ship.gold = Math.max(0, Math.floor(+s.gold || 0));
+    W.Upgrades.loadShip(ship, s || {});
+    ship.hull = W.clamp(Math.round(+s.hull || ship.maxHull), 1, ship.maxHull);
+    ship.crew = W.clamp(Math.round(+s.crew || ship.maxCrew), 1, ship.maxCrew);
+    ship.cargo = {};
+    let used = 0;
+    if (s && s.cargo) {
+      for (const gid in s.cargo) {
+        const n = Math.floor(+s.cargo[gid] || 0);
+        if (W.Goods.byId[gid] && n > 0 && used < ship.cap) {
+          const take = Math.min(n, ship.cap - used);
+          ship.cargo[gid] = take; used += take;
+        }
+      }
+    }
+    ship.cost = {};
+    if (s && s.cost && typeof s.cost === 'object') {
+      for (const gid in s.cost) {
+        const avg = +s.cost[gid];
+        if (ship.cargo[gid] > 0 && isFinite(avg) && avg > 0) ship.cost[gid] = Math.round(avg * 100) / 100;
+      }
+    }
+    ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
+    S.applyType(ship, type);
+    return ship;
+  };
+
+  W.Ships = S;
+})();
