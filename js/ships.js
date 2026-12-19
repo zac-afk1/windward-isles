@@ -160,12 +160,10 @@
 
     const port = W.Ports.byId[st.docked];
     const old = st.ships[st.activeShip];
-    // move the captain's purse with them
     const purse = old.gold;
     old.gold = 0;
     const ship = st.ships[idx];
     ship.gold = purse;
-    // park at the dock
     if (port) {
       const a = port.dockAngle;
       ship.x = port.dock.x + Math.cos(a) * 34;
@@ -187,6 +185,7 @@
     if (st.ships.length <= 1) return { ok: false, msg: 'You must keep at least one ship.' };
     const t = S.typeOf(typeId);
     const refund = Math.round(t.price * 0.5);
+    if (W.Routes && typeof W.Routes.onShipSold === 'function') W.Routes.onShipSold(st, idx);
     st.ships.splice(idx, 1);
     if (idx < st.activeShip) st.activeShip -= 1;
     st.ship = st.ships[st.activeShip];
