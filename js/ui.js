@@ -15,7 +15,8 @@
       'menu-resume', 'menu-save', 'menu-help', 'menu-new', 'menu-title', 'help-close',
       'market-list', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
       'tab-market', 'tab-ship', 'mtab-market', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
-      'btn-hire1', 'btn-hire5', 'btn-sailtab'
+      'btn-hire1', 'btn-hire5', 'btn-sailtab',
+      'encounter-screen', 'enc-sub', 'enc-vs', 'enc-fight', 'enc-flee', 'enc-pay'
     ].forEach(function (id) {
       els[id] = $(id);
       if (!els[id]) { try { console.warn('Windward: missing element #' + id); } catch (e) {} }
@@ -89,6 +90,14 @@
     els['btn-sailtab'].addEventListener('click', function () {
       W.Audio.play('click'); UI.handlers.toggleSail(); UI.refreshMarket(UI.stateRef);
     });
+
+    /* pirate encounter */
+    ['fight', 'flee', 'pay'].forEach(function (choice) {
+      els['enc-' + choice].addEventListener('click', function () {
+        W.Audio.play('click');
+        UI.handlers.encounter(choice);
+      });
+    });
   };
 
   UI.setMuteIcon = function (muted) {
@@ -118,6 +127,7 @@
     els['market-screen'].classList.add('hidden');
     els['menu-screen'].classList.add('hidden');
     els['help-screen'].classList.add('hidden');
+    els['encounter-screen'].classList.add('hidden');
     els['btn-continue'].classList.toggle('hidden', !hasSave);
   };
 
@@ -145,6 +155,25 @@
     els['hint-bar'].classList.remove('fade');
   };
   UI.hideHint = function () { els['hint-bar'].classList.add('fade'); };
+
+  /* ---------- pirate encounter ---------- */
+  UI.openEncounter = function (p, demand, ship) {
+    clearTimeout(toastTimer);
+    if (els.toast) els.toast.className = '';
+    els['enc-sub'].textContent = 'The ' + p.name + ' has caught your ship at sea. What will you do, Captain?';
+    els['enc-vs'].innerHTML =
+      '<div class="enc-side"><span>Your crew</span><b>' + ship.crew + '</b><small>hull ' + Math.round(ship.hull) + '</small></div>'
+      + '<div class="enc-mid">vs</div>'
+      + '<div class="enc-side"><span>Their crew</span><b>' + p.power + '</b><small>' + p.name + '</small></div>';
+    if (demand > 0) {
+      els['enc-pay'].classList.remove('hidden');
+      els['enc-pay'].textContent = 'Pay ' + W.fmt(demand) + ' gold';
+    } else {
+      els['enc-pay'].classList.add('hidden');
+    }
+    els['encounter-screen'].classList.remove('hidden');
+  };
+  UI.closeEncounter = function () { els['encounter-screen'].classList.add('hidden'); };
 
   /* ---------- market ---------- */
   UI.openMarket = function (port, st) {
