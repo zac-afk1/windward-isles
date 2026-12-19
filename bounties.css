@@ -1,0 +1,103 @@
+/* Windward · Bounty & Job Board (self-contained styles) */
+
+/* ---------- HUD Jobs button ---------- */
+.pill-btn.jobs-btn {
+  background: rgba(34, 22, 12, .88); color: #f4e4c1; border-color: rgba(226, 178, 74, .65);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .35); padding: 10px 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.pill-btn.jobs-btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.pill-btn.jobs-btn.ready {
+  border-color: #9be48f; color: #d9ffd2;
+  animation: jobsPulse 1.6s infinite;
+}
+@keyframes jobsPulse {
+  0% { box-shadow: 0 3px 0 #1f5a2a, 0 0 0 0 rgba(155, 228, 143, .55); }
+  70% { box-shadow: 0 3px 0 #1f5a2a, 0 0 0 10px rgba(155, 228, 143, 0); }
+  100% { box-shadow: 0 3px 0 #1f5a2a, 0 0 0 0 rgba(155, 228, 143, 0); }
+}
+.jobs-badge {
+  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px;
+  background: #ffd873; color: #2c1606; font-size: 11.5px; font-weight: 800;
+  display: inline-grid; place-items: center; line-height: 1;
+}
+.jobs-badge.hidden { display: none !important; }
+/* Jobs button in the port footer beside Set Sail (seen while docked) */
+#market-screen .m-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+#market-screen .m-foot .btn { flex: 1 1 190px; width: auto; min-width: 0; max-width: 320px; }
+#market-screen .m-foot .btn.jobs-port-btn {
+  flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 8px 14px; font-weight: 800;
+}
+#market-screen .m-foot .btn.jobs-port-btn.ready { border-color: #3f9a61; color: #1f6b3a; box-shadow: 0 0 0 2px rgba(63, 154, 97, .25); }
+
+/* very narrow phones: hide the wind words so the bottom row still fits */
+@media (max-width: 389px) {
+  #hud-bottom .wind-text { display: none; }
+  #hud-bottom #wind-box { padding: 5px 6px; }
+}
+
+/* ---------- Job board panel ---------- */
+#bounty-screen { z-index: 50; }
+.bounty-panel {
+  width: min(560px, 100%); max-height: 100%; margin: auto;
+  display: flex; flex-direction: column; overflow: hidden;
+  padding: clamp(14px, 3.4vw, 24px);
+}
+.bounty-panel h2 { margin-bottom: 8px; }
+.bounty-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; flex: none; }
+.bounty-stat {
+  background: rgba(255, 240, 200, .08); border: 1.5px solid rgba(226, 178, 74, .35);
+  border-radius: 11px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+  min-width: 0; text-align: center;
+}
+.bounty-stat span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #cdb88c; }
+.bounty-stat b { font-size: 15px; color: #ffe6a6; font-variant-numeric: tabular-nums; }
+.bounty-body {
+  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  min-height: 0; padding: 2px 2px 4px;
+}
+.bounty-h { font-family: var(--serif); color: var(--gold-l); font-size: 16px; margin: 10px 2px 6px; }
+.bounty-h:first-child { margin-top: 2px; }
+.bounty-empty { margin: 0 2px 8px; font-size: 13px; color: #cdb88c; font-weight: 600; line-height: 1.4; }
+
+/* ---------- Job cards ---------- */
+.job-card {
+  background: rgba(255, 240, 200, .08); border: 1.5px solid rgba(226, 178, 74, .32);
+  border-radius: 13px; padding: 10px 12px; margin-bottom: 8px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.job-card.done { border-color: #7fcf8a; box-shadow: 0 0 0 2px rgba(127, 207, 138, .22); background: rgba(80, 140, 80, .16); }
+.job-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.job-tag {
+  font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px; border: 1px solid;
+}
+.tag-bounty { color: #ffb48f; border-color: rgba(255, 154, 120, .55); background: rgba(176, 58, 46, .22); }
+.tag-delivery { color: #ffe6a6; border-color: rgba(226, 178, 74, .55); background: rgba(226, 178, 74, .16); }
+.tag-explore { color: #9fe4ef; border-color: rgba(134, 220, 236, .5); background: rgba(40, 120, 150, .25); }
+.tag-trade { color: #b5e6a6; border-color: rgba(155, 228, 143, .5); background: rgba(63, 154, 77, .22); }
+.job-days { font-size: 12px; font-weight: 800; color: #d3bd90; white-space: nowrap; }
+.job-card.soon .job-days { color: #ffb48f; }
+.job-card h3 { margin: 0; font-size: 15.5px; color: #fff3cf; line-height: 1.25; }
+.job-card p { margin: 0; font-size: 12.5px; line-height: 1.4; color: #ead9b5; font-weight: 600; }
+.job-bar { height: 9px; border-radius: 99px; background: rgba(0, 0, 0, .45); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.job-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #d99a2b, #ffd873); transition: width .25s; }
+.job-card.done .job-bar i { background: linear-gradient(90deg, #3f9a61, #8fdc9f); }
+.job-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 12px; color: #cdb88c; font-weight: 600; }
+.job-meta b { color: #ffe6a6; font-weight: 800; }
+.job-rep, .job-meta .job-rep { color: #9fe4ef; }
+.job-meta .job-rep b { color: #bfeff7; }
+.job-note { font-size: 11.5px; color: #d3bd90; font-weight: 600; }
+.job-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+.job-btns .btn { min-height: 44px; padding: 8px 16px; }
+.job-btns .bounty-claim { flex: 1 1 auto; }
+.bounty-close { display: block; margin: 10px auto 0; min-width: 160px; flex: none; }
+.bounty-panel .btn:disabled { opacity: .45; }
+
+@media (max-height: 520px) {
+  .bounty-panel { padding: 10px 12px; }
+  .bounty-panel h2 { font-size: 19px; margin-bottom: 4px; }
+  .bounty-top { margin-bottom: 4px; }
+  .bounty-close { margin-top: 6px; min-height: 42px; }
+}
