@@ -44,6 +44,47 @@
     return pts;
   }
 
+  /* The first island that blocks a straight line, or null */
+  function blockAt(x0, y0, x1, y1) {
+    const d = W.dist(x0, y0, x1, y1);
+    const n = Math.max(1, Math.ceil(d / 24));
+    for (let i = 2; i <= n; i++) {
+      const k = i / n;
+      const isl = W.World.islandAt(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 22);
+      if (isl) return isl;
+    }
+    return null;
+  }
+
+  /* Open-water course to any sea point: { target, route }. Goes around islands in the way. */
+  Ch.courseToPoint = function (pt, ship) {
+    let cur = { x: ship.x, y: ship.y };
+    const pts = [];
+    for (let pass = 0; pass < 4; pass++) {
+      const isl = blockAt(cur.x, cur.y, pt.x, pt.y);
+      if (!isl) break;
+      const a0 = Math.atan2(cur.y - isl.y, cur.x - isl.x);
+      const a1 = Math.atan2(pt.y - isl.y, pt.x - isl.x);
+      const diff = W.normAngle(a1 - a0);
+      const sign = diff >= 0 ? 1 : -1;
+      const steps = Math.max(2, Math.ceil(Math.abs(diff) / 0.45));
+      let last = cur;
+      for (let i = 1; i < steps; i++) {
+        const a = a0 + sign * (Math.abs(diff) * i / steps);
+        const r = W.World.coastR(isl, a) + 84;
+        last = {
+          x: W.clamp(isl.x + Math.cos(a) * r, 70, W.WORLD.w - 70),
+          y: W.clamp(isl.y + Math.sin(a) * r, 70, W.WORLD.h - 70)
+        };
+        pts.push(last);
+      }
+      if (last === cur) break;
+      cur = last;
+    }
+    pts.push({ x: pt.x, y: pt.y });
+    return { target: pts[0], route: pts.slice(1) };
+  };
+
   /* Course to a pier: { target, route, approach }. Goes around the island if land is in the way. */
   Ch.courseTo = function (port, ship) {
     const a = port.dockAngle;

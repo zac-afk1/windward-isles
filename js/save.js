@@ -25,6 +25,8 @@
         markets: st.markets,
         news: (st.news || []).slice(0, 6),
         known: st.known || {},
+        fog: W.Fog.save(st),
+        mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y) } : null,
         contracts: st.contracts ? {
           nextId: st.contracts.nextId, done: st.contracts.done,
           active: st.contracts.active, offers: st.contracts.offers
