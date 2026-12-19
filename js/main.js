@@ -4,8 +4,8 @@
   const W = window.W;
   const UI = W.UI;
   const G = {
-    state: null, mode: 'title', paused: false, nearPort: null, encounter: null,
-    t: 0, last: 0, autosaveT: 0, wakeT: 0, hintTimer: null
+    state: null, mode: 'title', paused: false, nearPort: null, encounter: null, battle: null,
+    t: 0, last: 0, autosaveT: 0, wakeT: 0, hintTimer: null, replanT: 0
   };
   W.game = G;
 
@@ -138,6 +138,8 @@
     st.wind.dir = W.windDir(st.clock);
     st.cam.x = ship.x; st.cam.y = ship.y;
     G.state = st;
+    G.battle = null; G.replanT = 0;
+    W.Battle.active = false;
     return true;
   }
 
@@ -171,10 +173,13 @@
       G.state.ship.route = [];
       G.state.ship.speed = 0;
       G.state.wake = [];
+      W.Battle.abort(G.state);
       saveGame(false);
       G.state.pirates = freshPirates();
     }
+    G.battle = null; W.Battle.active = false;
     G.encounter = null; UI.closeEncounter();
+    W.ShipMenu.hide(true);
     G.paused = false; G.mode = 'title'; G.nearPort = null;
     UI.hideMenu();
     UI.showTitle(W.Save.has());
@@ -182,7 +187,7 @@
 
   function dock(port) {
     const st = G.state;
-    if (G.mode !== 'sailing' || G.paused) return;
+    if (G.mode !== 'sailing' || G.paused || G.battle) return;
     G.mode = 'market';
     st.docked = port.id;
     st.ship.target = null;
@@ -342,24 +347,60 @@
     if (!p || G.mode !== 'sailing') return;
     const st = G.state;
     const ship = st.ship;
-    let res;
-    if (choice === 'fight') {
-      res = W.Pirates.fight(ship, p, Math.random);
-      W.Audio.play('cannon');
-      setTimeout(function () { W.Audio.play(res.win ? 'sell' : 'thud'); }, 380);
-    } else if (choice === 'flee') {
-      res = W.Pirates.flee(ship, p, Math.random);
-      W.Audio.play('cannon');
-    } else {
-      res = W.Pirates.pay(ship, p);
-      W.Audio.play('buy');
-    }
     G.encounter = null;
     UI.closeEncounter();
-    W.Pirates.letGo(st, p);
-    UI.toast(res.msg, res.win === false || choice === 'flee' ? 'warn' : 'ok', 4200);
+    if (choice === 'fight') {
+      /* Fight starts a real sea battle: broadsides at sea */
+      const r = W.Battle.start(st, p);
+      if (r.ok) {
+        UI.hideHint();
+        UI.toast('Battle stations! Keep the ' + p.name + ' on your beam, then press Fire.', 'warn', 3400);
+      } else {
+        /* no room for a sea battle here: settle it at once */
+        const res = W.Pirates.fight(ship, p, Math.random);
+        W.Pirates.letGo(st, p);
+        UI.toast(res.msg, res.win === false ? 'warn' : 'ok', 4200);
+      }
+    } else if (choice === 'flee') {
+      const res = W.Pirates.flee(ship, p, Math.random);
+      W.Audio.play('cannon');
+      W.Pirates.letGo(st, p);
+      UI.toast(res.msg, 'warn', 4200);
+    } else {
+      const res = W.Pirates.pay(ship, p);
+      W.Audio.play('buy');
+      W.Pirates.letGo(st, p);
+      UI.toast(res.msg, 'ok', 4200);
+    }
     G.autosaveT = 0;
     saveGame(false);
+  }
+
+  /* ---------- courses and marks ---------- */
+  function setCourseTo(st, pt) {
+    const ship = st.ship;
+    const c = W.Chart.courseToPoint(pt, ship);
+    ship.target = c.target;
+    ship.route = c.route;
+  }
+
+  /* While a mark is set, keep the course clear: re-plan if land gets in the way */
+  function steerMark(st, dt) {
+    const ship = st.ship, m = st.mark;
+    if (!m) return;
+    if (G.replanT > 0) { G.replanT = Math.max(0, G.replanT - dt); return; }
+    const dMark = Math.hypot(m.x - ship.x, m.y - ship.y);
+    if (dMark < 30) return;
+    let need = false;
+    if (!ship.target) {
+      need = dMark > 40;
+    } else if (dMark > 50) {
+      const fx = ship.x + Math.cos(ship.heading) * 54, fy = ship.y + Math.sin(ship.heading) * 54;
+      if (W.World.islandAt(fx, fy, 15)) need = true;
+    }
+    if (!need) return;
+    G.replanT = 0.3;
+    setCourseTo(st, { x: m.x, y: m.y });
   }
 
   /* ---------- input callbacks ---------- */
@@ -379,7 +420,7 @@
   }
 
   function onTap(sx, sy) {
-    if (G.mode !== 'sailing' || G.paused) return;
+    if (G.mode !== 'sailing' || G.paused || G.battle) return;
     W.Audio.init();
     const st = G.state;
     const wp = W.Render.screenToWorld(sx, sy, st.cam);
@@ -400,13 +441,13 @@
       W.Audio.play('deny');
       return;
     }
-    if (W.World.islandAt(wp.x, wp.y, 0)) {
+    if (W.World.islandAt(wp.x, wp.y, 20)) {
       UI.toast('Ships cannot sail on land. Tap open water.', 'warn');
       W.Audio.play('deny');
       return;
     }
-    st.ship.route = [];
-    st.ship.target = { x: wp.x, y: wp.y };
+    G.replanT = 0;
+    setCourseTo(st, { x: wp.x, y: wp.y });
     W.Audio.play('click');
     W.Render.pingAt(wp.x, wp.y);
     UI.hideHint();
@@ -420,6 +461,12 @@
       if (c === 'f') resolveEncounter('fight');
       else if (c === 'r') resolveEncounter('flee');
       else if (c === 'p') resolveEncounter('pay');
+      return;
+    }
+
+    if (G.battle && !G.paused && (k === ' ' || k === 'f' || k === 'F')) {
+      e.preventDefault();
+      if (!e.repeat) W.Battle.fire(G.state);
       return;
     }
 
@@ -502,14 +549,19 @@
         W.Audio.play('thud');
       }
 
-      /* pirates */
-      const pev = W.Pirates.update(st, dt, st.wind);
-      if (pev.sighted.length) {
-        const p = pev.sighted[0];
-        UI.toast('The ' + p.name + ' is chasing you! Keep full sail to outrun her, or run for a port.', 'warn', 3600);
-        W.Audio.play('alarm');
+      /* pirates, or the sea battle in progress */
+      if (G.battle) {
+        W.Battle.tick(st, dt, st.wind);
+      } else {
+        const pev = W.Pirates.update(st, dt, st.wind);
+        if (pev.sighted.length) {
+          const p = pev.sighted[0];
+          UI.toast('The ' + p.name + ' is chasing you! Keep full sail to outrun her, or run for a port.', 'warn', 3600);
+          W.Audio.play('alarm');
+        }
+        if (pev.caught) openEncounter(pev.caught);
       }
-      if (pev.caught) openEncounter(pev.caught);
+      steerMark(st, dt);
 
       /* days pass as you sail */
       const before = Math.floor(st.day);
@@ -556,7 +608,7 @@
     W.View.updateWake(G, dt);
     W.MiniMap.draw(st);
 
-    UI.updateHud(st, G.nearPort, G.mode);
+    UI.updateHud(st, G.nearPort, G.mode, G.battle);
     W.Render.render(st, G.t, dt, { nearPort: G.nearPort, mode: G.mode });
   }
 
@@ -583,8 +635,10 @@
       },
       toTitle: goTitle,
       tradeButton: function () {
-        if (G.nearPort && G.mode === 'sailing' && !G.paused) dock(G.nearPort);
+        if (G.nearPort && G.mode === 'sailing' && !G.paused && !G.battle) dock(G.nearPort);
       },
+      battleFire: function () { if (G.battle) W.Battle.fire(G.state); },
+      battleFlee: function () { if (G.battle) W.Battle.flee(G.state); },
       leavePort: leavePort,
       trade: trade,
       hire: hire,
@@ -603,6 +657,11 @@
       toast: function (msg, kind, ms) { UI.toast(msg, kind, ms); },
       refresh: function (st) { UI.refreshMarket(st); }
     });
+    W.Battle.init({
+      toast: function (msg, kind, ms) { UI.toast(msg, kind, ms); },
+      save: function () { saveGame(false); }
+    });
+    W.ShipMenu.init();
     UI.setMuteIcon(W.Audio.muted);
     UI.showTitle(W.Save.has());
 
