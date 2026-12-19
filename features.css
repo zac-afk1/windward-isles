@@ -159,4 +159,7 @@
 .bb-hint { margin: 0; font-size: 12px; color: #f0dfba; font-weight: 600; }
 .bb-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .bb-actions .btn { min-height: 42px; padding: 7px 18px; pointer-events: auto; }
-#bb-fire { min-width: 116px; }
+#bb-fire { min-width: 124px; position: relative; overflow: hidden; }
+#bb-fire::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: rgba(255, 236, 190, .45); pointer-events: none; }
+#bb-fire.reloading { filter: saturate(.75) brightness(.92); }
+#bb-fire.queued { box-shadow: 0 0 0 2px rgba(255, 216, 115, .8), 0 3px 10px rgba(0, 0, 0, .35); }
