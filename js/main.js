@@ -354,7 +354,7 @@
       const r = W.Battle.start(st, p);
       if (r.ok) {
         UI.hideHint();
-        UI.toast('Battle stations! Keep the ' + p.name + ' on your beam, then press Fire.', 'warn', 3400);
+        UI.toast('Battle stations! Press Fire when ready. The crew aims the guns and turns the ship for you.', 'warn', 3600);
       } else {
         /* no room for a sea battle here: settle it at once */
         const res = W.Pirates.fight(ship, p, Math.random);
@@ -499,7 +499,10 @@
   function getCtrl() {
     const st = G.state;
     const p = W.Input.pointer;
+    const b = G.battle;
     if (p.active && p.moved) {
+      /* the player takes the helm by hand */
+      if (b) { b.helm = false; b.queued = false; }
       const dx = p.x - p.sx, dy = p.y - p.sy;
       const d = Math.hypot(dx, dy) || 1;
       st.ship.target = null;
@@ -510,7 +513,16 @@
     let steer = 0;
     if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) steer -= 1;
     if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) steer += 1;
-    return { point: null, steer: steer };
+    if (steer) {
+      if (b) { b.helm = false; b.queued = false; }
+      return { point: null, steer: steer };
+    }
+    /* in a sea battle the crew takes the helm when the player asks for a shot */
+    if (b && b.helm) {
+      const ship = st.ship, h = b.helmWant;
+      return { point: { x: ship.x + Math.cos(h) * 420, y: ship.y + Math.sin(h) * 420 }, steer: 0 };
+    }
+    return { point: null, steer: 0 };
   }
 
   function openMenu() {
@@ -609,7 +621,7 @@
     W.MiniMap.draw(st);
 
     UI.updateHud(st, G.nearPort, G.mode, G.battle);
-    W.Render.render(st, G.t, dt, { nearPort: G.nearPort, mode: G.mode });
+    W.Render.render(st, G.t, dt, { nearPort: G.nearPort, mode: G.mode, battle: G.battle });
   }
 
   /* ---------- boot ---------- */
