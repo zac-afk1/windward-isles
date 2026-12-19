@@ -27,6 +27,7 @@
         activeShip: st.activeShip || 0,
         visitedPorts: st.visitedPorts || [],
         unlockedShips: st.unlockedShips || {},
+        buildings: (W.Buildings && W.Buildings.saveBuildings) ? W.Buildings.saveBuildings(st) : (st.buildings || {}),
         day: st.day,
         clock: st.clock,
         markets: st.markets,

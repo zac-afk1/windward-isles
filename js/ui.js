@@ -274,7 +274,8 @@
     const m = st.markets[port.id];
 
     els['m-gold'].textContent = W.fmt(ship.gold);
-    els['m-cargo'].textContent = W.Ship.cargoUsed(ship) + ' / ' + ship.cap;
+    const cap = (W.Buildings && typeof W.Buildings.syncShip === 'function') ? (W.Buildings.syncShip(st), ship.cap) : ship.cap;
+    els['m-cargo'].textContent = W.Ship.cargoUsed(ship) + ' / ' + cap;
     const news = st.news && st.news[0];
     els['m-rumour'].textContent = news ? news.text : 'A calm season for trade.';
 
@@ -304,6 +305,7 @@
     if (W.Tavern && typeof W.Tavern.sync === 'function') { try { W.Tavern.sync(st); } catch (e) {} }
     if (W.Ships && typeof W.Ships.sync === 'function') { try { W.Ships.sync(st); } catch (e) {} }
     if (W.Shipyard && typeof W.Shipyard.sync === 'function') { try { W.Shipyard.sync(st); } catch (e) {} }
+    if (W.Buildings && typeof W.Buildings.sync === 'function') { try { W.Buildings.sync(st); } catch (e) {} }
   };
 
   UI.renderUpgrades = function (ship) {

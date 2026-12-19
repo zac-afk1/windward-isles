@@ -41,6 +41,7 @@
       docked: null
     };
     if (W.Ships) W.Ships.ensureState(st);
+    if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -145,6 +146,12 @@
     }
     st.unlockedShips = (d.unlockedShips && typeof d.unlockedShips === 'object') ? d.unlockedShips : {};
     if (W.Ships) W.Ships.sync(st);
+    /* buildings: new saves carry per-port building state; old saves default safely */
+    if (W.Buildings) {
+      W.Buildings.loadBuildings(st, d.buildings);
+      W.Buildings.applyDefaults(st);
+      W.Buildings.sync(st);
+    }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -238,6 +245,12 @@
     if (!st.visitedPorts) st.visitedPorts = [];
     if (st.visitedPorts.indexOf(port.id) < 0) st.visitedPorts.push(port.id);
     W.Econ.notePrices(st, port.id);
+    if (W.Buildings && W.Buildings.has(st, port.id, 'hospital')) {
+      if (W.Tavern && W.Tavern.state) {
+        W.Tavern.state.morale = W.clamp((W.Tavern.state.morale || 0) + 5, 0, 100);
+        if (typeof W.Tavern.save === 'function') W.Tavern.save();
+      }
+    }
     UI.openMarket(port, st);
     UI.hideHint();
     W.Audio.init(); W.Audio.play('bell');
@@ -370,10 +383,11 @@
     const ship = st.ship;
     const missing = Math.ceil(ship.maxHull - ship.hull);
     if (missing <= 0) { deny('The hull is already sound.'); return; }
+    const rate = (W.Buildings && typeof W.Buildings.repairRate === 'function') ? W.Buildings.repairRate(st) : W.REPAIR_COST;
     let pts = kind === 'full' ? missing : Math.min(10, missing);
-    pts = Math.min(pts, Math.floor(ship.gold / W.REPAIR_COST));
+    pts = Math.min(pts, Math.floor(ship.gold / rate));
     if (pts <= 0) { deny('Not enough gold for repairs.'); return; }
-    const cost = pts * W.REPAIR_COST;
+    const cost = Math.round(pts * rate);
     ship.hull = Math.min(ship.maxHull, ship.hull + pts);
     ship.gold -= cost;
     W.Audio.play('buy');
