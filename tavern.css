@@ -1,6 +1,6 @@
 /* Windward · Tavern & Crew panel (phone-first, parchment look) */
 
-.tav-open-btn {
+.btn.small.tav-open-btn {
   display: inline-flex; align-items: center; gap: 5px;
   min-height: 46px; padding: 8px 14px; border-radius: 999px;
   font-size: 14px; white-space: nowrap;
