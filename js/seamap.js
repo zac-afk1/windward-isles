@@ -57,7 +57,7 @@
       }
       if ((e.key === 'c' || e.key === 'C') && !open) {
         const G = W.game;
-        if (G && G.mode === 'sailing' && !G.paused && !G.encounter) S.open();
+        if (G && G.mode === 'sailing' && !G.paused && !G.encounter && !G.battle) S.open();
       }
     }, true);
     window.addEventListener('resize', function () {
@@ -125,7 +125,7 @@
   S.open = function () {
     const G = W.game;
     if (!els || !els.screen || open || !G || !G.state) return;
-    if (G.mode !== 'sailing' || G.encounter || G.paused) return;
+    if (G.mode !== 'sailing' || G.encounter || G.battle || G.paused) return;
     open = true;
     G.paused = true;
     els.screen.classList.remove('hidden');
@@ -201,7 +201,7 @@
       c = W.Chart.courseTo(port, ship);
       m = { x: c.approach.x, y: c.approach.y };
     } else {
-      if (W.World.islandAt(wp.x, wp.y, 14)) {
+      if (W.World.islandAt(wp.x, wp.y, 20)) {
         msg('Ships cannot sail on land. Tap open water.', 'warn');
         W.Audio.play('deny');
         return;
@@ -212,6 +212,7 @@
     st.mark = m;
     ship.target = c.target;
     ship.route = c.route;
+    W.game.replanT = 0;
     W.Save.save(st);
     W.Render.pingAt(m.x, m.y);
     W.UI.hideHint();
