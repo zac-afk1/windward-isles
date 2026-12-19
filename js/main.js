@@ -11,8 +11,8 @@
 
   const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const HINT_TEXT = IS_TOUCH
-    ? 'Tap the sea to set a course. Drag to steer. Tap Trade near a port.'
-    : 'Click the sea to set a course. Arrow keys turn the ship. Press E near a port to trade.';
+    ? 'Tap the sea or a port to set a course. Drag to steer. Tap Trade near a port.'
+    : 'Click the sea or a port to set a course. Arrow keys turn the ship. Press E near a port to trade.';
 
   /* ---------- state ---------- */
   function freshPirates(grace) {
@@ -23,17 +23,21 @@
     const pr = W.Ports.byId.port_royal;
     const a = pr.dockAngle;
     const ship = W.Ship.create(pr.dock.x + Math.cos(a) * 54, pr.dock.y + Math.sin(a) * 54, a);
-    return {
+    const st = {
       ship: ship,
       markets: W.Econ.create(),
       day: 0, clock: 0,
       wind: { dir: W.windDir(0) },
       news: [],
+      known: {},
+      contracts: W.Contracts.create(),
       pirates: freshPirates(),
       cam: { x: ship.x, y: ship.y },
       wake: [],
       docked: null
     };
+    W.Contracts.ensureOffers(st);
+    return st;
   }
 
   function nearestPort(x, y) {
@@ -78,9 +82,9 @@
     if (isFinite(s.heading)) ship.heading = W.normAngle(+s.heading);
     ship.sail = s.sail >= 0.99 ? 1 : 0.5;
     ship.gold = Math.max(0, Math.floor(+s.gold || 0));
-    ship.hull = W.clamp(Math.round(+s.hull || 100), 1, ship.maxHull);
+    W.Upgrades.loadShip(ship, s);
+    ship.hull = W.clamp(Math.round(+s.hull || ship.maxHull), 1, ship.maxHull);
     ship.crew = W.clamp(Math.round(+s.crew || W.START_CREW), 1, ship.maxCrew);
-    ship.cap = W.CARGO_CAP;
     ship.cargo = {};
     let used = 0;
     if (s.cargo) {
@@ -93,11 +97,16 @@
         }
       }
     }
-    ship.speed = 0; ship.target = null; ship.scrapCd = 0;
+    ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
 
     st.day = Math.max(0, +d.day || 0);
     st.clock = Math.max(0, +d.clock || 0);
     st.news = Array.isArray(d.news) ? d.news.filter(function (n) { return n && typeof n.text === 'string'; }).slice(0, 6) : [];
+
+    /* prices last seen at each port and tavern contracts */
+    W.Econ.loadKnown(st, d.known);
+    st.contracts = W.Contracts.create();
+    W.Contracts.load(st, d.contracts);
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -158,6 +167,7 @@
     if (G.mode === 'sailing' || G.mode === 'market') {
       if (G.state.docked) G.state.docked = null;
       G.state.ship.target = null;
+      G.state.ship.route = [];
       G.state.ship.speed = 0;
       G.state.wake = [];
       saveGame(false);
@@ -175,15 +185,22 @@
     G.mode = 'market';
     st.docked = port.id;
     st.ship.target = null;
+    st.ship.route = [];
     st.ship.speed = 0;
     st.ship.scrapCd = 0;
     const a = port.dockAngle;
     st.ship.x = port.dock.x + Math.cos(a) * 34;
     st.ship.y = port.dock.y + Math.sin(a) * 34;
     G.nearPort = null;
+    W.Econ.notePrices(st, port.id);
     UI.openMarket(port, st);
     UI.hideHint();
     W.Audio.init(); W.Audio.play('bell');
+    const ready = W.Contracts.readyAt(st, port.id);
+    if (ready.length) {
+      const c = ready[0];
+      UI.toast('Contract ready: deliver ' + c.qty + ' ' + W.Goods.byId[c.good].name + ' here for ' + W.fmt(c.reward) + ' gold. Open the Tavern tab.', 'ok', 4200);
+    }
     saveGame(false);
   }
 
@@ -193,6 +210,7 @@
     const port = W.Ports.byId[st.docked];
     st.docked = null;
     st.ship.target = null;
+    st.ship.route = [];
     st.ship.speed = 0;
     st.ship.scrapCd = 0;
     if (port) {
@@ -267,6 +285,7 @@
       UI.toast('Sold ' + qty + ' ' + good.name + ' for ' + W.fmt(total) + ' gold.', 'ok');
     }
 
+    W.Econ.notePrices(st, port.id);
     UI.refreshMarket(st);
     saveGame(false);
   }
@@ -347,6 +366,17 @@
     W.Audio.init();
   }
 
+  /* Set a direct course to a port pier; W.Chart goes around the island if land is in the way */
+  function sailToPort(port) {
+    const ship = G.state.ship;
+    const c = W.Chart.courseTo(port, ship);
+    ship.target = c.target;
+    ship.route = c.route;
+    W.Audio.play('click');
+    W.Render.pingAt(c.approach.x, c.approach.y);
+    UI.hideHint();
+  }
+
   function onTap(sx, sy) {
     if (G.mode !== 'sailing' || G.paused) return;
     W.Audio.init();
@@ -360,6 +390,10 @@
       if (d < 95 || far) { dock(G.nearPort); return; }
     }
 
+    /* tapped any port or its island: sail to its pier */
+    const portHit = W.Chart.portAt(wp);
+    if (portHit) { sailToPort(portHit); return; }
+
     if (wp.x < 50 || wp.y < 50 || wp.x > W.WORLD.w - 50 || wp.y > W.WORLD.h - 50) {
       UI.toast('That is the edge of the chart, Captain.', 'warn');
       W.Audio.play('deny');
@@ -370,6 +404,7 @@
       W.Audio.play('deny');
       return;
     }
+    st.ship.route = [];
     st.ship.target = { x: wp.x, y: wp.y };
     W.Audio.play('click');
     W.Render.pingAt(wp.x, wp.y);
@@ -420,6 +455,7 @@
       const dx = p.x - p.sx, dy = p.y - p.sy;
       const d = Math.hypot(dx, dy) || 1;
       st.ship.target = null;
+      st.ship.route = [];
       return { point: { x: st.ship.x + (dx / d) * 400, y: st.ship.y + (dy / d) * 400 }, steer: 0 };
     }
     const keys = W.Input.keys;
@@ -437,55 +473,6 @@
   function resume() {
     G.paused = false;
     UI.hideMenu();
-  }
-
-  /* ---------- wake ---------- */
-  function updateWake(dt) {
-    const st = G.state;
-    const ship = st.ship;
-    G.wakeT -= dt;
-    if (G.mode === 'sailing' && !G.paused && ship.speed > 28 && G.wakeT <= 0) {
-      G.wakeT = 0.055;
-      const c = Math.cos(ship.heading), s = Math.sin(ship.heading);
-      const side = (Math.random() - 0.5) * 16;
-      st.wake.push({
-        x: ship.x - c * 38 - s * side,
-        y: ship.y - s * 38 + c * side,
-        life: 1, r: 3 + Math.random() * 3
-      });
-      if (st.wake.length > 110) st.wake.shift();
-    }
-    for (let i = st.wake.length - 1; i >= 0; i--) {
-      st.wake[i].life -= dt * 0.62;
-      if (st.wake[i].life <= 0) st.wake.splice(i, 1);
-    }
-  }
-
-  /* ---------- camera ---------- */
-  function updateCamera(dt, snap) {
-    const st = G.state;
-    const cam = st.cam;
-    const view = W.Render.getView();
-    const scale = W.Render.scaleFor();
-    const halfW = view.w / 2 / scale, halfH = view.h / 2 / scale;
-    let tx, ty, k;
-
-    if (G.mode === 'title') {
-      const pr = W.Ports.byId.port_royal;
-      tx = pr.x + 130 + Math.sin(G.t * 0.07) * 120;
-      ty = pr.y - 40 + Math.cos(G.t * 0.05) * 80;
-      k = 1 - Math.exp(-dt * 1.2);
-    } else {
-      const ship = st.ship;
-      const lead = 0.28;
-      tx = ship.x + Math.cos(ship.heading) * ship.speed * lead;
-      ty = ship.y + Math.sin(ship.heading) * ship.speed * lead;
-      k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
-    }
-    tx = W.clamp(tx, Math.min(halfW, W.WORLD.w / 2), Math.max(W.WORLD.w - halfW, W.WORLD.w / 2));
-    ty = W.clamp(ty, Math.min(halfH, W.WORLD.h / 2), Math.max(W.WORLD.h - halfH, W.WORLD.h / 2));
-    cam.x += (tx - cam.x) * k;
-    cam.y += (ty - cam.y) * k;
   }
 
   /* ---------- main loop ---------- */
@@ -533,6 +520,12 @@
           if (st.news.length > 6) st.news.length = 6;
           UI.toast(news.text, 'news');
         }
+        const gone = W.Contracts.tickDay(st);
+        if (gone.length) {
+          const ex = gone[0];
+          UI.toast('Contract expired: ' + ex.qty + ' ' + W.Goods.byId[ex.good].name + ' for ' + W.Ports.byId[ex.to].name
+            + ' was not delivered in time.', 'warn', 3800);
+        }
       }
 
       /* port proximity */
@@ -557,8 +550,8 @@
       W.Audio.setSail(0);
     }
 
-    if (G.mode !== 'title') updateCamera(dt, false); else updateCamera(dt, false);
-    updateWake(dt);
+    W.View.updateCamera(G, dt, false);
+    W.View.updateWake(G, dt);
 
     UI.updateHud(st, G.nearPort, G.mode);
     W.Render.render(st, G.t, dt, { nearPort: G.nearPort, mode: G.mode });
@@ -593,8 +586,19 @@
       trade: trade,
       hire: hire,
       repair: repair,
+      contractAccept: W.Actions.acceptContract,
+      contractDeliver: W.Actions.deliverContract,
+      upgrade: W.Actions.buyUpgrade,
       toggleSail: toggleSail,
       encounter: resolveEncounter
+    });
+    W.Actions.init({
+      state: function () { return G.state; },
+      mode: function () { return G.mode; },
+      deny: deny,
+      save: function () { saveGame(false); },
+      toast: function (msg, kind, ms) { UI.toast(msg, kind, ms); },
+      refresh: function (st) { UI.refreshMarket(st); }
     });
     UI.setMuteIcon(W.Audio.muted);
     UI.showTitle(W.Save.has());
