@@ -65,7 +65,8 @@
     const knots = function (v) { return (Math.max(0, v) / 12).toFixed(1) + ' kn'; };
     const sailUp = 1 + 0.06 * W.Upgrades.levelOf(ship, 'sails');
     const hullF = ship.hull < 25 ? 0.72 : 1;
-    const top = W.Ship.MAX_SPEED * W.Ship.windFactor(ship.heading, st.wind) * W.Ship.crewFactor(ship) * sailUp * hullF;
+    const baseSpeed = ship.maxSpeed || ship.baseSpeed || W.Ship.MAX_SPEED;
+    const top = baseSpeed * W.Ship.windFactor(ship.heading, st.wind) * W.Ship.crewFactor(ship) * sailUp * hullF;
     const used = W.Ship.cargoUsed(ship);
 
     let cargo = '';

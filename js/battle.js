@@ -37,7 +37,8 @@
 
   /* a full crew loads the guns faster */
   function reloadTime(ship) {
-    return CFG.RELOAD * (1.18 - 0.3 * W.clamp(ship.crew / W.MAX_CREW, 0, 1));
+    const mc = ship.maxCrew || W.MAX_CREW;
+    return CFG.RELOAD * (1.18 - 0.3 * W.clamp(ship.crew / mc, 0, 1));
   }
   B.reloadTime = reloadTime;
 

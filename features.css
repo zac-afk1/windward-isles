@@ -247,3 +247,24 @@
 #bb-fire::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: rgba(255, 236, 190, .45); pointer-events: none; }
 #bb-fire.reloading { filter: saturate(.75) brightness(.92); }
 #bb-fire.queued { box-shadow: 0 0 0 2px rgba(255, 216, 115, .8), 0 3px 10px rgba(0, 0, 0, .35); }
+
+/* shipyard */
+.shipyard-panel { max-width: 720px; }
+.shipyard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shipyard-strip { display: flex; gap: 12px; padding: 8px 0; }
+.shipyard-body { max-height: 70vh; overflow: auto; }
+.shipyard-compare { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+.shipyard-compare th, .shipyard-compare td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-align: center; }
+.shipyard-compare th:first-child, .shipyard-compare td:first-child { text-align: left; }
+.shipyard-compare tr.active { background: rgba(226,178,74,.15); }
+.ship-card { border: 1px solid rgba(226,178,74,.3); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.ship-card.active { border-color: #e2b24a; }
+.ship-card.locked { opacity: .7; }
+.ship-card-head h3 { margin: 0 0 4px; }
+.ship-card-desc { margin: 0 0 6px; font-size: 13px; opacity: .85; }
+.ship-card-stats { margin: 0 0 6px; font-size: 13px; }
+.ship-card-hint { margin: 0 0 8px; font-size: 12px; opacity: .8; }
+.ship-card-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ship-active-tag { font-size: 11px; color: #e2b24a; }
+.ship-active-badge { font-size: 12px; color: #7fd87f; }
+.shipyard-badge, .shipyard-open-btn { }
