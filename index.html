@@ -71,7 +71,7 @@
       <p class="subtitle">Merchants of the Caribbean · Anno&nbsp;1665</p>
       <div class="rule"><span></span><i></i><span></span></div>
       <p class="intro">The Spanish Main is open for trade. Sugar, rum, tobacco and spices cross the sea in wooden hulls, and fortunes are made by those who know where goods are cheap and where they are wanted.</p>
-      <p class="intro">Take command of a small merchant ship. Buy low, sail with the wind, and sell high in eight ports. Build your gold, keep your crew and hull in shape, and make your name on the Caribbean.</p>
+      <p class="intro">Take command of a small merchant ship. Buy low, sail with the wind, and sell high in eight ports. Build your gold, keep your crew and hull in shape, and make your name on the Caribbean. Beware: pirates hunt the open sea, so keep your crew strong and your sails full.</p>
       <div class="title-buttons">
         <button id="btn-continue" class="btn primary hidden">Continue Voyage</button>
         <button id="btn-new" class="btn primary">New Voyage</button>
@@ -119,8 +119,40 @@
             <li>Hire crew to sail faster. Your voyage saves by itself while you sail.</li>
           </ul>
         </section>
+        <section class="help-wide">
+          <h3>Pirates</h3>
+          <ul>
+            <li>Pirates roam the open sea after your first days at sea. They stay away from port waters, so a harbour is always safe.</li>
+            <li>When a pirate chases you, keep <b>Full sail</b>. Your ship is a little faster than a pirate in the same wind. You can also run for the nearest port.</li>
+            <li>If a pirate catches you, pick <b>Fight</b> (a strong crew wins loot), <b>Flee</b> (you escape, but take one volley) or <b>Pay</b> (gold for safe passage).</li>
+            <li>Hire crew to sail faster and fight better. Repair the hull before it gets low.</li>
+          </ul>
+        </section>
       </div>
       <button id="help-close" class="btn primary">Back</button>
+    </div>
+  </div>
+
+  <!-- ===== PIRATE ENCOUNTER ===== -->
+  <div id="encounter-screen" class="overlay hidden">
+    <div class="panel dark small enc-panel" role="dialog" aria-modal="true" aria-labelledby="enc-title">
+      <svg class="enc-flag" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="8" width="52" height="44" rx="7" fill="#16110f" stroke="#e2b24a" stroke-width="3"/>
+        <path d="M15 41L49 23M15 23L49 41" stroke="#f4ecd8" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="32" cy="28" r="10.5" fill="#f4ecd8"/>
+        <rect x="27" y="34" width="10" height="7" rx="2" fill="#f4ecd8"/>
+        <circle cx="28" cy="28" r="2.6" fill="#16110f"/><circle cx="36" cy="28" r="2.6" fill="#16110f"/>
+        <path d="M32 31.5v3.5" stroke="#16110f" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h2 id="enc-title">Pirates!</h2>
+      <p class="enc-sub" id="enc-sub"></p>
+      <div class="enc-vs" id="enc-vs"></div>
+      <div class="menu-buttons">
+        <button id="enc-fight" class="btn primary">Fight</button>
+        <button id="enc-flee" class="btn ghost">Flee</button>
+        <button id="enc-pay" class="btn ghost">Pay</button>
+      </div>
+      <p class="enc-hint">Fight: win loot, or lose gold and hull. Flee: escape, but take one volley. Pay: they let you pass.</p>
     </div>
   </div>
 
@@ -200,6 +232,7 @@
 <script src="js/world.js"></script>
 <script src="js/economy.js"></script>
 <script src="js/ship.js"></script>
+<script src="js/pirates.js"></script>
 <script src="js/save.js"></script>
 <script src="js/input.js"></script>
 <script src="js/render.js"></script>
