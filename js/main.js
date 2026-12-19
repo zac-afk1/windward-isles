@@ -4,7 +4,7 @@
   const W = window.W;
   const UI = W.UI;
   const G = {
-    state: null, mode: 'title', paused: false, nearPort: null,
+    state: null, mode: 'title', paused: false, nearPort: null, encounter: null,
     t: 0, last: 0, autosaveT: 0, wakeT: 0, hintTimer: null
   };
   W.game = G;
@@ -15,6 +15,10 @@
     : 'Click the sea to set a course. Arrow keys turn the ship. Press E near a port to trade.';
 
   /* ---------- state ---------- */
+  function freshPirates(grace) {
+    return { list: [], grace: grace == null ? W.Pirates.CFG.GRACE : grace, spawnT: 0, coopT: 0, spawned: 0, nextId: 0 };
+  }
+
   function freshState() {
     const pr = W.Ports.byId.port_royal;
     const a = pr.dockAngle;
@@ -25,6 +29,7 @@
       day: 0, clock: 0,
       wind: { dir: W.windDir(0) },
       news: [],
+      pirates: freshPirates(),
       cam: { x: ship.x, y: ship.y },
       wake: [],
       docked: null
@@ -93,6 +98,33 @@
     st.day = Math.max(0, +d.day || 0);
     st.clock = Math.max(0, +d.clock || 0);
     st.news = Array.isArray(d.news) ? d.news.filter(function (n) { return n && typeof n.text === 'string'; }).slice(0, 6) : [];
+
+    /* pirates: restore from the save, or give a short grace period to older saves */
+    const ps = st.pirates;
+    const sp = d.pirates;
+    if (sp && typeof sp === 'object') {
+      ps.grace = W.clamp(+sp.grace || 0, 0, 60);
+      ps.spawnT = W.clamp(+sp.spawnT || 0, 0, 60);
+      ps.coopT = 8;
+      ps.spawned = Math.max(0, Math.floor(+sp.spawned || 0));
+      if (Array.isArray(sp.list)) {
+        sp.list.slice(0, W.Pirates.CFG.MAX).forEach(function (q) {
+          if (!q || !isFinite(q.x) || !isFinite(q.y)) return;
+          if (W.World.islandAt(+q.x, +q.y, 30)) return;
+          ps.list.push({
+            id: ++ps.nextId,
+            name: typeof q.name === 'string' && q.name ? q.name.slice(0, 24) : 'Sea Wolf',
+            x: W.clamp(+q.x, 70, W.WORLD.w - 70), y: W.clamp(+q.y, 70, W.WORLD.h - 70),
+            heading: isFinite(q.heading) ? W.normAngle(+q.heading) : 0, speed: 0,
+            power: W.clamp(Math.round(+q.power || 12), 8, 24),
+            state: 'patrol', cooldown: 14, chaseT: 0, stuckT: 0, wp: null, hot: false
+          });
+        });
+      }
+    } else {
+      ps.grace = 10;
+    }
+
     st.wind.dir = W.windDir(st.clock);
     st.cam.x = ship.x; st.cam.y = ship.y;
     G.state = st;
@@ -129,7 +161,9 @@
       G.state.ship.speed = 0;
       G.state.wake = [];
       saveGame(false);
+      G.state.pirates = freshPirates();
     }
+    G.encounter = null; UI.closeEncounter();
     G.paused = false; G.mode = 'title'; G.nearPort = null;
     UI.hideMenu();
     UI.showTitle(W.Save.has());
@@ -272,6 +306,42 @@
     saveGame(false);
   }
 
+  /* ---------- pirates ---------- */
+  function openEncounter(p) {
+    if (G.encounter) return;
+    const st = G.state;
+    G.encounter = p;
+    st.ship.speed = 0;
+    UI.openEncounter(p, W.Pirates.demand(st.ship), st.ship);
+    W.Audio.play('cannon');
+    W.Audio.setSail(0);
+  }
+
+  function resolveEncounter(choice) {
+    const p = G.encounter;
+    if (!p || G.mode !== 'sailing') return;
+    const st = G.state;
+    const ship = st.ship;
+    let res;
+    if (choice === 'fight') {
+      res = W.Pirates.fight(ship, p, Math.random);
+      W.Audio.play('cannon');
+      setTimeout(function () { W.Audio.play(res.win ? 'sell' : 'thud'); }, 380);
+    } else if (choice === 'flee') {
+      res = W.Pirates.flee(ship, p, Math.random);
+      W.Audio.play('cannon');
+    } else {
+      res = W.Pirates.pay(ship, p);
+      W.Audio.play('buy');
+    }
+    G.encounter = null;
+    UI.closeEncounter();
+    W.Pirates.letGo(st, p);
+    UI.toast(res.msg, res.win === false || choice === 'flee' ? 'warn' : 'ok', 4200);
+    G.autosaveT = 0;
+    saveGame(false);
+  }
+
   /* ---------- input callbacks ---------- */
   function onFirstGesture() {
     W.Audio.init();
@@ -308,6 +378,14 @@
 
   function onKey(e) {
     const k = e.key;
+
+    if (G.encounter) {
+      const c = k.toLowerCase();
+      if (c === 'f') resolveEncounter('fight');
+      else if (c === 'r') resolveEncounter('flee');
+      else if (c === 'p') resolveEncounter('pay');
+      return;
+    }
 
     if (k === 'Escape') {
       if (!document.getElementById('help-screen').classList.contains('hidden')) { UI.closeHelp(); return; }
@@ -352,7 +430,7 @@
   }
 
   function openMenu() {
-    if (G.mode !== 'sailing') return;
+    if (G.mode !== 'sailing' || G.encounter) return;
     G.paused = true;
     UI.showMenu();
   }
@@ -424,7 +502,7 @@
 
     if (G.mode === 'title') {
       st.wind.dir = W.windDir(st.clock + G.t * 2.2);
-    } else if (G.mode === 'sailing' && !G.paused) {
+    } else if (G.mode === 'sailing' && !G.paused && !G.encounter) {
       st.clock += dt;
       st.wind.dir = W.windDir(st.clock);
 
@@ -435,6 +513,15 @@
       } else if (ev.hit) {
         W.Audio.play('thud');
       }
+
+      /* pirates */
+      const pev = W.Pirates.update(st, dt, st.wind);
+      if (pev.sighted.length) {
+        const p = pev.sighted[0];
+        UI.toast('The ' + p.name + ' is chasing you! Keep full sail to outrun her, or run for a port.', 'warn', 3600);
+        W.Audio.play('alarm');
+      }
+      if (pev.caught) openEncounter(pev.caught);
 
       /* days pass as you sail */
       const before = Math.floor(st.day);
@@ -464,6 +551,9 @@
       st.wind.dir = W.windDir(st.clock);
       W.Audio.setSail(0);
     } else if (G.paused) {
+      W.Audio.setSail(0);
+    } else if (G.encounter) {
+      st.wind.dir = W.windDir(st.clock);
       W.Audio.setSail(0);
     }
 
@@ -503,7 +593,8 @@
       trade: trade,
       hire: hire,
       repair: repair,
-      toggleSail: toggleSail
+      toggleSail: toggleSail,
+      encounter: resolveEncounter
     });
     UI.setMuteIcon(W.Audio.muted);
     UI.showTitle(W.Save.has());
