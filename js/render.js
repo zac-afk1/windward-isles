@@ -101,6 +101,143 @@
     return '<svg viewBox="0 0 44 30" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>';
   };
 
+  /* ---------- cities: real towns drawn on the islands near each port ---------- */
+  const CITY = {
+    small: { w: 62, h: 62, rows: 1, church: false, fort: false, wall: false },
+    mid: { w: 92, h: 96, rows: 2, church: true, fort: true, wall: false },
+    major: { w: 126, h: 132, rows: 3, church: true, fort: true, wall: true }
+  };
+  const WALLS = ['#efe3c8', '#e9d6b2', '#f4eee0', '#dcc59c', '#e7d0a8', '#f0e0c0'];
+  const ROOFS = ['#b5532f', '#c4623a', '#a5492a', '#c97a45', '#96502f', '#b8603b'];
+  const STONE = '#c9bfa8';
+
+  /* The town is drawn once for each port and kept as a small picture, turned so that
+     it lies along the shore behind the pier. The part nearest the sea is at the top. */
+  function buildCitySprite(port) {
+    const cfg = CITY[port.size] || CITY.mid;
+    /* the town never grows past the island it stands on */
+    const Wd = Math.max(40, Math.min(cfg.w, (port.cityHalf || cfg.w) - 4));
+    const top = 34;
+    const H = Math.max(34, Math.min(cfg.h, (port.cityDir || 90) - 32));
+    const S = 2.2;
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(Wd * 2 * S);
+    cv.height = Math.ceil((top + H) * S);
+    const g = cv.getContext('2d');
+    g.scale(S, S);
+    g.translate(Wd, top);
+    const rng = W.rng(port.seed * 77 + 3);
+    const hw = Wd - 12;
+    const ymax = H - 6;
+
+    /* packed earth under the streets */
+    g.fillStyle = 'rgba(214,190,140,0.5)';
+    g.beginPath(); g.ellipse(0, ymax * 0.45, hw + 4, ymax * 0.62, 0, 0, Math.PI * 2); g.fill();
+
+    /* lanes along the shore and one lane up from the pier */
+    g.fillStyle = '#d8bf8b';
+    for (let y = 6; y < ymax; y += 26) g.fillRect(-hw, y, hw * 2, 5);
+    g.fillRect(-3.2, -top + 6, 6.4, ymax + top);
+    g.strokeStyle = 'rgba(120,90,50,0.35)'; g.lineWidth = 0.7;
+    for (let y = 6; y < ymax; y += 26) {
+      g.beginPath(); g.moveTo(-hw, y); g.lineTo(hw, y); g.moveTo(-hw, y + 5); g.lineTo(hw, y + 5); g.stroke();
+    }
+
+    function house(x, y, w, d) {
+      g.save(); g.translate(x, y); g.rotate((rng() - 0.5) * 0.16);
+      g.fillStyle = 'rgba(20,32,16,0.4)'; g.fillRect(-w / 2 + 2.2, -d / 2 + 2.8, w, d);
+      g.fillStyle = WALLS[Math.floor(rng() * WALLS.length)];
+      g.fillRect(-w / 2, -d / 2, w, d);
+      g.strokeStyle = 'rgba(70,45,20,0.6)'; g.lineWidth = 0.9; g.strokeRect(-w / 2, -d / 2, w, d);
+      g.fillStyle = ROOFS[Math.floor(rng() * ROOFS.length)];
+      g.fillRect(-w / 2 + 1, -d / 2 + 1, w - 2, d * 0.62);
+      g.strokeStyle = 'rgba(60,25,12,0.5)'; g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(-w / 2 + 1, -d * 0.19 + 1); g.lineTo(w / 2 - 1, -d * 0.19 + 1); g.stroke();
+      g.restore();
+    }
+
+    /* rows of houses; the middle of the town stays open as a plaza */
+    for (let r = 0, y = 6; y < ymax && r < cfg.rows + 1; r++, y += 26) {
+      const y0 = y + 5;
+      let x = -hw + 2;
+      if (y0 + 12 > ymax) break;
+      while (x < hw - 12) {
+        const w = 11 + rng() * 9, d = 9 + rng() * Math.max(2, Math.min(6, ymax - y0 - 8));
+        if (x + w > hw) break;
+        const cx = x + w / 2, cy = y0 + d / 2 + 1;
+        const inPlaza = r === Math.floor((ymax - 6) / 52) && Math.abs(cx) < 14;
+        if (!inPlaza && Math.abs(cx) > 7 + w / 2) house(cx, cy, w, d);
+        x += w + 1.5 + rng() * 4;
+      }
+    }
+
+    /* church with a bell tower and a cross */
+    if (cfg.church) {
+      const cy = Math.min(ymax - 18, 30);
+      g.save(); g.translate(0, cy);
+      g.fillStyle = 'rgba(20,32,16,0.4)'; g.fillRect(-9, -4, 22, 13);
+      g.fillStyle = '#f2e8d0'; g.fillRect(-11, -6, 22, 13);
+      g.strokeStyle = 'rgba(70,45,20,0.6)'; g.lineWidth = 1; g.strokeRect(-11, -6, 22, 13);
+      g.fillStyle = '#a5492a'; g.fillRect(-11, -6, 22, 7);
+      g.fillStyle = '#8f3e22'; g.beginPath(); g.moveTo(-12, -6); g.lineTo(0, -13); g.lineTo(12, -6); g.closePath(); g.fill();
+      g.fillStyle = '#e8dcc0'; g.fillRect(11, -2, 8, 9);
+      g.strokeRect(11, -2, 8, 9);
+      g.fillStyle = '#7a3620'; g.beginPath(); g.moveTo(10.5, -2); g.lineTo(15, -7); g.lineTo(19.5, -2); g.closePath(); g.fill();
+      g.strokeStyle = '#3a2512'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(15, -7); g.lineTo(15, -11); g.moveTo(13.2, -9.4); g.lineTo(16.8, -9.4); g.stroke();
+      g.restore();
+    }
+
+    /* stone fort with bastions by the shore */
+    if (cfg.fort) {
+      g.save(); g.translate(hw - 18, -2);
+      g.fillStyle = 'rgba(20,32,16,0.4)'; g.fillRect(-9, -5, 20, 18);
+      g.fillStyle = STONE;
+      g.beginPath();
+      g.moveTo(-11, -6); g.lineTo(-5, -6); g.lineTo(-5, -9); g.lineTo(5, -9); g.lineTo(5, -6);
+      g.lineTo(11, -6); g.lineTo(11, 0); g.lineTo(14, 3); g.lineTo(11, 6); g.lineTo(11, 11);
+      g.lineTo(5, 11); g.lineTo(4, 8); g.lineTo(-4, 8); g.lineTo(-5, 11); g.lineTo(-11, 11);
+      g.lineTo(-11, 6); g.lineTo(-14, 3); g.lineTo(-11, 0); g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(70,55,35,0.75)'; g.lineWidth = 0.9; g.stroke();
+      g.fillStyle = 'rgba(60,45,28,0.35)'; g.fillRect(-5, -4, 9, 8);
+      g.restore();
+    }
+
+    /* city wall on the landward side */
+    if (cfg.wall) {
+      g.strokeStyle = '#b9ad93'; g.lineWidth = 4.2; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-hw + 2, 2); g.lineTo(-hw + 2, ymax - 4);
+      g.lineTo(hw - 2, ymax - 4); g.lineTo(hw - 2, 2);
+      g.stroke();
+      g.strokeStyle = 'rgba(70,55,35,0.7)'; g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(-hw + 4.2, 2); g.lineTo(-hw + 4.2, ymax - 6);
+      g.lineTo(hw - 4.2, ymax - 6); g.lineTo(hw - 4.2, 2);
+      g.stroke();
+      for (let k = -1; k <= 1; k++) {
+        const tx = k * (hw - 2), ty = ymax - 4;
+        g.fillStyle = '#c9bfa8'; g.fillRect(tx - 5, ty - 5, 10, 10);
+        g.strokeStyle = 'rgba(70,55,35,0.75)'; g.lineWidth = 0.9; g.strokeRect(tx - 5, ty - 5, 10, 10);
+        g.fillStyle = '#a5492a'; g.beginPath(); g.moveTo(tx - 6, ty - 5); g.lineTo(tx, ty - 10); g.lineTo(tx + 6, ty - 5); g.closePath(); g.fill();
+      }
+    }
+
+    port._citySprite = { cv: cv, top: top, h: top + H, w: Wd };
+  }
+
+  function drawCity(g, port) {
+    if (!port.city) return;
+    if (!port._citySprite) buildCitySprite(port);
+    const s = port._citySprite;
+    g.save();
+    g.translate(port.city.x, port.city.y);
+    g.rotate(port.dockAngle + Math.PI / 2);
+    g.drawImage(s.cv, -s.w, -s.top, s.w * 2, s.h);
+    g.restore();
+  }
+
   /* ---------- port ---------- */
   function drawNamePlate(g, text, x, y, nation, near) {
     g.font = '700 23px Georgia, "Times New Roman", serif';
@@ -120,6 +257,9 @@
 
   function drawPort(g, port, t, near) {
     const d = port.dock, sh = port.shore, ang = port.dockAngle;
+
+    /* the city on the island */
+    drawCity(g, port);
 
     /* pier */
     g.save();
@@ -148,11 +288,9 @@
     g.fillStyle = '#e2b24a'; g.beginPath(); g.arc(px, py - 56, 4, 0, Math.PI * 2); g.fill();
     drawFlagShape(g, px + 2, py - 54, 36, 24, port.nation, Math.sin(t * 3 + port.x) * 3.5);
 
-    /* town name plate on the island, set back from the shore */
-    const cr = W.World.coastR(port.isle, ang);
-    const lx = sh.x - Math.cos(ang) * cr * 0.5;
-    const ly = sh.y - Math.sin(ang) * cr * 0.5;
-    drawNamePlate(g, port.name, lx, ly, port.nation, near);
+    /* town name plate on the island, just inland behind the town */
+    const lp = port.label || { x: port.x, y: port.y };
+    drawNamePlate(g, port.name, lp.x, lp.y, port.nation, near);
   }
 
   /* ---------- ship ---------- */
@@ -349,6 +487,42 @@
     g.restore();
   }
 
+  /* Battle aids on the water: the reach of your guns either side of the ship, and a lock mark
+     on the enemy when she is in your broadside */
+  function drawBattleAids(g, st, b, t) {
+    const ship = st.ship, p = b && b.p;
+    if (!ship || !p) return;
+    const CFG = W.Battle.CFG;
+    const a = W.Battle.state();
+    if (!a) return;
+    const inArc = a.inRange && a.broadside;
+    const ready = b.reload <= 0;
+    const side = a.broadside ? (Math.sin(W.angleDiff(ship.heading, a.bearing)) >= 0 ? 1 : -1) : 0;
+    for (let k = -1; k <= 1; k += 2) {
+      const mid = ship.heading + k * Math.PI / 2;
+      const hitSide = inArc && side === k;
+      g.beginPath();
+      g.moveTo(ship.x, ship.y);
+      g.arc(ship.x, ship.y, CFG.RANGE, mid - CFG.ARC, mid + CFG.ARC);
+      g.closePath();
+      g.fillStyle = hitSide ? (ready ? 'rgba(255,170,110,0.10)' : 'rgba(255,225,170,0.055)') : 'rgba(255,235,190,0.025)';
+      g.fill();
+      g.beginPath();
+      g.arc(ship.x, ship.y, CFG.RANGE, mid - CFG.ARC, mid + CFG.ARC);
+      g.strokeStyle = hitSide ? 'rgba(255,170,110,0.8)' : 'rgba(255,235,190,0.3)';
+      g.lineWidth = hitSide ? 3 : 1.8;
+      g.setLineDash([14, 12]);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    if (inArc) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      g.strokeStyle = 'rgba(255,150,110,' + (0.65 + pulse * 0.3).toFixed(3) + ')';
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(p.x, p.y, 62 + pulse * 6, 0, Math.PI * 2); g.stroke();
+    }
+  }
+
   /* ---------- main render ---------- */
   R.render = function (st, t, dt, opt) {
     const scale = R.scaleFor();
@@ -421,6 +595,9 @@
       ctx.ellipse(w.x, w.y, r * 1.35, r, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    /* sea battle: gun arcs and a lock mark on the enemy */
+    if (opt.battle) drawBattleAids(ctx, st, opt.battle, t);
 
     /* course line and marker */
     const ship = st.ship;
