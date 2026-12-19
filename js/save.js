@@ -17,12 +17,18 @@
         ship: {
           x: s.x, y: s.y, heading: s.heading, sail: s.sail,
           gold: s.gold, cargo: s.cargo, cap: s.cap,
-          hull: s.hull, maxHull: s.maxHull, crew: s.crew, maxCrew: s.maxCrew
+          hull: s.hull, maxHull: s.maxHull, crew: s.crew, maxCrew: s.maxCrew,
+          up: s.up ? { hold: s.up.hold || 0, guns: s.up.guns || 0, hull: s.up.hull || 0, sails: s.up.sails || 0 } : null
         },
         day: st.day,
         clock: st.clock,
         markets: st.markets,
         news: (st.news || []).slice(0, 6),
+        known: st.known || {},
+        contracts: st.contracts ? {
+          nextId: st.contracts.nextId, done: st.contracts.done,
+          active: st.contracts.active, offers: st.contracts.offers
+        } : null,
         pirates: st.pirates ? {
           grace: st.pirates.grace, spawnT: st.pirates.spawnT, coopT: st.pirates.coopT, spawned: st.pirates.spawned,
           list: (st.pirates.list || []).map(function (p) {

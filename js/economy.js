@@ -76,6 +76,41 @@
     return 'fair';
   };
 
+  /* ---------- last known prices ---------- */
+
+  /* Remember the prices the player has just seen at a port.
+     dir = 'up' or 'down' when the price moved since the last look. */
+  E.notePrices = function (st, portId) {
+    const m = st.markets[portId];
+    if (!m) return;
+    if (!st.known) st.known = {};
+    const k = st.known[portId] || (st.known[portId] = {});
+    W.GOODS.forEach(function (g) {
+      const price = E.priceOf(m[g.id], g);
+      const prev = k[g.id];
+      let dir;
+      if (!prev) dir = 'new';
+      else if (price > prev.price) dir = 'up';
+      else if (price < prev.price) dir = 'down';
+      else dir = prev.dir;
+      k[g.id] = { price: price, dir: dir, day: st.day };
+    });
+  };
+
+  /* The best price you know for a good in any port except this one */
+  E.bestKnown = function (st, goodId, exceptPortId) {
+    const known = st.known || {};
+    let best = null;
+    for (let i = 0; i < W.PORTS.length; i++) {
+      const pid = W.PORTS[i].id;
+      if (pid === exceptPortId) continue;
+      const k = known[pid] && known[pid][goodId];
+      if (!k) continue;
+      if (!best || k.price > best.price) best = { portId: pid, price: k.price, dir: k.dir, day: k.day };
+    }
+    return best;
+  };
+
   /* One game day passes: stocks drift back to target, then maybe news hits */
   E.daily = function (markets, rand) {
     for (const pid in markets) {

@@ -12,7 +12,8 @@
       x: x, y: y, heading: heading || 0, speed: 0, sail: 1,
       gold: W.START_GOLD, cargo: {}, cap: W.CARGO_CAP,
       hull: 100, maxHull: 100, crew: W.START_CREW, maxCrew: W.MAX_CREW,
-      target: null, scrapCd: 0
+      up: { hold: 0, guns: 0, hull: 0, sails: 0 },
+      target: null, route: [], scrapCd: 0
     };
   };
 
@@ -49,9 +50,17 @@
       const dx = ctrl.point.x - ship.x, dy = ctrl.point.y - ship.y;
       if (dx * dx + dy * dy > 25) { wantHeading = Math.atan2(dy, dx); turning = true; }
     } else if (ship.target) {
-      const dx = ship.target.x - ship.x, dy = ship.target.y - ship.y;
-      if (dx * dx + dy * dy < 20 * 20) { ship.target = null; ev.reachedTarget = true; }
-      else { wantHeading = Math.atan2(dy, dx); turning = true; }
+      let dx = ship.target.x - ship.x, dy = ship.target.y - ship.y;
+      if (dx * dx + dy * dy < 20 * 20) {
+        if (ship.route && ship.route.length) {
+          ship.target = ship.route.shift();
+          dx = ship.target.x - ship.x; dy = ship.target.y - ship.y;
+        } else {
+          ship.target = null;
+          ev.reachedTarget = true;
+        }
+      }
+      if (ship.target) { wantHeading = Math.atan2(dy, dx); turning = true; }
     }
 
     if (turning) {
@@ -66,7 +75,8 @@
     /* speed */
     const shallow = world.shallowAt(ship.x, ship.y);
     const hullF = ship.hull < 25 ? 0.72 : 1;
-    const targetSpeed = S.MAX_SPEED * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF;
+    const sailUp = 1 + 0.06 * ((ship.up && ship.up.sails) || 0);
+    const targetSpeed = S.MAX_SPEED * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF * sailUp;
     /* the ship sails only with a course set or while the helm is held; otherwise it drifts to a stop */
     const active = turning || !!ctrl.steer;
     const wanted = active ? targetSpeed : 0;
