@@ -2,6 +2,7 @@
 
 A browser sailing and trading game in the spirit of Port Royale, set in the Caribbean of 1665.
 Sail between eight ports, buy goods where they are made, sell them where they are wanted, and grow your fortune.
+The chart is shaped like the real Caribbean: Cuba, Jamaica, Hispaniola, Puerto Rico, the Bahamas, the Lesser Antilles and the Spanish Main coast, each port standing in its real city with its own town.
 
 Play in the browser on iPhone (Safari) or on a desktop. No installs, no libraries, no external assets.
 Every picture is drawn with canvas / CSS / SVG, and every sound is made with the Web Audio API.
@@ -25,7 +26,7 @@ Open the GitHub Pages link for this repository (root `index.html`).
 - Press **Ship** at the bottom of the screen (or V on desktop) to see all details of your ship at any time: hull, crew, gold, cargo, sails, wind, speed, cannons and upgrades. In port, press the ship button in the market header.
 - Pirates roam the open sea after your first days at sea. They keep away from port waters.
   When a pirate chases you, keep full sail to outrun it, or run for a port. If it catches you, choose to fight, flee or pay.
-- **Fight** starts a real sea battle. Turn your side to the enemy, keep her in range and press **Fire** (or Space) to fire a broadside. More guns and a strong crew hit harder. Sink her for loot. If your hull gets low, the fight is lost. Press **Flee** in the battle bar to break off.
+- **Fight** starts a real sea battle. Press **Fire** (or Space) to fire your broadside; the crew aims the guns for you. If the enemy is out of range or not on your beam, the crew takes the helm, closes in or turns, and fires when the guns are ready. A pale arc on the sea shows where your guns reach, and a ring marks the enemy when she is in your broadside. Tap **Fire** again while the guns reload (the button fills up as they load) and the shot fires on its own when ready. Drag or use the arrow keys to take the helm by hand. More guns and a strong crew hit harder. Sink her for loot. If your hull gets low, the fight is lost. Press **Flee** in the battle bar to break off.
 - Progress saves by itself in this browser (localStorage). Use the menu to save or start again.
 
 ## Files
@@ -36,13 +37,14 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | `style.css` | Pirate-era look, phone-first responsive layout |
 | `features.css` | Styles for the Tavern, Prices, ship upgrade, Sea Chart and Ship screens, the mini map and the battle bar |
 | `js/config.js` | Goods, ports, nations and balance numbers |
+| `js/geo.js` | Real outlines of the Caribbean islands and mainland coast, and the real place of each port city |
 | `js/utils.js` | Math, seeded random, dates, wind |
 | `js/audio.js` | Web Audio sound effects and sea ambience |
-| `js/world.js` | Islands, coastlines, collision, island drawing cache |
+| `js/world.js` | Islands built from the real coast outlines, collision, pier and town positions, island drawing cache |
 | `js/economy.js` | Supply, demand, prices, daily market drift, news, last known prices |
 | `js/ship.js` | Sailing, wind, cargo, coast collision |
 | `js/pirates.js` | Pirate ships, chase logic, encounter results |
-| `js/battle.js` | Naval battles: broadside fire, enemy sailing, loot, loss and break off |
+| `js/battle.js` | Naval battles: aimed broadside fire, crew helm (close in or turn to fire), reload and queued shots, enemy sailing, loot, loss and break off |
 | `js/shipmenu.js` | Your Ship screen with every detail of the ship |
 | `js/upgrades.js` | Ship upgrades and their prices and effects |
 | `js/contracts.js` | Tavern delivery contracts, rewards and deadlines |
@@ -54,6 +56,6 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | `js/camera.js` | Follow camera, battle framing and ship wake |
 | `js/save.js` | Save and load with localStorage |
 | `js/input.js` | Touch, mouse and keyboard input |
-| `js/render.js` | Canvas rendering of sea, islands, ports and ship |
+| `js/render.js` | Canvas rendering of sea, islands, towns on the islands, ports, ship and battle gun arcs |
 | `js/ui.js` | HUD, screens and market list |
 | `js/main.js` | Game flow and main loop |
