@@ -415,7 +415,7 @@ button { font-family: inherit; }
 .m-pr small.dear { color: #a33a2a; }
 .m-info2 { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); padding-left: 2px; }
 .m-info2 b { color: #3a2210; font-variant-numeric: tabular-nums; }
-.m-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.m-trade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tb {
   min-height: 42px; border-radius: 10px; border: 1.5px solid;
   font-weight: 800; font-size: clamp(12px, 3.2vw, 14px);
@@ -430,7 +430,8 @@ button { font-family: inherit; }
 @media (min-width: 680px) {
   .m-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 9px 14px; }
   .m-info2 { grid-column: 1; padding-left: 44px; margin-top: -2px; }
-  .m-btns { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: repeat(4, 80px); }
+  .m-paid { grid-column: 1; padding-left: 44px; }
+  .m-trade { grid-column: 2; grid-row: 1 / span 4; width: 230px; }
 }
 
 /* ship tab */
