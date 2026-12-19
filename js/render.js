@@ -639,6 +639,21 @@
       drawPirate(ctx, p, t);
     }
 
+    /* route ships (player-owned ships sailing on their own) */
+    const routes = (st.routes && Array.isArray(st.routes)) ? st.routes : [];
+    for (let ri = 0; ri < routes.length; ri++) {
+      const rr = routes[ri];
+      const rsh = st.ships && st.ships[rr.shipIndex];
+      if (!rsh) continue;
+      drawShip(ctx, rsh, t);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,230,180,0.95)';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(rr.name || 'Route ship', rsh.x, rsh.y - 36);
+      ctx.restore();
+    }
+
     if (ship) drawShip(ctx, ship, t);
 
     /* cannon shots: balls in flight and smoke puffs */
