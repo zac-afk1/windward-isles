@@ -1,0 +1,19 @@
+/* Windward · Routes screen */
+.routes-panel { width: min(96vw, 720px); max-height: 86vh; overflow: auto; }
+.route-row { background: rgba(20,12,6,0.35); border: 1px solid rgba(226,178,74,0.25); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.route-row h3 { margin: 0 0 4px 0; font-size: 1rem; }
+.route-row p { margin: 2px 0; font-size: 0.85rem; opacity: 0.9; }
+.route-log { font-size: 0.8rem; opacity: 0.85; margin: 6px 0; padding-left: 10px; border-left: 2px solid rgba(226,178,74,0.4); }
+.route-log div { margin: 2px 0; }
+.route-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.route-actions button { min-height: 44px; }
+.route-create { background: rgba(20,12,6,0.35); border: 1px solid rgba(226,178,74,0.25); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+.route-create label { display: block; margin: 6px 0 2px 0; font-size: 0.85rem; }
+.route-create select, .route-create input { width: 100%; min-height: 40px; font-size: 0.95rem; }
+.route-stop { border: 1px dashed rgba(226,178,74,0.3); border-radius: 8px; padding: 8px; margin: 8px 0; }
+.route-op { display: flex; gap: 6px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+.route-op select, .route-op input { min-height: 36px; }
+.route-op input { width: 60px; }
+@media (max-width: 480px) {
+  .route-op { flex-direction: column; align-items: stretch; }
+}

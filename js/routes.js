@@ -1,0 +1,385 @@
+/* Windward · trade routes: player-owned ships sail on their own */
+(function () {
+  'use strict';
+  const W = (window.W = window.W || {});
+  const R = {};
+
+  function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
+  function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
+
+  R.travelTime = function (fromId, toId) {
+    const a = portById(fromId), b = portById(toId);
+    if (!a || !b) return 10;
+    if (fromId === toId) return 12;
+    const d = Math.hypot(a.dock.x - b.dock.x, a.dock.y - b.dock.y);
+    return Math.max(8, Math.round(d / 120));
+  };
+
+  R.ensureState = function (st) {
+    if (!st) return;
+    if (!Array.isArray(st.routes)) st.routes = [];
+    if (!isFinite(st._routeNextId)) {
+      let m = 0;
+      st.routes.forEach(function (r) { if (r && isFinite(r.id) && r.id > m) m = r.id; });
+      st._routeNextId = m;
+    }
+    const seen = {};
+    const valid = [];
+    st.routes.forEach(function (r) {
+      if (!r || !Array.isArray(r.stops) || !r.stops.length) return;
+      if (!isFinite(r.shipIndex) || r.shipIndex < 0 || r.shipIndex >= (st.ships || []).length) return;
+      if (seen[r.shipIndex]) return;
+      seen[r.shipIndex] = true;
+      if (!Array.isArray(r.log)) r.log = [];
+      if (!isFinite(r.profit)) r.profit = 0;
+      if (r.status !== 'paused') r.status = 'running';
+      if (r.phase !== 'traveling') r.phase = 'processing';
+      if (r.pendingProcess == null) r.pendingProcess = (r.phase === 'processing');
+      if (!isFinite(r.currentStop)) r.currentStop = 0;
+      r.currentStop = W.clamp(Math.floor(r.currentStop), 0, r.stops.length - 1);
+      if (!isFinite(r.legElapsed)) r.legElapsed = 0;
+      if (!isFinite(r.legDuration) || r.legDuration <= 0) r.legDuration = R.travelTime(r.stops[r.currentStop].portId, r.stops[(r.currentStop + 1) % r.stops.length].portId);
+      if (!r.originPort) r.originPort = r.stops[r.currentStop].portId;
+      if (!r.destPort) r.destPort = r.stops[(r.currentStop + 1) % r.stops.length].portId;
+      if (!isFinite(r.destStopIndex)) r.destStopIndex = (r.currentStop + 1) % r.stops.length;
+      if (!r.name) r.name = 'Route ' + (valid.length + 1);
+      valid.push(r);
+    });
+    st.routes = valid;
+  };
+
+  R.list = function (st) { R.ensureState(st); return st.routes; };
+
+  function shipName(st, idx) {
+    const sh = st.ships && st.ships[idx];
+    if (!sh) return 'unknown ship';
+    return (W.Ships && W.Ships.typeOf) ? W.Ships.typeOf(sh.type || sh.typeId || 'sloop').name : (sh.type || 'ship');
+  }
+
+  function normOps(ops) {
+    const out = [];
+    if (!Array.isArray(ops)) return out;
+    ops.forEach(function (o) {
+      if (!o) return;
+      const type = o.type;
+      if (type !== 'buy' && type !== 'sell' && type !== 'sellall') return;
+      const g = goodById(o.goodId);
+      if (!g) return;
+      let qty = o.qty;
+      if (qty !== 'max') {
+        qty = isFinite(qty) ? Math.max(1, Math.floor(+qty)) : 1;
+      }
+      out.push({ type: type, goodId: o.goodId, qty: qty });
+    });
+    return out;
+  }
+
+  function normStops(stops) {
+    const out = [];
+    if (!Array.isArray(stops)) return out;
+    stops.forEach(function (s) {
+      if (!s) return;
+      const p = portById(s.portId);
+      if (!p) return;
+      const ops = normOps(s.ops);
+      out.push({ portId: s.portId, ops: ops });
+    });
+    return out;
+  }
+
+  R.create = function (st, opts) {
+    R.ensureState(st);
+    opts = opts || {};
+    const stops = normStops(opts.stops);
+    if (!stops.length) return { ok: false, msg: 'A route needs at least one stop with a known port.' };
+    const shipIndex = isFinite(opts.shipIndex) ? Math.floor(+opts.shipIndex) : -1;
+    if (shipIndex < 0 || shipIndex >= (st.ships || []).length) return { ok: false, msg: 'Choose a ship for this route.' };
+    for (let i = 0; i < st.routes.length; i++) {
+      if (st.routes[i].shipIndex === shipIndex) return { ok: false, msg: 'That ship is already on a route.' };
+    }
+    if (shipIndex === st.activeShip) return { ok: false, msg: 'This is your active ship. Switch to another ship first (Shipyard), then assign it.', needSwitch: true };
+    const name = (typeof opts.name === 'string' && opts.name.trim()) ? opts.name.trim().slice(0, 40) : ('Route ' + (st.routes.length + 1));
+    const captain = (typeof opts.captain === 'string') ? opts.captain : '';
+    const id = ++st._routeNextId;
+    const firstPort = portById(stops[0].portId);
+    const ship = st.ships[shipIndex];
+    ship.x = firstPort.dock.x; ship.y = firstPort.dock.y; ship.speed = 0; ship.target = null; ship.route = [];
+    const route = {
+      id: id, name: name, stops: stops, shipIndex: shipIndex, captain: captain,
+      status: 'running', currentStop: 0, phase: 'processing', pendingProcess: true,
+      legElapsed: 0, legDuration: R.travelTime(stops[0].portId, stops[stops.length > 1 ? 1 : 0].portId),
+      originPort: stops[0].portId,
+      destPort: stops[stops.length > 1 ? 1 : 0].portId,
+      destStopIndex: stops.length > 1 ? 1 : 0,
+      pos: { x: ship.x, y: ship.y },
+      log: [], profit: 0
+    };
+    st.routes.push(route);
+    return { ok: true, route: route, msg: 'Route "' + name + '" created.' };
+  };
+
+  R.byId = function (st, id) {
+    R.ensureState(st);
+    for (let i = 0; i < st.routes.length; i++) if (st.routes[i].id === id) return st.routes[i];
+    return null;
+  };
+
+  R.pause = function (st, id) {
+    const r = R.byId(st, id);
+    if (!r) return { ok: false, msg: 'Route not found.' };
+    r.status = 'paused';
+    return { ok: true, msg: 'Route paused.' };
+  };
+
+  R.resume = function (st, id) {
+    const r = R.byId(st, id);
+    if (!r) return { ok: false, msg: 'Route not found.' };
+    r.status = 'running';
+    return { ok: true, msg: 'Route resumed.' };
+  };
+
+  R.recall = function (st, id) {
+    R.ensureState(st);
+    const r = R.byId(st, id);
+    if (!r) return { ok: false, msg: 'Route not found.' };
+    const ship = st.ships[r.shipIndex];
+    const pid = r.stops[r.currentStop].portId;
+    const port = portById(pid);
+    if (ship && port) {
+      ship.x = port.dock.x; ship.y = port.dock.y; ship.speed = 0; ship.target = null; ship.route = [];
+    }
+    st.routes = st.routes.filter(function (x) { return x.id !== id; });
+    return { ok: true, msg: 'Ship recalled to ' + (port ? port.name : 'port') + '.' };
+  };
+
+  R.onShipSold = function (st, soldIdx) {
+    R.ensureState(st);
+    const out = [];
+    st.routes.forEach(function (r) {
+      if (r.shipIndex === soldIdx) return;
+      if (r.shipIndex > soldIdx) r.shipIndex -= 1;
+      out.push(r);
+    });
+    st.routes = out;
+  };
+
+  function hasOfficer(cap) {
+    if (!cap) return false;
+    if (W.Tavern && typeof W.Tavern.hasOfficer === 'function') return W.Tavern.hasOfficer(cap);
+    return true;
+  }
+
+  function trimLog(route) {
+    if (route.log.length > 8) route.log = route.log.slice(-8);
+  }
+
+  R.rollEvent = function (route, st, ship, fromId, toId) {
+    const nav = route.captain === 'navigator' && hasOfficer('navigator');
+    const pirateChance = nav ? 0.04 : 0.10;
+    const stormChance = 0.08;
+    const r = Math.random();
+    if (r < pirateChance) {
+      const loss = Math.min(st.ship.gold, Math.round(20 + Math.random() * 40));
+      st.ship.gold = Math.max(0, st.ship.gold - loss);
+      route.profit -= loss;
+      route.log.push('Pirates waylaid the ship: lost ' + loss + ' gold.');
+      const keys = Object.keys(ship.cargo || {});
+      if (keys.length) {
+        const g = keys[Math.floor(Math.random() * keys.length)];
+        if (ship.cargo[g] > 0) { ship.cargo[g] -= 1; if (ship.cargo[g] <= 0) delete ship.cargo[g]; route.log.push('Lost 1 ' + (W.Goods.byId[g] ? W.Goods.byId[g].name : g) + ' to pirates.'); }
+      }
+    } else if (r < pirateChance + stormChance) {
+      const keys = Object.keys(ship.cargo || {});
+      if (keys.length && Math.random() < 0.5) {
+        const g = keys[Math.floor(Math.random() * keys.length)];
+        if (ship.cargo[g] > 0) { ship.cargo[g] -= 1; if (ship.cargo[g] <= 0) delete ship.cargo[g]; route.log.push('Storm: lost 1 ' + (W.Goods.byId[g] ? W.Goods.byId[g].name : g) + '.'); }
+      } else {
+        route.log.push('Storm slowed the voyage.');
+      }
+    }
+    trimLog(route);
+  };
+
+  function processBuy(route, st, ship, port, op) {
+    const good = goodById(op.goodId);
+    if (!good) return;
+    const ps = st.markets[port.id][good.id];
+    const desired = (op.qty === 'max') ? Infinity : Math.max(1, Math.floor(+op.qty));
+    const maxByStock = Math.max(0, Math.floor(ps.stock) - 5);
+    const free = W.Ship.cargoFree(ship);
+    const limit = isFinite(desired) ? Math.min(desired, maxByStock, free) : Math.min(maxByStock, free);
+    if (limit <= 0) {
+      route.log.push('Could not buy ' + good.name + ' at ' + port.name + ': no stock or hold full.');
+      trimLog(route); return;
+    }
+    let qty = 0, total = 0;
+    for (let k = 0; k < limit; k++) {
+      const p = W.Econ.priceAt(ps, good, ps.stock - k);
+      if (total + p > st.ship.gold) break;
+      total += p; qty++;
+    }
+    if (qty === 0) {
+      route.log.push('Not enough gold to buy ' + good.name + ' at ' + port.name + '.');
+      trimLog(route); return;
+    }
+    W.Ship.recordBuy(ship, good.id, qty, total);
+    W.Econ.applyBuy(ps, qty);
+    st.ship.gold = Math.max(0, st.ship.gold - total);
+    ship.cargo[good.id] = (ship.cargo[good.id] || 0) + qty;
+    route.profit -= total;
+    route.log.push('Bought ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
+    trimLog(route);
+  }
+
+  function processSell(route, st, ship, port, op) {
+    const good = goodById(op.goodId);
+    if (!good) return;
+    const ps = st.markets[port.id][good.id];
+    const owned = ship.cargo[good.id] || 0;
+    let qty = (op.type === 'sellall') ? owned : Math.min(isFinite(op.qty) ? Math.max(1, Math.floor(+op.qty)) : owned, owned);
+    if (qty <= 0) {
+      route.log.push('No ' + good.name + ' to sell at ' + port.name + '.');
+      trimLog(route); return;
+    }
+    let total = W.Econ.quoteSell(ps, good, qty);
+    if (route.captain === 'quartermaster' && hasOfficer('quartermaster') && good.cat === 'colonial') {
+      total = Math.round(total * 1.10);
+    }
+    W.Econ.applySell(ps, qty);
+    st.ship.gold += total;
+    const left = owned - qty;
+    if (left > 0) ship.cargo[good.id] = left;
+    else { delete ship.cargo[good.id]; W.Ship.recordSell(ship, good.id, 0); }
+    route.profit += total;
+    route.log.push('Sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
+    trimLog(route);
+  }
+
+  R.processStop = function (route, st, ship) {
+    if (!route || !st || !ship) return;
+    const stop = route.stops[route.currentStop];
+    const port = portById(stop.portId);
+    if (!port) return;
+    const wage = Math.max(0, Math.floor(ship.crew || 0) * 1);
+    if (wage > 0) {
+      st.ship.gold = Math.max(0, st.ship.gold - wage);
+      route.profit -= wage;
+      route.log.push('Paid crew wages of ' + wage + ' gold at ' + port.name + '.');
+      trimLog(route);
+    }
+    (stop.ops || []).forEach(function (op) {
+      if (op.type === 'buy') processBuy(route, st, ship, port, op);
+      else processSell(route, st, ship, port, op);
+    });
+  };
+
+  R.update = function (st, dt) {
+    if (!st || !(dt > 0)) return;
+    R.ensureState(st);
+    st.routes.forEach(function (route) {
+      if (route.status !== 'running') return;
+      const ship = st.ships[route.shipIndex];
+      if (!ship) { route.status = 'paused'; return; }
+      if (route.phase === 'traveling') {
+        route.legElapsed += dt;
+        const from = portById(route.originPort);
+        const to = portById(route.destPort);
+        const dur = Math.max(1, route.legDuration);
+        const t = Math.min(1, route.legElapsed / dur);
+        if (from && to) {
+          ship.x = from.dock.x + (to.dock.x - from.dock.x) * t;
+          ship.y = from.dock.y + (to.dock.y - from.dock.y) * t;
+          ship.speed = 0; ship.target = null; ship.route = [];
+          route.pos = { x: ship.x, y: ship.y };
+        }
+        if (route.legElapsed >= dur) {
+          route.currentStop = route.destStopIndex;
+          const p = portById(route.stops[route.currentStop].portId);
+          if (p) { ship.x = p.dock.x; ship.y = p.dock.y; route.pos = { x: ship.x, y: ship.y }; }
+          R.rollEvent(route, st, ship, route.originPort, route.destPort);
+          route.phase = 'processing';
+          route.pendingProcess = true;
+        }
+      }
+      if (route.phase === 'processing' && route.pendingProcess) {
+        route.pendingProcess = false;
+        R.processStop(route, st, ship);
+        const n = route.stops.length;
+        const nextIdx = (route.currentStop + 1) % n;
+        route.originPort = route.stops[route.currentStop].portId;
+        route.destPort = route.stops[nextIdx].portId;
+        route.destStopIndex = nextIdx;
+        route.legDuration = R.travelTime(route.originPort, route.destPort);
+        route.legElapsed = 0;
+        route.phase = 'traveling';
+      }
+    });
+  };
+
+  R.saveRoutes = function (st) {
+    R.ensureState(st);
+    return (st.routes || []).map(function (r) {
+      return {
+        id: r.id, name: r.name,
+        stops: r.stops.map(function (s) {
+          return {
+            portId: s.portId,
+            ops: (s.ops || []).map(function (o) { return { type: o.type, goodId: o.goodId, qty: o.qty }; })
+          };
+        }),
+        shipIndex: r.shipIndex, captain: r.captain, status: r.status,
+        currentStop: r.currentStop, phase: r.phase, pendingProcess: !!r.pendingProcess,
+        legElapsed: r.legElapsed, legDuration: r.legDuration,
+        originPort: r.originPort, destPort: r.destPort, destStopIndex: r.destStopIndex,
+        pos: r.pos, log: (r.log || []).slice(-8), profit: r.profit
+      };
+    });
+  };
+
+  R.loadRoutes = function (st, raw) {
+    R.ensureState(st);
+    st.routes = [];
+    if (!Array.isArray(raw)) return;
+    let maxId = st._routeNextId || 0;
+    raw.forEach(function (r) {
+      if (!r || !Array.isArray(r.stops)) return;
+      const stops = normStops(r.stops);
+      if (!stops.length) return;
+      const shipIndex = isFinite(r.shipIndex) ? Math.floor(+r.shipIndex) : -1;
+      if (shipIndex < 0 || shipIndex >= (st.ships || []).length) return;
+      if (maxId < (isFinite(r.id) ? +r.id : 0)) maxId = +r.id;
+      const route = {
+        id: isFinite(r.id) ? +r.id : (++st._routeNextId),
+        name: (typeof r.name === 'string' && r.name.trim()) ? r.name.trim().slice(0, 40) : ('Route ' + (st.routes.length + 1)),
+        stops: stops, shipIndex: shipIndex,
+        captain: (typeof r.captain === 'string') ? r.captain : '',
+        status: (r.status === 'paused') ? 'paused' : 'running',
+        currentStop: isFinite(r.currentStop) ? W.clamp(Math.floor(+r.currentStop), 0, stops.length - 1) : 0,
+        phase: (r.phase === 'traveling') ? 'traveling' : 'processing',
+        pendingProcess: (r.phase !== 'traveling'),
+        legElapsed: isFinite(r.legElapsed) ? +r.legElapsed : 0,
+        legDuration: isFinite(r.legDuration) && r.legDuration > 0 ? +r.legDuration : R.travelTime(stops[0].portId, stops[stops.length > 1 ? 1 : 0].portId),
+        originPort: (typeof r.originPort === 'string' && portById(r.originPort)) ? r.originPort : stops[0].portId,
+        destPort: (typeof r.destPort === 'string' && portById(r.destPort)) ? r.destPort : stops[stops.length > 1 ? 1 : 0].portId,
+        destStopIndex: isFinite(r.destStopIndex) ? W.clamp(Math.floor(+r.destStopIndex), 0, stops.length - 1) : (stops.length > 1 ? 1 : 0),
+        pos: (r.pos && isFinite(r.pos.x) && isFinite(r.pos.y)) ? { x: +r.pos.x, y: +r.pos.y } : null,
+        log: Array.isArray(r.log) ? r.log.slice(-8) : [],
+        profit: isFinite(r.profit) ? +r.profit : 0
+      };
+      if (!route.pos) {
+        const p = portById(route.stops[route.currentStop].portId);
+        route.pos = p ? { x: p.dock.x, y: p.dock.y } : { x: 0, y: 0 };
+      }
+      st.routes.push(route);
+    });
+    st._routeNextId = Math.max(st._routeNextId || 0, maxId);
+    const seen = {};
+    st.routes = st.routes.filter(function (r) {
+      if (seen[r.shipIndex]) return false;
+      seen[r.shipIndex] = true;
+      return true;
+    });
+  };
+
+  W.Routes = R;
+})();
