@@ -21,6 +21,7 @@ Open the GitHub Pages link for this repository (root `index.html`).
 - Each port **Tavern** offers delivery contracts. Accept one, bring the goods to the right port before the days run out, and press **Deliver** for the reward.
 - Hire crew to sail faster and repair your hull after scraping reefs.
 - Buy ship upgrades in the **Ship & Crew** tab: a bigger hold, more guns, a stronger hull or better sails.
+- Press the **map button** (or tap the **mini map**) to open the **Sea Chart**. Drag to move it, pinch or use + / − to zoom, and tap clear water to set a navigation mark. The ship sails to the mark and a coral flag and line show the way. Clouds cover the water you have not sailed yet. On desktop, press C to open the chart.
 - Pirates roam the open sea after your first days at sea. They keep away from port waters.
   When a pirate chases you, keep full sail to outrun it, or run for a port. If it catches you, choose to fight, flee or pay.
 - Progress saves by itself in this browser (localStorage). Use the menu to save or start again.
@@ -31,7 +32,7 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | --- | --- |
 | `index.html` | Page shell, HUD, title, market and help screens |
 | `style.css` | Pirate-era look, phone-first responsive layout |
-| `features.css` | Styles for the Tavern, Prices and ship upgrade screens |
+| `features.css` | Styles for the Tavern, Prices, ship upgrade and Sea Chart screens and the mini map |
 | `js/config.js` | Goods, ports, nations and balance numbers |
 | `js/utils.js` | Math, seeded random, dates, wind |
 | `js/audio.js` | Web Audio sound effects and sea ambience |
@@ -41,7 +42,10 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | `js/pirates.js` | Pirate ships, chase logic, encounter results |
 | `js/upgrades.js` | Ship upgrades and their prices and effects |
 | `js/contracts.js` | Tavern delivery contracts, rewards and deadlines |
-| `js/chart.js` | Port hits on the chart and the course around an island to a pier |
+| `js/chart.js` | Port hits on the chart, the course to a pier and the course around islands to a sea point |
+| `js/fog.js` | Chart fog: clouds over water the ship has not sailed near yet |
+| `js/seamap.js` | Sea Chart screen: pan, zoom, navigation marks |
+| `js/minimap.js` | HUD mini map with islands, clouds, the ship and the mark |
 | `js/actions.js` | Market actions for contracts and upgrades |
 | `js/camera.js` | Follow camera and ship wake |
 | `js/save.js` | Save and load with localStorage |
