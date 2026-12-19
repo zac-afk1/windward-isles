@@ -29,6 +29,7 @@
         unlockedShips: st.unlockedShips || {},
         buildings: (W.Buildings && W.Buildings.saveBuildings) ? W.Buildings.saveBuildings(st) : (st.buildings || {}),
         routes: (W.Routes && W.Routes.saveRoutes) ? W.Routes.saveRoutes(st) : (st.routes || []),
+        charters: (W.Charters && W.Charters.saveCharters) ? W.Charters.saveCharters(st) : (st.charters || null),
         day: st.day,
         clock: st.clock,
         markets: st.markets,
@@ -62,7 +63,7 @@
       if (!d || d.v !== 1 || !d.ship) return null;
       return d;
     } catch (e) {
-      return false;
+      return null;
     }
   };
 
