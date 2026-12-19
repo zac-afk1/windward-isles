@@ -161,7 +161,20 @@
     g.stroke();
   }
 
-  function drawShip(g, ship, t) {
+  const MERCHANT = {
+    hull: '#5d3a1d', hullEdge: '#241407', deck: '#b88549', deckStroke: 'rgba(60,35,15,0.55)',
+    deckLine: 'rgba(70,40,18,0.25)', rail: 'rgba(255,220,150,0.3)',
+    sail1: '#f7ead0', sail2: '#f1e0bd', sailEdge: '#a98f5f',
+    mast: '#3a2410', pole: '#2a1a0c', pennant: '#b3242b', pennantEdge: '#ffd873'
+  };
+  const CORSAIR = {
+    hull: '#332a27', hullEdge: '#120b09', deck: '#5f4b3d', deckStroke: 'rgba(18,11,8,0.6)',
+    deckLine: 'rgba(0,0,0,0.25)', rail: 'rgba(220,190,160,0.22)',
+    sail1: '#3b3431', sail2: '#2a2523', sailEdge: '#151110',
+    mast: '#1b1310', pole: '#0f0b0a', pennant: '#151010', pennantEdge: '#e2463a'
+  };
+
+  function drawVessel(g, ship, t, pal) {
     g.save();
     g.translate(ship.x, ship.y);
 
@@ -176,7 +189,7 @@
     g.scale(rock, rock);
 
     /* bowsprit */
-    g.strokeStyle = '#3b2410'; g.lineWidth = 3.2; g.lineCap = 'round';
+    g.strokeStyle = pal.mast; g.lineWidth = 3.2; g.lineCap = 'round';
     g.beginPath(); g.moveTo(38, 0); g.lineTo(62, 0); g.stroke();
 
     /* hull */
@@ -187,8 +200,8 @@
     g.quadraticCurveTo(29, 12, 6, 15);
     g.bezierCurveTo(-18, 16, -38, 11, -42, 0);
     g.closePath();
-    g.fillStyle = '#5d3a1d'; g.fill();
-    g.lineWidth = 2.4; g.strokeStyle = '#241407'; g.stroke();
+    g.fillStyle = pal.hull; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = pal.hullEdge; g.stroke();
 
     /* deck */
     g.beginPath();
@@ -198,37 +211,64 @@
     g.quadraticCurveTo(23, 6.5, 5, 8.5);
     g.bezierCurveTo(-13, 9.5, -29, 7, -32, 0);
     g.closePath();
-    g.fillStyle = '#b88549'; g.fill();
-    g.strokeStyle = 'rgba(60,35,15,0.55)'; g.lineWidth = 1; g.stroke();
-    g.strokeStyle = 'rgba(70,40,18,0.25)';
+    g.fillStyle = pal.deck; g.fill();
+    g.strokeStyle = pal.deckStroke; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = pal.deckLine;
     for (let x = -24; x <= 26; x += 10) {
       g.beginPath(); g.moveTo(x, -6.5); g.lineTo(x, 6.5); g.stroke();
     }
 
     /* rails */
-    g.strokeStyle = 'rgba(255,220,150,0.3)'; g.lineWidth = 1.3;
+    g.strokeStyle = pal.rail; g.lineWidth = 1.3;
     g.beginPath(); g.moveTo(-28, -9); g.quadraticCurveTo(4, -14, 34, -4); g.stroke();
     g.beginPath(); g.moveTo(-28, 9); g.quadraticCurveTo(4, 14, 34, 4); g.stroke();
 
     /* sails */
-    drawSail(g, -8, 19, 17, '#f7ead0', '#a98f5f');
-    drawSail(g, 17, 11.5, 12, '#f1e0bd', '#a98f5f');
+    drawSail(g, -8, 19, 17, pal.sail1, pal.sailEdge);
+    drawSail(g, 17, 11.5, 12, pal.sail2, pal.sailEdge);
 
     /* masts */
-    g.fillStyle = '#3a2410';
+    g.fillStyle = pal.mast;
     g.beginPath(); g.arc(-8, 0, 2.6, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(17, 0, 2.2, 0, Math.PI * 2); g.fill();
 
     /* stern pennant */
     const wv = Math.sin(t * 6) * 3;
-    g.strokeStyle = '#2a1a0c'; g.lineWidth = 2.6;
+    g.strokeStyle = pal.pole; g.lineWidth = 2.6;
     g.beginPath(); g.moveTo(-42, 0); g.lineTo(-58, 0); g.stroke();
     g.beginPath();
     g.moveTo(-48, 0); g.lineTo(-72, -9 + wv); g.lineTo(-72, 8 + wv); g.closePath();
-    g.fillStyle = '#b3242b'; g.fill();
-    g.strokeStyle = '#ffd873'; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = pal.pennant; g.fill();
+    g.strokeStyle = pal.pennantEdge; g.lineWidth = 1.4; g.stroke();
 
     g.restore();
+  }
+
+  function drawShip(g, ship, t) { drawVessel(g, ship, t, MERCHANT); }
+
+  function drawPirate(g, p, t) {
+    if (p.hot) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.5);
+      g.save();
+      g.translate(p.x, p.y);
+      g.strokeStyle = 'rgba(255,96,72,' + (0.5 + pulse * 0.4).toFixed(3) + ')';
+      g.lineWidth = 3.2;
+      g.beginPath(); g.arc(0, 0, 62 + pulse * 9, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+    drawVessel(g, p, t, CORSAIR);
+    if (p.hot) {
+      const label = 'Pirate · ' + p.name;
+      g.font = '800 19px "Avenir Next", "Segoe UI", Arial, sans-serif';
+      const tw = g.measureText(label).width;
+      const w = tw + 28, h = 32;
+      const x0 = p.x - w / 2, y0 = p.y - 104;
+      W.rr(g, x0, y0, w, h, 9);
+      g.fillStyle = 'rgba(64,12,10,0.92)'; g.fill();
+      g.strokeStyle = '#ff8266'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#ffe3d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, p.x, y0 + h / 2 + 1);
+    }
   }
 
   /* ---------- main render ---------- */
@@ -324,6 +364,14 @@
       ctx.restore();
       ctx.fillStyle = 'rgba(255,216,115,0.95)';
       ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    /* pirates */
+    const pirates = (st.pirates && st.pirates.list) || [];
+    for (let i = 0; i < pirates.length; i++) {
+      const p = pirates[i];
+      if (p.x < vx0 - 120 || p.x > vx1 + 120 || p.y < vy0 - 140 || p.y > vy1 + 140) continue;
+      drawPirate(ctx, p, t);
     }
 
     if (ship) drawShip(ctx, ship, t);
