@@ -1,0 +1,32 @@
+/* Windward · charter menu styles (phone first) */
+.charter-panel { width: min(96vw, 520px); max-height: 86vh; display: flex; flex-direction: column; }
+.charter-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 14px 6px; }
+.charter-head h2 { margin: 0; font-size: 1.15rem; }
+.charter-head p { margin: 2px 0 0; font-size: .82rem; opacity: .8; }
+.charter-strip { display: flex; gap: 10px; padding: 6px 14px 10px; flex-wrap: wrap; }
+.charter-strip .tav-stat { background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 10px; min-width: 80px; }
+.charter-strip .tav-stat span { display: block; font-size: .72rem; opacity: .75; }
+.charter-strip .tav-stat b { font-size: 1rem; }
+.charter-body { overflow: auto; padding: 6px 12px 12px; flex: 1 1 auto; }
+.charter-h { margin: 10px 2px 6px; font-size: .95rem; opacity: .9; }
+.charter-empty { font-size: .85rem; opacity: .7; margin: 6px 2px 10px; }
+.charter-row { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; margin: 6px 0; padding: 8px 10px; }
+.charter-row.offer { border-color: rgba(120,200,255,.25); }
+.charter-row.expanded .charter-details { display: block; }
+.charter-row-main { display: flex; flex-direction: column; gap: 6px; }
+.charter-txt h3 { margin: 0; font-size: .95rem; }
+.charter-txt p { margin: 2px 0 0; font-size: .82rem; opacity: .85; }
+.charter-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .8rem; }
+.charter-bar { flex: 1 1 80px; height: 6px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; min-width: 60px; }
+.charter-bar i { display: block; height: 100%; background: #7fd3a0; }
+.charter-actions { display: flex; gap: 6px; }
+.charter-details { display: none; margin-top: 8px; font-size: .82rem; opacity: .85; border-top: 1px solid rgba(255,255,255,.1); padding-top: 6px; }
+.charter-standing { color: #ffd36b; font-size: .72rem; }
+.charter-tier { font-size: .72rem; opacity: .6; }
+.charter-log { max-height: 120px; overflow: auto; padding: 6px 12px 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.charter-log-line { font-size: .78rem; opacity: .85; margin: 2px 0; }
+.charter-log-day { opacity: .6; margin-right: 6px; }
+@media (max-width: 480px) {
+  .charter-panel { width: 100vw; max-height: 92vh; border-radius: 12px 12px 0 0; }
+  .charter-row-main { gap: 4px; }
+}
