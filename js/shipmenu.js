@@ -72,7 +72,10 @@
     W.GOODS.forEach(function (g) {
       const n = ship.cargo[g.id] || 0;
       if (n > 0) {
-        cargo += '<li><span class="sh-ic">' + g.icon + '</span><span class="sh-gn">' + g.name + '</span><b>' + n + '</b></li>';
+        const avg = W.Ship.costOf(ship, g.id);
+        cargo += '<li><span class="sh-ic">' + g.icon + '</span><span class="sh-gn">' + g.name + '</span>'
+          + (avg != null ? '<span class="sh-paid">paid ' + avg.toFixed(1) + ' avg</span>' : '')
+          + '<b>' + n + '</b></li>';
       }
     });
     if (!cargo) cargo = '<li class="sh-empty">The hold is empty.</li>';

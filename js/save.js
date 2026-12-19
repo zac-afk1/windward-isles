@@ -16,7 +16,7 @@
         savedAt: Date.now(),
         ship: {
           x: s.x, y: s.y, heading: s.heading, sail: s.sail,
-          gold: s.gold, cargo: s.cargo, cap: s.cap,
+          gold: s.gold, cargo: s.cargo, cost: s.cost || {}, cap: s.cap,
           hull: s.hull, maxHull: s.maxHull, crew: s.crew, maxCrew: s.maxCrew,
           up: s.up ? { hold: s.up.hold || 0, guns: s.up.guns || 0, hull: s.up.hull || 0, sails: s.up.sails || 0 } : null
         },

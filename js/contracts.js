@@ -110,7 +110,8 @@
     const have = st.ship.cargo[ct.good] || 0;
     if (have < ct.qty) return { ok: false, msg: 'You still need ' + (ct.qty - have) + ' ' + good.name + ' for this contract.' };
     const left = have - ct.qty;
-    if (left > 0) st.ship.cargo[ct.good] = left; else delete st.ship.cargo[ct.good];
+    if (left > 0) st.ship.cargo[ct.good] = left;
+    else { delete st.ship.cargo[ct.good]; W.Ship.recordSell(st.ship, ct.good, 0); }
     st.ship.gold += ct.reward;
     c.active.splice(idx, 1);
     c.done = (c.done || 0) + 1;
