@@ -459,16 +459,24 @@
     els['bb-php'].style.width = W.clamp(ship.hull / ship.maxHull * 100, 0, 100) + '%';
     els['bb-ehp'].style.width = W.clamp(p.hull / p.maxHull * 100, 0, 100) + '%';
     const ready = b.reload <= 0;
-    const state = ready ? 'ready' : 'reload';
+    const state = (ready ? 'ready' : 'reload') + (b.queued ? '+q' : '') + (b.helm ? '+h' : '');
     if (last.fireState !== state) {
       last.fireState = state;
-      els['bb-fire'].disabled = !ready;
+      /* the button always takes a tap: during reload it queues the next shot */
+      els['bb-fire'].disabled = false;
+      els['bb-fire'].classList.toggle('queued', !!b.queued);
+      els['bb-fire'].classList.toggle('reloading', !ready);
       els['bb-fire'].textContent = ready ? 'Fire!' : 'Reloading…';
     }
+    const pct = b.reload > 0 ? 1 - b.reload / (b.reloadMax || W.Battle.CFG.RELOAD) : 1;
+    els['bb-fire'].style.setProperty('--p', Math.round(W.clamp(pct, 0, 1) * 100) + '%');
     const a = W.Battle.state();
     let hint;
-    if (!a || a.dist > W.Battle.CFG.RANGE) hint = 'Sail closer to the ' + p.name + '.';
-    else if (!a.broadside) hint = 'Turn your side to the enemy.';
+    if (!a) hint = '';
+    else if (a.helm) hint = a.inRange ? 'Turning the guns to bear…' : 'Closing in on the ' + p.name + '…';
+    else if (!a.inRange) hint = 'Out of range. Sail closer, or press Fire and the crew will close in.';
+    else if (!a.broadside) hint = 'Press Fire and the crew will turn the guns on her.';
+    else if (!ready) hint = b.queued ? 'Reloading… the shot fires when the guns are ready.' : 'Reloading…';
     else hint = 'Enemy in your broadside. Fire!';
     if (last.bbHint !== hint) { last.bbHint = hint; els['bb-hint'].textContent = hint; }
   };
