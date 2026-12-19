@@ -183,12 +183,14 @@
       st.ship.gold = Math.max(0, st.ship.gold - loss);
       route.profit -= loss;
       route.log.push('Pirates waylaid the ship: lost ' + loss + ' gold.');
+      // maybe lose one cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length) {
         const g = keys[Math.floor(Math.random() * keys.length)];
         if (ship.cargo[g] > 0) { ship.cargo[g] -= 1; if (ship.cargo[g] <= 0) delete ship.cargo[g]; route.log.push('Lost 1 ' + (W.Goods.byId[g] ? W.Goods.byId[g].name : g) + ' to pirates.'); }
       }
     } else if (r < pirateChance + stormChance) {
+      // storm: lose a little cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length && Math.random() < 0.5) {
         const g = keys[Math.floor(Math.random() * keys.length)];
@@ -222,6 +224,8 @@
       route.log.push('Not enough gold to buy ' + good.name + ' at ' + port.name + '.');
       trimLog(route); return;
     }
+    const cmult = (W.Charters && typeof W.Charters.buyMult === 'function') ? W.Charters.buyMult(st, port.id) : 1;
+    if (cmult !== 1) total = Math.round(total * cmult);
     W.Ship.recordBuy(ship, good.id, qty, total);
     W.Econ.applyBuy(ps, qty);
     st.ship.gold = Math.max(0, st.ship.gold - total);
@@ -247,6 +251,7 @@
     }
     W.Econ.applySell(ps, qty);
     st.ship.gold += total;
+    if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, good.id, qty);
     const left = owned - qty;
     if (left > 0) ship.cargo[good.id] = left;
     else { delete ship.cargo[good.id]; W.Ship.recordSell(ship, good.id, 0); }
@@ -260,6 +265,7 @@
     const stop = route.stops[route.currentStop];
     const port = portById(stop.portId);
     if (!port) return;
+    // wages
     const wage = Math.max(0, Math.floor(ship.crew || 0) * 1);
     if (wage > 0) {
       st.ship.gold = Math.max(0, st.ship.gold - wage);
@@ -373,6 +379,7 @@
       st.routes.push(route);
     });
     st._routeNextId = Math.max(st._routeNextId || 0, maxId);
+    // one ship one route safety
     const seen = {};
     st.routes = st.routes.filter(function (r) {
       if (seen[r.shipIndex]) return false;
