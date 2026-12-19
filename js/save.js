@@ -60,7 +60,7 @@
       if (!d || d.v !== 1 || !d.ship) return null;
       return d;
     } catch (e) {
-      return false;
+      return null;
     }
   };
 
