@@ -6,6 +6,16 @@
   font-size: 14px; white-space: nowrap;
 }
 .tav-open-btn span { font-size: 16px; line-height: 1; }
+.tav-btn-badge {
+  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px;
+  background: #9c2b2b; color: #fff3cf; font-size: 11.5px; font-weight: 800;
+  display: inline-grid; place-items: center; line-height: 1;
+}
+.tav-btn-badge.hidden { display: none !important; }
+.btn.small.tav-open-btn.has-ready { box-shadow: 0 0 0 2px rgba(156, 43, 43, .4), 0 3px 0 #7a4a12, 0 8px 18px rgba(0, 0, 0, .32); }
+
+/* toasts stay on top of the tavern panel */
+#toast { z-index: 80; }
 
 #tavern-screen {
   z-index: 60;
@@ -49,6 +59,31 @@
 }
 .tav-title p { margin: 2px 0 0; font-size: 12.5px; font-weight: 600; color: #d3bd90; }
 
+/* simple switch inside the Tavern: keeper's contracts or crew & officers */
+.tav-switch {
+  flex: none; display: flex; gap: 6px; padding: 8px 12px 0;
+  background: linear-gradient(#f3e2bd, #ecd5a4);
+}
+.tav-seg {
+  flex: 1 1 0; min-width: 0; min-height: 46px; padding: 6px 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 12px 12px 0 0; border: 1.5px solid #b98a3a; border-bottom: none;
+  background: rgba(255, 251, 238, .62); color: #6b4d26;
+  font-weight: 800; font-size: clamp(13px, 3.4vw, 14.5px); white-space: nowrap;
+  cursor: pointer; touch-action: manipulation;
+}
+.tav-seg.active {
+  background: linear-gradient(#3d2513, #2a180b); color: #ffe6a6;
+  border-color: #2a180b; box-shadow: inset 0 3px 0 var(--gold);
+}
+.tav-ready {
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px;
+  background: #9c2b2b; color: #fff3cf; font-size: 11.5px; font-weight: 800;
+  display: inline-grid; place-items: center; line-height: 1;
+}
+.tav-seg.active .tav-ready { background: #ffd873; color: #2c1606; }
+.tav-ready.hidden { display: none !important; }
+
 .tav-strip {
   flex: none;
   display: flex; flex-wrap: wrap; gap: 4px 20px;
@@ -81,6 +116,7 @@
   font-family: var(--serif); font-size: 17px; color: #3a2210;
 }
 .tav-off-h { margin-top: 14px; }
+.tav-lead { margin: 0 2px 10px; font-size: 12.5px; line-height: 1.4; color: #6b533a; font-weight: 600; }
 
 /* morale card */
 .tav-morale-top { display: flex; align-items: center; gap: 12px; }
@@ -174,6 +210,8 @@
   .tav-head { padding: 7px 10px 7px 14px; }
   .tav-mug { width: 32px; height: 32px; font-size: 18px; }
   .tav-title h2 { font-size: 19px; }
+  .tav-switch { padding: 5px 8px 0; }
+  .tav-seg { min-height: 42px; }
   .tav-strip { padding: 4px 14px; }
   .tav-body { padding: 8px 10px; }
   .tav-face { width: 44px; height: 44px; font-size: 26px; }

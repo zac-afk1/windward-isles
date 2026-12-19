@@ -20,8 +20,8 @@ Open the GitHub Pages link for this repository (root `index.html`).
 - The trade window works like Port Royale 2: press a goods type to filter the list, pick a **trade size** (1, 10, 50 or Max), then press **Sell** on the left or **Buy** on the right. Town stock turns red when a good is scarce.
 - The market keeps a price tracker: it shows the **average price you paid** for each good in your hold. Buying more at a new price blends the average. Selling all of a good clears the record.
 - Prices shift every day, and tavern news brings sudden shortages and gluts.
-- The **Prices** tab shows the last price you saw in each port, with an arrow when it rose or fell since your last look.
-- Each port **Tavern** offers delivery contracts. Accept one, bring the goods to the right port before the days run out, and press **Deliver** for the reward.
+- The **Prices & Trade** tab holds buying and selling and shows the last price you saw in each port, with an arrow when it rose or fell since your last look. Tap a good's row to open its trade card.
+- Press the **Tavern** button in port for the tavern keeper's delivery contracts and for your crew, morale, rumors and officers. Accept a contract, bring the goods to the right port before the days run out, and press **Deliver** for the reward.
 - Hire crew to sail faster and repair your hull after scraping reefs.
 - Buy ship upgrades in the **Ship & Crew** tab: a bigger hold, more guns, a stronger hull or better sails.
 - Press the **map button** (or tap the **mini map**) to open the **Sea Chart**. Drag to move it, pinch or use + / − to zoom, and tap clear water to set a navigation mark. The ship sails to the mark, goes around islands in the way, and a coral flag and line show the way. Clouds cover the water you have not sailed yet. On desktop, press C to open the chart.

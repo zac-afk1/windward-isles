@@ -1,6 +1,26 @@
-/* Windward · styles for the market tabs, price notes and tavern contracts */
+/* Windward · styles for the port tabs, Prices & Trade table and card, tavern contracts, map and battle */
 
-/* ---------- Market tabs (four tabs) ---------- */
+/* ---------- Port tabs (Prices & Trade, Ship & Crew) ---------- */
+/* narrow phones: keep the port name on one line beside the Tavern button and icons */
+@media (max-width: 430px) {
+  .m-head { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .m-title { gap: 8px; }
+  .m-flag { width: 36px; height: 25px; }
+  .m-title h2 { font-size: 19px; }
+  .m-head-btns { gap: 5px; }
+  .m-head-btns .icon-btn { width: 41px; height: 41px; min-width: 41px; }
+  .m-head-btns .icon-btn svg { width: 21px; height: 21px; }
+  #btn-tavern-crew { min-height: 46px; padding: 7px 11px; gap: 4px; font-size: 13px; }
+  /* the mug icon is dropped on narrow phones so the port name and the button share one row */
+  #btn-tavern-crew > span[aria-hidden] { display: none; }
+}
+@media (max-width: 370px) {
+  .m-title { gap: 6px; }
+  .m-flag { width: 32px; height: 22px; }
+  .m-title h2 { font-size: 18px; }
+  .m-title p { font-size: 11.5px; }
+  #btn-tavern-crew { padding: 7px 8px; font-size: 12.5px; }
+}
 .m-tabs { gap: 5px; padding: 9px 10px 0; }
 .m-tab { padding: 0 4px; white-space: nowrap; font-size: clamp(12px, 2.6vw, 14px); }
 @media (max-width: 420px) { .m-tab { font-size: 12px; letter-spacing: 0; } }
@@ -32,7 +52,7 @@
 .sh-paid { margin-left: auto; font-size: 11.5px; color: #cdb88c; font-weight: 600; white-space: nowrap; }
 .sh-cargo .sh-paid + b { margin-left: 6px; }
 
-/* ---------- Price notes ---------- */
+/* ---------- Prices & Trade: the price table and its trade card ---------- */
 .m-known { color: #6b533a; font-weight: 600; }
 .m-known b { color: #2c6e3f; font-weight: 800; }
 .m-known small, .pk-table small { color: #8d7860; font-weight: 600; }
@@ -52,6 +72,44 @@
 .pk-table td.none { color: #b5a184; }
 .pk-table td.cur, .pk-table thead th.cur { background: rgba(255, 216, 115, .36); }
 .pk-table td.cur b { color: #6b3d12; }
+
+/* each good row opens its trade card; the selected row is marked */
+.pk-table tbody tr[data-good], .pk-table tbody tr[data-good] td, .pk-table tbody tr[data-good] th { cursor: pointer; }
+.pk-table tbody tr[data-good]:hover th.pk-good { background: #f0dfb8; }
+.pk-table tbody tr[data-good].sel th.pk-good { background: #ffe9b0; box-shadow: inset 3px 0 0 var(--gold); }
+.pk-table tbody tr[data-good].sel td.cur { background: rgba(255, 216, 115, .55); }
+.pk-table tbody tr[data-good].flash th.pk-good { animation: pkFlash .5s; }
+@keyframes pkFlash { 0% { background: #ffe9a8; } 100% { background: #f6e9cb; } }
+.pk-cue { font-style: normal; margin-left: 4px; font-size: 10px; color: #b98a3a; }
+.pk-table tbody tr.sel .pk-cue { color: #7a4a12; }
+
+/* trade card: docked between the table and Set Sail, parchment and gold like the port panel */
+#trade-card {
+  flex: none; display: flex; flex-direction: column; gap: 6px;
+  padding: 9px 12px 10px;
+  background: linear-gradient(#fffaf0, #f6e9cb);
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .16);
+  max-height: 48vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.trd-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; }
+.trade-close {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  border: 1.5px solid #b98a3a; background: rgba(255, 251, 238, .9); color: #3a2210;
+  font-size: 22px; line-height: 1; font-weight: 800; cursor: pointer;
+  display: grid; place-items: center; touch-action: manipulation;
+}
+.trade-close:active { transform: scale(.94); }
+#trade-card .trd-meta { padding-left: 0; }
+#trade-card .m-trade { margin-top: 1px; }
+@media (min-width: 680px) {
+  #trade-card { padding: 10px 16px 12px; }
+  #trade-card .m-trade { grid-template-columns: 1fr 1fr; max-width: 420px; }
+}
+@media (max-height: 460px) {
+  #trade-card { padding: 6px 10px 7px; max-height: 56vh; gap: 4px; }
+  #trade-card .m-trade .tb { min-height: 40px; }
+}
 
 /* ---------- Tavern contracts ---------- */
 .tav-h, .up-h { font-family: var(--serif); font-size: 17px; color: #3a2210; margin: 14px 2px 8px; }
