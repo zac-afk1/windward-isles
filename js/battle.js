@@ -158,7 +158,8 @@
     W.Audio.play('cannon');
     W.Render.shot(px, py, p.x + (Math.random() - 0.5) * 18, p.y + (Math.random() - 0.5) * 18);
     W.Render.shake(0.25);
-    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12) * (0.8 + Math.random() * 0.4) * rangeFactor(aim.dist)));
+    const cb = (ship.cannonBonus || 0);
+    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12 + cb * 1) * (0.8 + Math.random() * 0.4) * rangeFactor(aim.dist)));
     p.hull = Math.max(0, p.hull - dmg);
     if (p.hull <= 0) {
       win(st, p);

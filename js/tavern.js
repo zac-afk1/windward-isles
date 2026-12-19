@@ -463,7 +463,8 @@
         sfx('deny');
         return;
       }
-      const rate = W.REPAIR_COST * 0.75;
+      const baseRate = (W.Buildings && typeof W.Buildings.repairRate === 'function') ? W.Buildings.repairRate(st) : W.REPAIR_COST;
+      const rate = baseRate * 0.75;
       let pts = kind === 'full' ? missing : Math.min(10, missing);
       pts = Math.min(pts, Math.floor(ship.gold / rate));
       if (pts <= 0) {

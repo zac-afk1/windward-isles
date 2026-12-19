@@ -203,6 +203,7 @@
       gold: ship.gold, cargo: ship.cargo, cost: ship.cost || {}, cap: ship.cap,
       hull: ship.hull, maxHull: ship.maxHull, crew: ship.crew, maxCrew: ship.maxCrew,
       up: ship.up ? { hold: ship.up.hold || 0, guns: ship.up.guns || 0, hull: ship.up.hull || 0, sails: ship.up.sails || 0 } : null,
+      cannonBonus: ship.cannonBonus || 0,
       baseCap: ship.baseCap, baseMaxHull: ship.baseMaxHull, baseMaxCrew: ship.baseMaxCrew,
       baseSpeed: ship.baseSpeed, maxSpeed: ship.maxSpeed, turnRate: ship.turnRate, baseGuns: ship.baseGuns
     };
@@ -235,6 +236,7 @@
       }
     }
     ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
+    ship.cannonBonus = (s && isFinite(s.cannonBonus)) ? +s.cannonBonus : 0;
     S.applyType(ship, type);
     return ship;
   };

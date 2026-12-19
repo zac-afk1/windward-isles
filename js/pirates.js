@@ -40,9 +40,11 @@
   function openSea(x, y, margin) {
     if (x < 130 || y < 130 || x > W.WORLD.w - 130 || y > W.WORLD.h - 130) return false;
     if (W.World.islandAt(x, y, margin)) return false;
+    const st = (W.game && W.game.state) ? W.game.state : null;
     for (let k = 0; k < W.PORTS.length; k++) {
       const dk = W.PORTS[k].dock;
-      if (W.dist(x, y, dk.x, dk.y) < CFG.SAFE_PORT * 0.9) return false;
+      const rad = (st && W.Buildings && W.Buildings.isFortified && W.Buildings.isFortified(st, W.PORTS[k].id)) ? (CFG.SAFE_PORT * 1.6) : (CFG.SAFE_PORT * 0.9);
+      if (W.dist(x, y, dk.x, dk.y) < rad) return false;
     }
     return true;
   }
@@ -74,7 +76,8 @@
       let clear = true;
       for (let k = 0; k < W.PORTS.length; k++) {
         const dk = W.PORTS[k].dock;
-        if (W.dist(x, y, dk.x, dk.y) < CFG.SAFE_PORT + 100) { clear = false; break; }
+        const rad = (W.Buildings && W.Buildings.isFortified && W.Buildings.isFortified(st, W.PORTS[k].id)) ? (CFG.SAFE_PORT + 500) : (CFG.SAFE_PORT + 100);
+        if (W.dist(x, y, dk.x, dk.y) < rad) { clear = false; break; }
       }
       if (clear) loc = { x: x, y: y };
     }
