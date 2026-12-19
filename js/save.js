@@ -22,7 +22,13 @@
         day: st.day,
         clock: st.clock,
         markets: st.markets,
-        news: (st.news || []).slice(0, 6)
+        news: (st.news || []).slice(0, 6),
+        pirates: st.pirates ? {
+          grace: st.pirates.grace, spawnT: st.pirates.spawnT, coopT: st.pirates.coopT, spawned: st.pirates.spawned,
+          list: (st.pirates.list || []).map(function (p) {
+            return { name: p.name, x: p.x, y: p.y, heading: p.heading, power: p.power, state: p.state, cooldown: p.cooldown };
+          })
+        } : null
       };
       localStorage.setItem(W.SAVE_KEY, JSON.stringify(data));
       return true;

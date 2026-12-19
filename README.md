@@ -18,6 +18,8 @@ Open the GitHub Pages link for this repository (root `index.html`).
 - Each port **produces** some goods cheaply and **wants** others. Buying raises the price; selling lowers it.
 - Prices shift every day, and tavern news brings sudden shortages and gluts.
 - Hire crew to sail faster and repair your hull after scraping reefs.
+- Pirates roam the open sea after your first days at sea. They keep away from port waters.
+  When a pirate chases you, keep full sail to outrun it, or run for a port. If it catches you, choose to fight, flee or pay.
 - Progress saves by itself in this browser (localStorage). Use the menu to save or start again.
 
 ## Files
@@ -32,6 +34,7 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | `js/world.js` | Islands, coastlines, collision, island drawing cache |
 | `js/economy.js` | Supply, demand, prices, daily market drift, news |
 | `js/ship.js` | Sailing, wind, cargo, coast collision |
+| `js/pirates.js` | Pirate ships, chase logic, encounter results |
 | `js/save.js` | Save and load with localStorage |
 | `js/input.js` | Touch, mouse and keyboard input |
 | `js/render.js` | Canvas rendering of sea, islands, ports and ship |

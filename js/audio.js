@@ -126,6 +126,15 @@
         A.blip({ f: 523, type: 'triangle', dur: 0.1, vol: 0.12 });
         A.blip({ f: 784, type: 'triangle', dur: 0.2, vol: 0.12, delay: 0.09 });
         break;
+      case 'alarm':
+        A.blip({ f: 196, f2: 147, type: 'sawtooth', dur: 0.4, vol: 0.09 });
+        A.blip({ f: 233, f2: 175, type: 'square', dur: 0.36, vol: 0.05, delay: 0.04 });
+        A.blip({ f: 196, f2: 147, type: 'sawtooth', dur: 0.5, vol: 0.09, delay: 0.42 });
+        break;
+      case 'cannon':
+        A.hit(0.5, 0.45, 170);
+        A.blip({ f: 120, f2: 38, type: 'sine', dur: 0.5, vol: 0.32 });
+        break;
     }
   };
 
