@@ -271,6 +271,48 @@
     }
   }
 
+  /* Navigation mark set on the sea chart: a coral flag and a guide line from the ship */
+  function drawMark(g, ship, mark, t) {
+    g.save();
+    g.setLineDash([6, 12]);
+    g.lineDashOffset = -t * 24;
+    g.strokeStyle = 'rgba(255,150,110,0.62)';
+    g.lineWidth = 3.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(ship.x, ship.y);
+    g.lineTo(mark.x, mark.y);
+    g.stroke();
+    g.restore();
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    g.save();
+    g.translate(mark.x, mark.y);
+    g.fillStyle = 'rgba(255,150,110,0.2)';
+    g.beginPath(); g.arc(0, 0, 20 + pulse * 9, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,150,110,' + (0.55 + pulse * 0.4).toFixed(3) + ')';
+    g.lineWidth = 3.2;
+    g.beginPath(); g.arc(0, 0, 20 + pulse * 9, 0, Math.PI * 2); g.stroke();
+    /* pole and coral pennant */
+    g.strokeStyle = '#2a1a0c'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -44); g.stroke();
+    const wv = Math.sin(t * 5) * 3;
+    g.beginPath();
+    g.moveTo(0, -44); g.lineTo(34, -35 + wv); g.lineTo(0, -25); g.closePath();
+    g.fillStyle = '#ff7a52'; g.fill();
+    g.strokeStyle = '#5a1e10'; g.lineWidth = 1.8; g.stroke();
+    /* label */
+    g.font = '800 17px "Avenir Next", "Segoe UI", Arial, sans-serif';
+    const tw = g.measureText('Mark').width;
+    const w = tw + 18, h = 24;
+    W.rr(g, -w / 2, 26, w, h, 8);
+    g.fillStyle = 'rgba(64,20,12,0.88)'; g.fill();
+    g.strokeStyle = 'rgba(255,150,110,0.9)'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#ffe3d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Mark', 0, 26 + h / 2 + 1);
+    g.restore();
+  }
+
   /* ---------- main render ---------- */
   R.render = function (st, t, dt, opt) {
     const scale = R.scaleFor();
@@ -340,7 +382,8 @@
 
     /* course line and marker */
     const ship = st.ship;
-    if (ship.target && opt.mode === 'sailing') {
+    const markIsTarget = st.mark && ship.target && Math.hypot(ship.target.x - st.mark.x, ship.target.y - st.mark.y) < 2;
+    if (ship.target && opt.mode === 'sailing' && !markIsTarget) {
       ctx.save();
       ctx.setLineDash([10, 16]);
       ctx.lineDashOffset = -t * 30;
@@ -365,6 +408,9 @@
       ctx.fillStyle = 'rgba(255,216,115,0.95)';
       ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, Math.PI * 2); ctx.fill();
     }
+
+    /* navigation mark from the sea chart */
+    if (st.mark && opt.mode === 'sailing') drawMark(ctx, ship, st.mark, t);
 
     /* pirates */
     const pirates = (st.pirates && st.pirates.list) || [];
