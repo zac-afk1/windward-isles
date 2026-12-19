@@ -40,11 +40,13 @@
       wake: [],
       docked: null,
       routes: [],
-      _routeNextId: 0
+      _routeNextId: 0,
+      charters: null
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
     if (W.Routes) W.Routes.ensureState(st);
+    if (W.Charters) W.Charters.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -159,6 +161,11 @@
     if (W.Routes) {
       W.Routes.loadRoutes(st, d.routes);
       W.Routes.ensureState(st);
+    }
+    /* charters: new saves carry charter state; old saves default to empty */
+    if (W.Charters) {
+      W.Charters.loadCharters(st, d.charters);
+      W.Charters.ensureState(st);
     }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
@@ -333,6 +340,8 @@
         total += p; qty++;
       }
       if (qty === 0) { deny('Not enough gold for even one ' + good.name + '.'); return; }
+      const cmult = (W.Charters && typeof W.Charters.buyMult === 'function') ? W.Charters.buyMult(st, port.id) : 1;
+      if (cmult !== 1) total = Math.round(total * cmult);
       W.Ship.recordBuy(ship, goodId, qty, total);
       W.Econ.applyBuy(ps, qty);
       ship.gold -= total;
@@ -351,6 +360,7 @@
       const total = W.Econ.quoteSell(ps, good, qty);
       W.Econ.applySell(ps, qty);
       ship.gold += total;
+      if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, goodId, qty);
       const left = owned - qty;
       if (left > 0) ship.cargo[goodId] = left;
       else { delete ship.cargo[goodId]; W.Ship.recordSell(ship, goodId, 0); }
@@ -690,6 +700,9 @@
 
     if (st && W.Routes && typeof W.Routes.update === 'function' && !G.paused && G.mode !== 'title') {
       try { W.Routes.update(st, dt); } catch (e) {}
+    }
+    if (st && W.Charters && typeof W.Charters.update === 'function' && !G.paused && G.mode !== 'title') {
+      try { W.Charters.update(st, dt); } catch (e) {}
     }
     W.Fog.tick(st);
     W.View.updateCamera(G, dt, false);
