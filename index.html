@@ -65,7 +65,7 @@
         <div class="bb-side"><span>Your hull</span><div class="bb-bar"><div id="bb-php" class="bb-fill mine"></div></div></div>
         <div class="bb-side"><span>Enemy hull</span><div class="bb-bar"><div id="bb-ehp" class="bb-fill foe"></div></div></div>
       </div>
-      <p class="bb-hint" id="bb-hint">Turn your side to the enemy, then fire.</p>
+      <p class="bb-hint" id="bb-hint">Press Fire to fire your broadside.</p>
       <div class="bb-actions">
         <button id="bb-fire" class="btn small primary">Fire!</button>
         <button id="bb-flee" class="btn small ghost">Flee</button>
@@ -124,6 +124,7 @@
           <h3>Sailing</h3>
           <ul>
             <li><b>Phone:</b> tap the sea or a port to set a course. Tap a port to sail to its pier. Drag to steer. Use <b>Half sail</b> to slow down near a port.</li>
+            <li>The chart is shaped like the real Caribbean: Cuba, Jamaica, Hispaniola, Puerto Rico, the Bahamas, the Lesser Antilles and the Spanish Main. Each port is a real city with its own town.</li>
             <li><b>Desktop:</b> click the sea or a port to set a course. Arrow keys or A / D turn the ship. W and S set full or half sail. Press E near a port to trade.</li>
             <li>The compass shows the wind. A fair wind fills the sails; a headwind slows you down.</li>
             <li>Reefs scrape the hull. Repair it in port.</li>
@@ -164,7 +165,7 @@
             <li>Pirates roam the open sea after your first days at sea. They stay away from port waters, so a harbour is always safe.</li>
             <li>When a pirate chases you, keep <b>Full sail</b>. Your ship is a little faster than a pirate in the same wind. You can also run for the nearest port.</li>
             <li>If a pirate catches you, pick <b>Fight</b>, <b>Flee</b> or <b>Pay</b>.</li>
-            <li><b>Fight</b> starts a sea battle. Turn your side to the enemy and press <b>Fire</b> (or Space). Your cannons hit when the enemy is in range and on your beam. More guns and a strong crew hit harder. Sink her for loot. If your hull gets low, the fight is lost.</li>
+            <li><b>Fight</b> starts a sea battle. Press <b>Fire</b> (or Space) to fire your broadside. The crew aims the guns for you. If the enemy is out of range or not on your beam, the crew takes the helm, closes in or turns, then fires when the guns are ready. The pale arc on the sea shows where your guns reach. The Fire button fills up while the guns reload. More guns and a strong crew hit harder. Sink her for loot. If your hull gets low, the fight is lost.</li>
             <li><b>Flee</b> escapes at once, but you take one volley. <b>Pay</b> buys safe passage. During a battle, press <b>Flee</b> to break off.</li>
             <li>Hire crew to sail faster and fight better. Repair the hull before it gets low.</li>
           </ul>
@@ -322,6 +323,7 @@
 </div>
 
 <script src="js/config.js"></script>
+<script src="js/geo.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>
