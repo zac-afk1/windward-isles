@@ -76,6 +76,11 @@
     return 'fair';
   };
 
+  /* True when the town has little stock left, so the good is scarce and dear */
+  E.scarce = function (ps) {
+    return ps.stock < ps.target * 0.75;
+  };
+
   /* ---------- last known prices ---------- */
 
   /* Remember the prices the player has just seen at a port.
