@@ -38,66 +38,50 @@
   ];
 
   /* Ports: each produces some goods cheaply and wants others.
-     x, y, r = island position and base radius in world units. dockAngle = where the pier points. */
+     island = the real island it stands on (see js/geo.js). The city point on that island comes from
+     W.GEO.cities. World.build sets x, y, r, dockAngle, shore, dock and the town position.
+     size sets how big the town looks: small, mid or major. */
   W.PORTS = [
     {
-      id: 'port_royal', name: 'Port Royal', nation: 'england',
-      x: 900, y: 2520, r: 168, seed: 101, dockAngle: -1.15,
+      id: 'port_royal', name: 'Port Royal', nation: 'england', island: 'jamaica', size: 'mid', seed: 101,
       produces: ['rum', 'sugar', 'food'], demands: ['spices', 'coffee', 'cloth', 'cocoa'],
       blurb: 'English haven of privateers. Rum and sugar are cheap here.'
     },
     {
-      id: 'havana', name: 'Havana', nation: 'spain',
-      x: 830, y: 760, r: 185, seed: 202, dockAngle: 1.75,
+      id: 'havana', name: 'Havana', nation: 'spain', island: 'cuba', size: 'major', seed: 202,
       produces: ['sugar', 'tobacco'], demands: ['rum', 'coffee', 'cloth', 'food'],
       blurb: 'Spain\'s great harbour. Sugar and tobacco leave from its docks.'
     },
     {
-      id: 'nassau', name: 'Nassau', nation: 'england',
-      x: 1760, y: 1400, r: 96, seed: 303, dockAngle: 0.35,
+      id: 'nassau', name: 'Nassau', nation: 'england', island: 'new_providence', size: 'small', seed: 303,
       produces: ['timber', 'food', 'weapons'], demands: ['rum', 'cloth', 'sugar'],
       blurb: 'A small island port with busy smugglers and shipwrights.'
     },
     {
-      id: 'santo_domingo', name: 'Santo Domingo', nation: 'spain',
-      x: 2520, y: 2120, r: 176, seed: 404, dockAngle: 0.25,
+      id: 'santo_domingo', name: 'Santo Domingo', nation: 'spain', island: 'hispaniola', size: 'major', seed: 404,
       produces: ['cocoa', 'coffee', 'timber'], demands: ['food', 'spices', 'tobacco'],
       blurb: 'Oldest city of the New World. Cocoa and coffee grow inland.'
     },
     {
-      id: 'port_au_prince', name: 'Port-au-Prince', nation: 'france',
-      x: 1900, y: 2900, r: 152, seed: 505, dockAngle: -0.85,
+      id: 'port_au_prince', name: 'Port-au-Prince', nation: 'france', island: 'hispaniola', size: 'mid', seed: 505,
       produces: ['rum', 'coffee'], demands: ['sugar', 'cloth', 'weapons', 'timber'],
       blurb: 'French port with fine coffee and a thirst for fine cloth.'
     },
     {
-      id: 'willemstad', name: 'Willemstad', nation: 'netherlands',
-      x: 3380, y: 2950, r: 112, seed: 606, dockAngle: -0.65,
+      id: 'willemstad', name: 'Willemstad', nation: 'netherlands', island: 'curacao', size: 'mid', seed: 606,
       produces: ['cloth', 'spices'], demands: ['sugar', 'cocoa', 'tobacco', 'weapons'],
       blurb: 'Dutch trading post. Spices and cloth arrive from across the ocean.'
     },
     {
-      id: 'cartagena', name: 'Cartagena', nation: 'spain',
-      x: 4260, y: 1460, r: 182, seed: 707, dockAngle: 2.05,
+      id: 'cartagena', name: 'Cartagena', nation: 'spain', island: 'tierra_firme', size: 'major', seed: 707,
       produces: ['cocoa', 'tobacco', 'weapons'], demands: ['sugar', 'timber', 'rum'],
       blurb: 'Walled treasure port. Its forges make weapons for the fleet.'
     },
     {
-      id: 'bridgetown', name: 'Bridgetown', nation: 'england',
-      x: 3560, y: 760, r: 124, seed: 808, dockAngle: 1.15,
+      id: 'bridgetown', name: 'Bridgetown', nation: 'england', island: 'barbados', size: 'mid', seed: 808,
       produces: ['sugar', 'cloth'], demands: ['rum', 'tobacco', 'spices', 'weapons'],
       blurb: 'A bright sugar island with busy cloth mills.'
     }
-  ];
-
-  /* Small uninhabited islands for scenery */
-  W.ISLETS = [
-    { x: 1400, y: 580, r: 62 }, { x: 3030, y: 1500, r: 70 },
-    { x: 4660, y: 2500, r: 84 }, { x: 560, y: 1560, r: 66 },
-    { x: 1420, y: 1960, r: 58 }, { x: 2440, y: 560, r: 52 },
-    { x: 2680, y: 2960, r: 44 }, { x: 4640, y: 3260, r: 70 },
-    { x: 300, y: 3260, r: 64 }, { x: 2980, y: 1020, r: 60 },
-    { x: 3980, y: 3000, r: 46 }, { x: 1180, y: 1180, r: 48 }
   ];
 
   W.Goods = { list: W.GOODS, byId: {} };
