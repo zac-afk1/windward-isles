@@ -17,7 +17,8 @@
       'tab-market', 'tab-ship', 'mtab-market', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
       'btn-hire1', 'btn-hire5', 'btn-sailtab',
       'mtab-tavern', 'mtab-prices', 'tab-tavern', 'tab-prices', 'tavern-active', 'tavern-offers', 'price-notes', 'upgrade-list',
-      'encounter-screen', 'enc-sub', 'enc-vs', 'enc-fight', 'enc-flee', 'enc-pay'
+      'encounter-screen', 'enc-sub', 'enc-vs', 'enc-fight', 'enc-flee', 'enc-pay',
+      'ship-screen', 'battle-bar', 'bb-enemy', 'bb-php', 'bb-ehp', 'bb-fire', 'bb-flee', 'bb-hint'
     ].forEach(function (id) {
       els[id] = $(id);
       if (!els[id]) { try { console.warn('Windward: missing element #' + id); } catch (e) {} }
@@ -113,6 +114,10 @@
         UI.handlers.encounter(choice);
       });
     });
+
+    /* sea battle bar */
+    els['bb-fire'].addEventListener('click', function () { UI.handlers.battleFire(); });
+    els['bb-flee'].addEventListener('click', function () { W.Audio.play('click'); UI.handlers.battleFlee(); });
   };
 
   UI.setMuteIcon = function (muted) {
@@ -143,6 +148,8 @@
     els['menu-screen'].classList.add('hidden');
     els['help-screen'].classList.add('hidden');
     els['encounter-screen'].classList.add('hidden');
+    if (els['ship-screen']) els['ship-screen'].classList.add('hidden');
+    if (els['battle-bar']) els['battle-bar'].classList.add('hidden');
     els['btn-continue'].classList.toggle('hidden', !hasSave);
   };
 
@@ -384,8 +391,8 @@
   };
 
   /* ---------- HUD ---------- */
-  let last = { gold: -1, cargo: '', date: '', hull: -1, crew: -1, sail: -1, wind: '', trade: null };
-  UI.updateHud = function (st, nearPort, mode) {
+  let last = { gold: -1, cargo: '', date: '', hull: -1, crew: -1, sail: -1, wind: '', trade: null, battle: null, fireState: '', bbHint: '' };
+  UI.updateHud = function (st, nearPort, mode, battle) {
     const s = st.ship;
 
     if (last.gold !== s.gold) { last.gold = s.gold; els['gold-val'].textContent = W.fmt(s.gold); }
@@ -433,6 +440,37 @@
         els['btn-trade'].classList.add('hidden');
       }
     }
+
+    UI.updateBattle(battle, st);
+  };
+
+  /* Sea battle bar: enemy hull, your hull, reload state and a hint */
+  UI.updateBattle = function (b, st) {
+    if (!els['battle-bar']) return;
+    const active = !!b;
+    if (last.battle !== active) {
+      last.battle = active;
+      els['battle-bar'].classList.toggle('hidden', !active);
+      if (!active) { last.fireState = ''; last.bbHint = ''; }
+    }
+    if (!active) return;
+    const ship = st.ship, p = b.p;
+    els['bb-enemy'].textContent = p.name;
+    els['bb-php'].style.width = W.clamp(ship.hull / ship.maxHull * 100, 0, 100) + '%';
+    els['bb-ehp'].style.width = W.clamp(p.hull / p.maxHull * 100, 0, 100) + '%';
+    const ready = b.reload <= 0;
+    const state = ready ? 'ready' : 'reload';
+    if (last.fireState !== state) {
+      last.fireState = state;
+      els['bb-fire'].disabled = !ready;
+      els['bb-fire'].textContent = ready ? 'Fire!' : 'Reloading…';
+    }
+    const a = W.Battle.state();
+    let hint;
+    if (!a || a.dist > W.Battle.CFG.RANGE) hint = 'Sail closer to the ' + p.name + '.';
+    else if (!a.broadside) hint = 'Turn your side to the enemy.';
+    else hint = 'Enemy in your broadside. Fire!';
+    if (last.bbHint !== hint) { last.bbHint = hint; els['bb-hint'].textContent = hint; }
   };
 
   W.UI = UI;
