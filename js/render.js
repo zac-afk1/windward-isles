@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
-  const R = { waves: null, pings: [] };
+  const R = { waves: null, pings: [], fx: [], shakeT: 0 };
   let canvas, ctx, dpr = 1, cssW = 0, cssH = 0;
 
   R.init = function (cv) {
@@ -36,6 +36,16 @@
     return { x: (sx - cssW / 2) / scale + cam.x, y: (sy - cssH / 2) / scale + cam.y };
   };
   R.pingAt = function (x, y) { R.pings.push({ x: x, y: y, t: 0 }); };
+
+  /* cannon shot: a ball in flight, smoke at the gun and at the target */
+  R.shot = function (x0, y0, x1, y1) {
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    const dur = W.clamp(d / 520, 0.22, 0.7);
+    R.fx.push({ type: 'ball', x0: x0, y0: y0, x1: x1, y1: y1, t: 0, dur: dur, delay: 0 });
+    R.fx.push({ type: 'puff', x: x0, y: y0, t: 0, dur: 0.5, delay: 0, r: 15 });
+    R.fx.push({ type: 'puff', x: x1, y: y1, t: 0, dur: 0.65, delay: dur, r: 26 });
+  };
+  R.shake = function (s) { R.shakeT = Math.max(R.shakeT, s || 0.25); };
 
   /* ---------- flags ---------- */
   function drawFlagShape(g, x, y, w, h, nation, wave) {
@@ -247,6 +257,20 @@
   function drawShip(g, ship, t) { drawVessel(g, ship, t, MERCHANT); }
 
   function drawPirate(g, p, t) {
+    /* a sunken ship sinks and fades out */
+    if (p.dead) {
+      const k = W.clamp((p.sinkT || 0) / 1.4, 0, 1);
+      g.save();
+      g.globalAlpha = Math.max(0, k);
+      g.translate(p.x, p.y);
+      g.rotate(0.45 * (1 - k));
+      g.scale(0.55 + 0.45 * k, 0.55 + 0.45 * k);
+      g.translate(-p.x, -p.y);
+      drawVessel(g, p, t, CORSAIR);
+      g.restore();
+      return;
+    }
+    const battle = p.state === 'battle';
     if (p.hot) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 5.5);
       g.save();
@@ -258,16 +282,28 @@
     }
     drawVessel(g, p, t, CORSAIR);
     if (p.hot) {
-      const label = 'Pirate · ' + p.name;
+      const label = (battle ? 'Enemy · ' : 'Pirate · ') + p.name;
       g.font = '800 19px "Avenir Next", "Segoe UI", Arial, sans-serif';
       const tw = g.measureText(label).width;
       const w = tw + 28, h = 32;
-      const x0 = p.x - w / 2, y0 = p.y - 104;
+      const x0 = p.x - w / 2, y0 = p.y - (battle ? 150 : 104);
       W.rr(g, x0, y0, w, h, 9);
       g.fillStyle = 'rgba(64,12,10,0.92)'; g.fill();
       g.strokeStyle = '#ff8266'; g.lineWidth = 2; g.stroke();
       g.fillStyle = '#ffe3d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(label, p.x, y0 + h / 2 + 1);
+      /* enemy hull bar in a sea battle */
+      if (battle && p.maxHull) {
+        const bw = 138, bh = 13, bx = p.x - bw / 2, by = y0 + h + 6;
+        W.rr(g, bx, by, bw, bh, 6);
+        g.fillStyle = 'rgba(20,10,8,0.86)'; g.fill();
+        g.strokeStyle = '#ff9a78'; g.lineWidth = 2; g.stroke();
+        const f = W.clamp(p.hull / p.maxHull, 0, 1);
+        if (f > 0) {
+          W.rr(g, bx + 2, by + 2, Math.max(4, (bw - 4) * f), bh - 4, 4);
+          g.fillStyle = '#ff7a5c'; g.fill();
+        }
+      }
     }
   }
 
@@ -328,7 +364,13 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, cssW, cssH);
 
-    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (cssW / 2 - cam.x * scale), dpr * (cssH / 2 - cam.y * scale));
+    R.shakeT = Math.max(0, R.shakeT - dt);
+    let shx = 0, shy = 0;
+    if (R.shakeT > 0) {
+      const a = R.shakeT * 28;
+      shx = (Math.random() - 0.5) * a; shy = (Math.random() - 0.5) * a;
+    }
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (cssW / 2 - cam.x * scale + shx), dpr * (cssH / 2 - cam.y * scale + shy));
     const halfW = cssW / 2 / scale, halfH = cssH / 2 / scale;
     const vx0 = cam.x - halfW, vx1 = cam.x + halfW, vy0 = cam.y - halfH, vy1 = cam.y + halfH;
 
@@ -421,6 +463,27 @@
     }
 
     if (ship) drawShip(ctx, ship, t);
+
+    /* cannon shots: balls in flight and smoke puffs */
+    for (let i = R.fx.length - 1; i >= 0; i--) {
+      const f = R.fx[i];
+      f.t += dt;
+      if (f.t < f.delay) continue;
+      const k = (f.t - f.delay) / f.dur;
+      if (k >= 1) { R.fx.splice(i, 1); continue; }
+      if (f.type === 'ball') {
+        const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
+        const lift = Math.sin(k * Math.PI) * Math.min(30, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.08);
+        ctx.fillStyle = 'rgba(52,36,22,0.9)';
+        ctx.beginPath(); ctx.arc(x, y - lift, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,224,150,0.9)';
+        ctx.beginPath(); ctx.arc(x - 1, y - lift - 1, 1.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const rr = f.r * (1 + k * 1.7);
+        ctx.fillStyle = 'rgba(238,234,222,' + (0.55 * (1 - k)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
     /* tap ripples */
     for (let i = R.pings.length - 1; i >= 0; i--) {
