@@ -184,6 +184,15 @@
     if (ps.grace > 0) { ps.grace = Math.max(0, ps.grace - dt); return ev; }
 
     const rand = Math.random;
+
+    /* sunken ships fade out, then leave the chart */
+    for (let i = ps.list.length - 1; i >= 0; i--) {
+      const q = ps.list[i];
+      if (!q.dead) continue;
+      q.sinkT = (q.sinkT || 0) - dt;
+      if (q.sinkT <= 0) ps.list.splice(i, 1);
+    }
+
     ps.spawnT -= dt;
     if (ps.spawnT <= 0 && ps.list.length < CFG.MAX) {
       ps.spawnT = CFG.SPAWN_EVERY;
@@ -192,7 +201,9 @@
     }
 
     for (let i = 0; i < ps.list.length; i++) {
-      updateOne(ps.list[i], st, dt, wind, rand, ev);
+      const q = ps.list[i];
+      if (q.dead || q.state === 'battle') continue;
+      updateOne(q, st, dt, wind, rand, ev);
       if (ev.caught) break;
     }
     return ev;

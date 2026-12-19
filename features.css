@@ -94,3 +94,69 @@
 .map-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-left: auto; }
 .map-btns .btn.small { min-height: 40px; padding: 7px 12px; font-size: 13.5px; }
 #map-zoomout, #map-zoomin { min-width: 44px; padding: 4px 10px !important; font-size: 20px !important; line-height: 1; }
+
+/* ---------- Ship details button, panel and sea battle bar ---------- */
+.pill-btn.ship-btn {
+  background: rgba(34, 22, 12, .88); color: #f4e4c1; border-color: rgba(226, 178, 74, .65);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .35); padding: 10px 14px;
+}
+.pill-btn.ship-btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.m-head-btns { display: flex; align-items: center; gap: 8px; flex: none; }
+#ship-screen { z-index: 45; }
+.ship-panel { width: min(520px, 100%); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto; }
+.ship-panel h2 { margin-bottom: 10px; }
+.sh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.sh-stat {
+  background: rgba(255, 240, 200, .08); border: 1.5px solid rgba(226, 178, 74, .35);
+  border-radius: 11px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.sh-stat span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #cdb88c; }
+.sh-stat b { font-size: 15.5px; color: #ffe6a6; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .sh-grid { grid-template-columns: 1fr; } }
+.sh-h { font-family: var(--serif); color: var(--gold-l); font-size: 16px; margin: 12px 2px 6px; }
+.sh-cargo, .sh-ups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 420px) { .sh-cargo, .sh-ups { grid-template-columns: 1fr; } }
+.sh-cargo li, .sh-ups li {
+  display: flex; align-items: center; gap: 7px; background: rgba(255, 240, 200, .08);
+  border: 1px solid rgba(226, 178, 74, .28); border-radius: 10px; padding: 6px 10px;
+  font-size: 13.5px; color: #f0dfba; font-weight: 600;
+}
+.sh-cargo li b, .sh-ups li b { margin-left: auto; color: #ffe6a6; font-variant-numeric: tabular-nums; }
+.sh-ic { width: 18px; height: 18px; flex: none; }
+.sh-ic svg { width: 18px; height: 18px; display: block; }
+.sh-empty { justify-content: center; color: #cdb88c; }
+.sh-un { flex: 1 1 auto; }
+.ship-close { display: block; margin: 14px auto 0; min-width: 160px; }
+@media (max-height: 460px) {
+  .ship-panel { padding: 12px 16px; }
+  .ship-panel h2 { margin-bottom: 6px; font-size: 20px; }
+  .sh-grid { gap: 6px; margin-bottom: 8px; }
+  .sh-stat { padding: 5px 8px; }
+  .ship-close { margin-top: 8px; min-height: 42px; }
+}
+
+#battle-bar {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  width: min(470px, calc(100% - 16px));
+  display: flex; flex-direction: column; gap: 6px;
+  background: rgba(24, 12, 8, .9); border: 1.5px solid #ff9a78; border-radius: 14px;
+  padding: 8px 10px; color: #f8ebc8; box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+@media (max-width: 540px) {
+  #battle-bar { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+}
+.bb-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.bb-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffb48f; }
+.bb-head b { color: #ffe6a6; font-size: 14.5px; }
+.bb-bars { display: flex; gap: 10px; }
+.bb-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #d3bd90; font-weight: 700; }
+.bb-bar { height: 10px; border-radius: 99px; background: rgba(0, 0, 0, .5); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.bb-fill { height: 100%; border-radius: 99px; transition: width .18s; }
+.bb-fill.mine { background: linear-gradient(90deg, #d99a2b, #ffd873); }
+.bb-fill.foe { background: linear-gradient(90deg, #b03a2e, #ff8a6a); }
+.bb-hint { margin: 0; font-size: 12px; color: #f0dfba; font-weight: 600; }
+.bb-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.bb-actions .btn { min-height: 42px; padding: 7px 18px; pointer-events: auto; }
+#bb-fire { min-width: 116px; }
