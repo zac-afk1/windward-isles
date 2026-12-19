@@ -56,6 +56,20 @@
       </div>
       <button id="btn-sail" class="pill-btn">Full sail</button>
       <button id="btn-trade" class="pill-btn trade hidden">Trade at port</button>
+      <button id="btn-ship" class="pill-btn ship-btn" aria-label="Ship details" title="Ship details">Ship</button>
+    </div>
+
+    <div id="battle-bar" class="hidden" role="status" aria-live="polite">
+      <div class="bb-head"><span class="bb-tag">Sea battle</span><b id="bb-enemy">Black Gull</b></div>
+      <div class="bb-bars">
+        <div class="bb-side"><span>Your hull</span><div class="bb-bar"><div id="bb-php" class="bb-fill mine"></div></div></div>
+        <div class="bb-side"><span>Enemy hull</span><div class="bb-bar"><div id="bb-ehp" class="bb-fill foe"></div></div></div>
+      </div>
+      <p class="bb-hint" id="bb-hint">Turn your side to the enemy, then fire.</p>
+      <div class="bb-actions">
+        <button id="bb-fire" class="btn small primary">Fire!</button>
+        <button id="bb-flee" class="btn small ghost">Flee</button>
+      </div>
     </div>
 
     <div id="hint-bar">Tap the sea or a port to set a course. Drag to steer. Sail close to a port to trade.</div>
@@ -113,7 +127,8 @@
             <li><b>Desktop:</b> click the sea or a port to set a course. Arrow keys or A / D turn the ship. W and S set full or half sail. Press E near a port to trade.</li>
             <li>The compass shows the wind. A fair wind fills the sails; a headwind slows you down.</li>
             <li>Reefs scrape the hull. Repair it in port.</li>
-            <li>Press the <b>map button</b> (or tap the mini map) to open the <b>Sea Chart</b>. Drag to move, pinch or use + / − to zoom. Tap clear water to set a mark; the ship sails to it. Cloud hides the water you have not sailed yet.</li>
+            <li>Press the <b>map button</b> (or tap the mini map) to open the <b>Sea Chart</b>. Drag to move, pinch or use + / − to zoom. Tap clear water to set a mark; the ship sails to it and goes around islands in the way. Cloud hides the water you have not sailed yet.</li>
+            <li>Press <b>Ship</b> at the bottom of the screen (or V on desktop) to see all details of your ship at any time. In port, press the ship button in the market header.</li>
           </ul>
         </section>
         <section>
@@ -148,7 +163,9 @@
           <ul>
             <li>Pirates roam the open sea after your first days at sea. They stay away from port waters, so a harbour is always safe.</li>
             <li>When a pirate chases you, keep <b>Full sail</b>. Your ship is a little faster than a pirate in the same wind. You can also run for the nearest port.</li>
-            <li>If a pirate catches you, pick <b>Fight</b> (a strong crew and good guns win loot), <b>Flee</b> (you escape, but take one volley) or <b>Pay</b> (gold for safe passage).</li>
+            <li>If a pirate catches you, pick <b>Fight</b>, <b>Flee</b> or <b>Pay</b>.</li>
+            <li><b>Fight</b> starts a sea battle. Turn your side to the enemy and press <b>Fire</b> (or Space). Your cannons hit when the enemy is in range and on your beam. More guns and a strong crew hit harder. Sink her for loot. If your hull gets low, the fight is lost.</li>
+            <li><b>Flee</b> escapes at once, but you take one volley. <b>Pay</b> buys safe passage. During a battle, press <b>Flee</b> to break off.</li>
             <li>Hire crew to sail faster and fight better. Repair the hull before it gets low.</li>
           </ul>
         </section>
@@ -176,7 +193,7 @@
         <button id="enc-flee" class="btn ghost">Flee</button>
         <button id="enc-pay" class="btn ghost">Pay</button>
       </div>
-      <p class="enc-hint">Fight: win loot, or lose gold and hull. Flee: escape, but take one volley. Pay: they let you pass.</p>
+      <p class="enc-hint">Fight: start a sea battle and sink her for loot. Flee: escape, but take one volley. Pay: they let you pass.</p>
     </div>
   </div>
 
@@ -191,9 +208,14 @@
             <p id="m-nation">English port</p>
           </div>
         </div>
-        <button id="m-close" class="icon-btn light" aria-label="Leave port">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-        </button>
+        <div class="m-head-btns">
+          <button id="m-ship" class="icon-btn light" aria-label="Ship details" title="Ship details">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+          <button id="m-close" class="icon-btn light" aria-label="Leave port">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
       </div>
       <div class="m-strip">
         <div class="m-stat"><span>Gold</span><b id="m-gold">1,000</b></div>
@@ -288,6 +310,15 @@
       </div>
     </div>
   </div>
+
+  <!-- ===== SHIP DETAILS ===== -->
+  <div id="ship-screen" class="overlay hidden">
+    <div class="panel dark ship-panel" role="dialog" aria-modal="true" aria-labelledby="ship-title">
+      <h2 id="ship-title">Your Ship</h2>
+      <div id="ship-body"></div>
+      <button id="ship-close" class="btn primary ship-close">Close</button>
+    </div>
+  </div>
 </div>
 
 <script src="js/config.js"></script>
@@ -298,6 +329,7 @@
 <script src="js/ship.js"></script>
 <script src="js/pirates.js"></script>
 <script src="js/upgrades.js"></script>
+<script src="js/battle.js"></script>
 <script src="js/contracts.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/fog.js"></script>
@@ -309,6 +341,7 @@
 <script src="js/minimap.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/shipmenu.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
