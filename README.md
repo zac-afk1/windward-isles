@@ -12,12 +12,15 @@ Open the GitHub Pages link for this repository (root `index.html`).
 
 ## How to play
 
-- **Phone:** tap the sea to set a course. Drag to steer. Tap **Half sail** to slow down. When you are near a pier, tap **Trade at ...**.
-- **Desktop:** click the sea to set a course. Arrow keys or A / D turn the ship. W / S set full or half sail. Press E near a port to trade.
+- **Phone:** tap the sea or a port to set a course. Tap a port to sail to its pier. Drag to steer. Tap **Half sail** to slow down. When you are near a pier, tap **Trade at ...**.
+- **Desktop:** click the sea or a port to set a course. Arrow keys or A / D turn the ship. W / S set full or half sail. Press E near a port to trade.
 - The compass shows the wind. A fair wind fills the sails; a headwind slows you down.
 - Each port **produces** some goods cheaply and **wants** others. Buying raises the price; selling lowers it.
 - Prices shift every day, and tavern news brings sudden shortages and gluts.
+- The **Prices** tab shows the last price you saw in each port, with an arrow when it rose or fell since your last look.
+- Each port **Tavern** offers delivery contracts. Accept one, bring the goods to the right port before the days run out, and press **Deliver** for the reward.
 - Hire crew to sail faster and repair your hull after scraping reefs.
+- Buy ship upgrades in the **Ship & Crew** tab: a bigger hold, more guns, a stronger hull or better sails.
 - Pirates roam the open sea after your first days at sea. They keep away from port waters.
   When a pirate chases you, keep full sail to outrun it, or run for a port. If it catches you, choose to fight, flee or pay.
 - Progress saves by itself in this browser (localStorage). Use the menu to save or start again.
@@ -35,6 +38,8 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | `js/economy.js` | Supply, demand, prices, daily market drift, news |
 | `js/ship.js` | Sailing, wind, cargo, coast collision |
 | `js/pirates.js` | Pirate ships, chase logic, encounter results |
+| `js/upgrades.js` | Ship upgrades and their prices and effects |
+| `js/contracts.js` | Tavern delivery contracts, rewards and deadlines |
 | `js/save.js` | Save and load with localStorage |
 | `js/input.js` | Touch, mouse and keyboard input |
 | `js/render.js` | Canvas rendering of sea, islands, ports and ship |

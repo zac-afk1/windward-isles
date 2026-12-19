@@ -207,12 +207,14 @@
   };
 
   P.fight = function (ship, p, rand) {
-    const mine = ship.crew + ship.hull / 20;
+    const guns = (ship.up && ship.up.guns) || 0;
+    const df = Math.max(0.55, 1 - 0.08 * guns);   /* guns cut the damage you take */
+    const mine = ship.crew + ship.hull / 20 + guns * 4;
     const win = rand() < mine / (mine + p.power);
     const before = ship.hull;
     if (win) {
       const loot = Math.round(60 + p.power * 9 + rand() * 45);
-      const dmg = Math.round(4 + p.power * 0.35 + rand() * 4);
+      const dmg = Math.round((4 + p.power * 0.35 + rand() * 4) * df);
       const crewLost = rand() < 0.4 ? 1 : 0;
       ship.gold += loot;
       ship.hull = Math.max(8, ship.hull - dmg);
@@ -224,7 +226,7 @@
       };
     }
     const loss = Math.min(ship.gold, Math.round(40 + p.power * 5 + rand() * 30));
-    const dmg = Math.round(9 + p.power * 0.45 + rand() * 5);
+    const dmg = Math.round((9 + p.power * 0.45 + rand() * 5) * df);
     const crewLost = Math.min(Math.max(0, ship.crew - 6), 1 + (rand() < 0.5 ? 1 : 0));
     ship.gold -= loss;
     ship.hull = Math.max(8, ship.hull - dmg);
