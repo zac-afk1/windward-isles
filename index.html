@@ -136,9 +136,12 @@
           <h3>Trading</h3>
           <ul>
             <li>Each port <b>produces</b> some goods cheaply and <b>wants</b> other goods. Wanted goods fetch a high price.</li>
+            <li>There are fifteen goods in five types: Essential, Raw, Finished, Colonial and Import. Press a type above the list to show only those goods.</li>
+            <li>Pick a <b>trade size</b>: 1, 10, 50 or Max. Press <b>Sell</b> on the left to sell to the port, or <b>Buy</b> on the right to buy from it. A trade takes only part of the full size if your hold, the town stock or your gold runs short.</li>
             <li>Buying raises the price. Selling lowers it. Spread your trade over several ports.</li>
-            <li>Prices move every day as stocks recover and news reaches the taverns.</li>
-            <li>Each good takes one slot of cargo. Food and sugar are light on gold. Spices and weapons are worth the trip.</li>
+            <li>Prices move every day as stocks recover and news reaches the taverns. Town stock turns red when a good is scarce.</li>
+            <li>Each good takes one slot of cargo. Food and molasses are light on gold. Silver, weapons and spices are worth the trip.</li>
+            <li>The market shows the <b>average price you paid</b> for each good in your hold. Buying more of the same good at a new price blends the average. When you sell all of a good, the record clears.</li>
             <li>Open the <b>Prices</b> tab to see the last price you saw in each port. A price rose or fell since you last looked.</li>
             <li>Hire crew to sail faster. Your voyage saves by itself while you sail.</li>
           </ul>
@@ -231,7 +234,24 @@
       </div>
       <div class="m-body">
         <section id="tab-market" class="m-pane">
-          <p class="m-hint" id="m-hint">Green price: cheap here. Gold tag: wanted here. Each tap trades at once.</p>
+          <p class="m-hint" id="m-hint">Pick a goods type and a trade size. Sell is on the left, Buy on the right.</p>
+          <div class="m-cats" id="market-cats" role="tablist" aria-label="Goods type">
+            <button class="cat-chip active" data-cat="all" role="tab" aria-selected="true">All</button>
+            <button class="cat-chip" data-cat="essential" role="tab" aria-selected="false">Essential</button>
+            <button class="cat-chip" data-cat="raw" role="tab" aria-selected="false">Raw</button>
+            <button class="cat-chip" data-cat="finished" role="tab" aria-selected="false">Finished</button>
+            <button class="cat-chip" data-cat="colonial" role="tab" aria-selected="false">Colonial</button>
+            <button class="cat-chip" data-cat="import" role="tab" aria-selected="false">Import</button>
+          </div>
+          <div class="m-unit">
+            <span class="m-unit-l">Trade size</span>
+            <div class="unit-btns" id="market-unit" role="group" aria-label="Trade size">
+              <button class="unit-btn" data-u="1">1</button>
+              <button class="unit-btn active" data-u="10">10</button>
+              <button class="unit-btn" data-u="50">50</button>
+              <button class="unit-btn" data-u="max">Max</button>
+            </div>
+          </div>
           <div id="market-list"></div>
         </section>
         <section id="tab-tavern" class="m-pane hidden">
