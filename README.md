@@ -31,15 +31,19 @@ Open the GitHub Pages link for this repository (root `index.html`).
 | --- | --- |
 | `index.html` | Page shell, HUD, title, market and help screens |
 | `style.css` | Pirate-era look, phone-first responsive layout |
+| `features.css` | Styles for the Tavern, Prices and ship upgrade screens |
 | `js/config.js` | Goods, ports, nations and balance numbers |
 | `js/utils.js` | Math, seeded random, dates, wind |
 | `js/audio.js` | Web Audio sound effects and sea ambience |
 | `js/world.js` | Islands, coastlines, collision, island drawing cache |
-| `js/economy.js` | Supply, demand, prices, daily market drift, news |
+| `js/economy.js` | Supply, demand, prices, daily market drift, news, last known prices |
 | `js/ship.js` | Sailing, wind, cargo, coast collision |
 | `js/pirates.js` | Pirate ships, chase logic, encounter results |
 | `js/upgrades.js` | Ship upgrades and their prices and effects |
 | `js/contracts.js` | Tavern delivery contracts, rewards and deadlines |
+| `js/chart.js` | Port hits on the chart and the course around an island to a pier |
+| `js/actions.js` | Market actions for contracts and upgrades |
+| `js/camera.js` | Follow camera and ship wake |
 | `js/save.js` | Save and load with localStorage |
 | `js/input.js` | Touch, mouse and keyboard input |
 | `js/render.js` | Canvas rendering of sea, islands, ports and ship |

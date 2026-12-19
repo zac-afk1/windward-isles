@@ -111,6 +111,27 @@
     return best;
   };
 
+  /* Restore the price notes from a save */
+  E.loadKnown = function (st, raw) {
+    st.known = {};
+    if (!raw || typeof raw !== 'object') return;
+    W.PORTS.forEach(function (p) {
+      const src = raw[p.id];
+      if (!src || typeof src !== 'object') return;
+      const dst = {};
+      W.GOODS.forEach(function (g) {
+        const k = src[g.id];
+        if (!k || !isFinite(k.price)) return;
+        dst[g.id] = {
+          price: Math.max(1, Math.round(+k.price)),
+          dir: (k.dir === 'up' || k.dir === 'down' || k.dir === 'same') ? k.dir : 'new',
+          day: Math.max(0, +k.day || 0)
+        };
+      });
+      if (Object.keys(dst).length) st.known[p.id] = dst;
+    });
+  };
+
   /* One game day passes: stocks drift back to target, then maybe news hits */
   E.daily = function (markets, rand) {
     for (const pid in markets) {

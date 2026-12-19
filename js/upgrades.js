@@ -41,6 +41,18 @@
 
   U.capFor = function (holdLevel) { return W.CARGO_CAP + 20 * holdLevel; };
   U.maxHullFor = function (hullLevel) { return 100 + 15 * hullLevel; };
+
+  /* Read upgrade levels from a save and set cargo space and maximum hull */
+  U.loadShip = function (ship, s) {
+    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
+    if (s && s.up && typeof s.up === 'object') {
+      LIST.forEach(function (def) {
+        ship.up[def.id] = W.clamp(Math.floor(+s.up[def.id] || 0), 0, def.max);
+      });
+    }
+    ship.cap = U.capFor(ship.up.hold);
+    ship.maxHull = U.maxHullFor(ship.up.hull);
+  };
   U.sailFactor = function (ship) { return 1 + 0.06 * U.levelOf(ship, 'sails'); };
   U.fightStrength = function (ship) { return 4 * U.levelOf(ship, 'guns'); };
   U.damageFactor = function (ship) { return Math.max(0.55, 1 - 0.08 * U.levelOf(ship, 'guns')); };
