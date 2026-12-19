@@ -40,10 +40,17 @@
       k = 1 - Math.exp(-dt * 1.2);
     } else {
       const ship = st.ship;
-      const lead = 0.28;
-      tx = ship.x + Math.cos(ship.heading) * ship.speed * lead;
-      ty = ship.y + Math.sin(ship.heading) * ship.speed * lead;
-      k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
+      if (G.battle && G.battle.p) {
+        /* in a sea battle, keep both ships on screen */
+        tx = (ship.x + G.battle.p.x) / 2;
+        ty = (ship.y + G.battle.p.y) / 2;
+        k = snap ? 1 : 1 - Math.exp(-dt * 3.0);
+      } else {
+        const lead = 0.28;
+        tx = ship.x + Math.cos(ship.heading) * ship.speed * lead;
+        ty = ship.y + Math.sin(ship.heading) * ship.speed * lead;
+        k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
+      }
     }
     tx = W.clamp(tx, Math.min(halfW, W.WORLD.w / 2), Math.max(W.WORLD.w - halfW, W.WORLD.w / 2));
     ty = W.clamp(ty, Math.min(halfH, W.WORLD.h / 2), Math.max(W.WORLD.h - halfH, W.WORLD.h / 2));

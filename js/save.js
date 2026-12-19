@@ -33,7 +33,7 @@
         } : null,
         pirates: st.pirates ? {
           grace: st.pirates.grace, spawnT: st.pirates.spawnT, coopT: st.pirates.coopT, spawned: st.pirates.spawned,
-          list: (st.pirates.list || []).map(function (p) {
+          list: (st.pirates.list || []).filter(function (p) { return !p.dead && p.state !== 'battle' && p.state !== 'sunk'; }).map(function (p) {
             return { name: p.name, x: p.x, y: p.y, heading: p.heading, power: p.power, state: p.state, cooldown: p.cooldown };
           })
         } : null
