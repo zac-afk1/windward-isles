@@ -4,14 +4,25 @@
   const W = (window.W = window.W || {});
   const Ch = {};
 
-  /* The port whose pier or island is under a tapped world point, or null */
+  /* The port whose pier or island is under a tapped world point, or null.
+     Some islands carry two ports (Hispaniola): the nearest one to the tap wins. */
   Ch.portAt = function (wp) {
+    let best = null, bd = 95;
     for (let i = 0; i < W.PORTS.length; i++) {
       const p = W.PORTS[i];
-      if (W.dist(wp.x, wp.y, p.dock.x, p.dock.y) < 95) return p;
-      const lim = p.r * 1.5 + 36;
-      const dx = wp.x - p.x, dy = wp.y - p.y;
-      if (dx * dx + dy * dy < lim * lim && W.World.islandAt(wp.x, wp.y, 26)) return p;
+      const d = W.dist(wp.x, wp.y, p.dock.x, p.dock.y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (best) return best;
+    const isl = W.World.islandAt(wp.x, wp.y, 26);
+    if (isl && isl.ports && isl.ports.length) {
+      let near = isl.ports[0], nd = Infinity;
+      for (let i = 0; i < isl.ports.length; i++) {
+        const p = isl.ports[i];
+        const d = W.dist(wp.x, wp.y, p.dock.x, p.dock.y);
+        if (d < nd) { nd = d; near = p; }
+      }
+      return near;
     }
     return null;
   };

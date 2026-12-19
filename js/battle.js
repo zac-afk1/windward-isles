@@ -1,18 +1,20 @@
-/* Windward · naval battles: broadside cannon fire at sea */
+/* Windward · naval battles: broadside cannon fire at sea
+   Controls follow other sailing games: the crew aims and leads the shot, the guns fire to the beam,
+   and pressing Fire while the enemy is not lined up gives the crew the helm to close in or turn. */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
   const B = { active: false, cb: {} };
 
   const CFG = {
-    RANGE: 460,        /* cannons reach this far */
-    ARC: 0.52,         /* the enemy must be this close to abeam to hit (radians) */
-    RELOAD: 2.1,       /* seconds between your broadsides */
-    E_RELOAD: 2.6,     /* seconds between enemy broadsides */
-    KEEP_MIN: 190,     /* the enemy tries to stay between these distances */
-    KEEP_MAX: 300,
-    SPEED: 94,         /* enemy speed in a battle */
-    TURN: 1.7,         /* enemy turn rate, radians per second */
+    RANGE: 520,        /* cannons reach this far */
+    ARC: 1.10,         /* a broadside covers this angle either side of abeam (radians): no firing dead ahead or astern */
+    RELOAD: 1.9,       /* base seconds between your broadsides */
+    E_RELOAD: 2.8,     /* base seconds between enemy broadsides */
+    KEEP_MIN: 200,     /* the enemy tries to stay between these distances */
+    KEEP_MAX: 330,
+    SPEED: 96,         /* enemy speed in a battle */
+    TURN: 1.75,        /* enemy turn rate, radians per second */
     MAX_T: 120         /* a battle ends if it drags on */
   };
   B.CFG = CFG;
@@ -31,6 +33,17 @@
       broadside: Math.abs(Math.sin(rel)) >= Math.cos(CFG.ARC),
       side: Math.sin(rel) >= 0 ? 1 : -1
     };
+  }
+
+  /* a full crew loads the guns faster */
+  function reloadTime(ship) {
+    return CFG.RELOAD * (1.18 - 0.3 * W.clamp(ship.crew / W.MAX_CREW, 0, 1));
+  }
+  B.reloadTime = reloadTime;
+
+  /* shot damage: strong at close range, weaker near the edge of the range */
+  function rangeFactor(dist) {
+    return W.clamp(1.15 - 0.5 * (dist / CFG.RANGE), 0.6, 1);
   }
 
   /* Start a sea battle with pirate p: { ok } */
@@ -66,8 +79,9 @@
     ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
     st.mark = null;
     G.battle = {
-      p: p, reload: 0.7, t: 0, maxT: CFG.MAX_T,
-      side: Math.random() < 0.5 ? 1 : -1, shots: 0, eShots: 0
+      p: p, reload: 0.6, reloadMax: CFG.RELOAD, t: 0, maxT: CFG.MAX_T,
+      side: Math.random() < 0.5 ? 1 : -1, shots: 0, eShots: 0,
+      queued: false, helm: false, helmWant: 0
     };
     B.active = true;
     W.Audio.play('alarm');
@@ -85,7 +99,7 @@
     W.Render.shake(0.3);
     if (b) b.eShots++;
     const df = W.Upgrades.damageFactor(ship);
-    const dmg = Math.max(2, Math.round((4 + p.power * 0.4 + Math.random() * 3) * df));
+    const dmg = Math.max(2, Math.round((4 + p.power * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist)));
     const before = ship.hull;
     ship.hull = Math.max(8, ship.hull - dmg);
     W.Audio.play('thud');
@@ -128,38 +142,57 @@
     if (B.cb.save) B.cb.save();
   }
 
-  /* Fire your broadside at the enemy */
-  B.fire = function (st) {
+  /* Your broadside: the crew aims at the enemy and leads the shot */
+  function doFire(st, aim) {
     const G = W.game, b = G && G.battle;
     if (!b) return { ok: false, why: 'none' };
     const ship = st.ship, p = b.p;
-    if (b.reload > 0) { W.Audio.play('deny'); return { ok: false, why: 'reload' }; }
-    const aim = aimAt(ship, p);
-    if (!aim.inRange) {
-      W.Audio.play('deny');
-      if (B.cb.toast) B.cb.toast('Too far to hit. Sail closer to the ' + p.name + '.', 'warn', 1800);
-      return { ok: false, why: 'range' };
-    }
-    if (!aim.broadside) {
-      W.Audio.play('deny');
-      if (B.cb.toast) B.cb.toast('Turn your side to the enemy, then fire!', 'warn', 1800);
-      return { ok: false, why: 'arc' };
-    }
-    b.reload = CFG.RELOAD;
+    b.reloadMax = reloadTime(ship);
+    b.reload = b.reloadMax;
+    b.queued = false; b.helm = false;
     b.shots++;
     const guns = W.Upgrades.guns(ship);
     const px = ship.x + Math.cos(ship.heading + aim.side * Math.PI / 2) * 36;
     const py = ship.y + Math.sin(ship.heading + aim.side * Math.PI / 2) * 36;
     W.Audio.play('cannon');
-    W.Render.shot(px, py, p.x + (Math.random() - 0.5) * 20, p.y + (Math.random() - 0.5) * 20);
+    W.Render.shot(px, py, p.x + (Math.random() - 0.5) * 18, p.y + (Math.random() - 0.5) * 18);
     W.Render.shake(0.25);
-    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12) * (0.8 + Math.random() * 0.4)));
+    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12) * (0.8 + Math.random() * 0.4) * rangeFactor(aim.dist)));
     p.hull = Math.max(0, p.hull - dmg);
     if (p.hull <= 0) {
       win(st, p);
       return { ok: true, hit: true, sunk: true, dmg: dmg };
     }
     return { ok: true, hit: true, sunk: false, dmg: dmg };
+  }
+
+  /* Fire your broadside. If the enemy is not lined up, the crew takes the helm and fires when ready. */
+  B.fire = function (st) {
+    const G = W.game, b = G && G.battle;
+    if (!b) return { ok: false, why: 'none' };
+    const ship = st.ship, p = b.p;
+    const aim = aimAt(ship, p);
+    if (aim.inRange && aim.broadside) {
+      if (b.reload > 0) {
+        b.queued = true;
+        if (B.cb.toast) B.cb.toast('The guns are reloading. The crew will fire when they are ready.', 'ok', 1600);
+        return { ok: false, why: 'reload', queued: true };
+      }
+      return doFire(st, aim);
+    }
+    b.queued = true;
+    b.helm = true;
+    if (B.cb.toast) {
+      B.cb.toast(aim.inRange ? 'Helm! Turning to bring the guns to bear…' : 'Helm! Closing in on the ' + p.name + '…', 'warn', 1700);
+    }
+    return { ok: true, auto: true, why: aim.inRange ? 'arc' : 'range', queued: true };
+  };
+
+  /* The player took the helm by hand: stop steering and aiming for them */
+  B.cancelAuto = function () {
+    const G = W.game, b = G && G.battle;
+    if (!b) return;
+    b.helm = false; b.queued = false;
   };
 
   /* Break off from the battle: a parting volley costs some hull */
@@ -236,6 +269,32 @@
     p.x = W.clamp(p.x, 70, W.WORLD.w - 70);
     p.y = W.clamp(p.y, 70, W.WORLD.h - 70);
 
+    /* your crew: steer to bring the guns to bear or to close in, then fire when the guns are ready */
+    if (b.queued) {
+      const aimNow = aimAt(ship, p);
+      if (aimNow.inRange && aimNow.broadside) {
+        b.helm = false;
+      } else {
+        b.helm = true;
+      }
+      if (b.helm) {
+        let wantH;
+        if (aimNow.dist > CFG.RANGE * 0.86) {
+          wantH = aimNow.bearing;   /* close in */
+        } else {
+          /* turn the short way until the enemy sits on the beam */
+          const side = Math.sin(W.angleDiff(ship.heading, aimNow.bearing)) >= 0 ? 1 : -1;
+          wantH = aimNow.bearing - side * Math.PI / 2;
+        }
+        b.helmWant = wantH;
+        if (ship.target) { ship.target = null; ship.route = []; }
+      }
+      if (aimNow.inRange && aimNow.broadside && b.reload <= 0) {
+        doFire(st, aimNow);
+        if (!G.battle) return;
+      }
+    }
+
     /* enemy fire */
     p.reload = Math.max(0, (p.reload || 0) - dt);
     if (!G.battle) return;
@@ -256,9 +315,9 @@
     const aim = aimAt(ship, p);
     return {
       enemy: p.name, power: p.power, hull: p.hull, maxHull: p.maxHull,
-      reload: b.reload, enemyReload: p.reload, t: b.t,
-      dist: Math.round(aim.dist), inRange: aim.inRange, broadside: aim.broadside,
-      shots: b.shots, eShots: b.eShots
+      reload: b.reload, reloadMax: b.reloadMax, enemyReload: p.reload, t: b.t,
+      dist: Math.round(aim.dist), bearing: aim.bearing, inRange: aim.inRange, broadside: aim.broadside,
+      queued: !!b.queued, helm: !!b.helm, shots: b.shots, eShots: b.eShots
     };
   };
 
