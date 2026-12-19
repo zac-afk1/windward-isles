@@ -18,8 +18,15 @@
           x: s.x, y: s.y, heading: s.heading, sail: s.sail,
           gold: s.gold, cargo: s.cargo, cost: s.cost || {}, cap: s.cap,
           hull: s.hull, maxHull: s.maxHull, crew: s.crew, maxCrew: s.maxCrew,
-          up: s.up ? { hold: s.up.hold || 0, guns: s.up.guns || 0, hull: s.up.hull || 0, sails: s.up.sails || 0 } : null
+          type: s.type || 'sloop',
+          up: s.up ? { hold: s.up.hold || 0, guns: s.up.guns || 0, hull: s.up.hull || 0, sails: s.up.sails || 0 } : null,
+          baseCap: s.baseCap, baseMaxHull: s.baseMaxHull, baseMaxCrew: s.baseMaxCrew,
+          baseSpeed: s.baseSpeed, maxSpeed: s.maxSpeed, turnRate: s.turnRate, baseGuns: s.baseGuns
         },
+        ships: (st.ships || [s]).map(function (sh) { return (W.Ships && W.Ships.saveShip) ? W.Ships.saveShip(sh) : sh; }),
+        activeShip: st.activeShip || 0,
+        visitedPorts: st.visitedPorts || [],
+        unlockedShips: st.unlockedShips || {},
         day: st.day,
         clock: st.clock,
         markets: st.markets,
@@ -53,7 +60,7 @@
       if (!d || d.v !== 1 || !d.ship) return null;
       return d;
     } catch (e) {
-      return null;
+      return false;
     }
   };
 

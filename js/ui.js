@@ -302,6 +302,8 @@
     UI.renderUpgrades(ship);
     UI.renderPrices(st);
     if (W.Tavern && typeof W.Tavern.sync === 'function') { try { W.Tavern.sync(st); } catch (e) {} }
+    if (W.Ships && typeof W.Ships.sync === 'function') { try { W.Ships.sync(st); } catch (e) {} }
+    if (W.Shipyard && typeof W.Shipyard.sync === 'function') { try { W.Shipyard.sync(st); } catch (e) {} }
   };
 
   UI.renderUpgrades = function (ship) {
