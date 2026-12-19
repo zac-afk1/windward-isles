@@ -16,6 +16,7 @@
       'market-list', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
       'tab-market', 'tab-ship', 'mtab-market', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
       'btn-hire1', 'btn-hire5', 'btn-sailtab',
+      'mtab-tavern', 'mtab-prices', 'tab-tavern', 'tab-prices', 'tavern-active', 'tavern-offers', 'price-notes', 'upgrade-list',
       'encounter-screen', 'enc-sub', 'enc-vs', 'enc-fight', 'enc-flee', 'enc-pay'
     ].forEach(function (id) {
       els[id] = $(id);
@@ -81,8 +82,22 @@
       UI.flashGood = row.getAttribute('data-good');
       UI.handlers.trade(row.getAttribute('data-good'), btn.getAttribute('data-a'));
     });
-    els['mtab-market'].addEventListener('click', function () { W.Audio.play('click'); UI.switchTab('market'); });
-    els['mtab-ship'].addEventListener('click', function () { W.Audio.play('click'); UI.switchTab('ship'); });
+    ['market', 'ship', 'tavern', 'prices'].forEach(function (tab) {
+      els['mtab-' + tab].addEventListener('click', function () { W.Audio.play('click'); UI.switchTab(tab); });
+    });
+    els['tab-tavern'].addEventListener('click', function (e) {
+      const btn = e.target.closest ? e.target.closest('button[data-c]') : null;
+      if (!btn || btn.disabled) return;
+      W.Audio.play('click');
+      if (btn.getAttribute('data-c') === 'accept') UI.handlers.contractAccept(btn.getAttribute('data-id'), btn.getAttribute('data-port'));
+      else UI.handlers.contractDeliver(btn.getAttribute('data-id'));
+    });
+    els['upgrade-list'].addEventListener('click', function (e) {
+      const btn = e.target.closest ? e.target.closest('button[data-up]') : null;
+      if (!btn || btn.disabled) return;
+      W.Audio.play('click');
+      UI.handlers.upgrade(btn.getAttribute('data-up'));
+    });
     els['btn-repair10'].addEventListener('click', function () { UI.handlers.repair(10); });
     els['btn-repairfull'].addEventListener('click', function () { UI.handlers.repair('full'); });
     els['btn-hire1'].addEventListener('click', function () { UI.handlers.hire(1); });
@@ -161,8 +176,9 @@
     clearTimeout(toastTimer);
     if (els.toast) els.toast.className = '';
     els['enc-sub'].textContent = 'The ' + p.name + ' has caught your ship at sea. What will you do, Captain?';
+    const guns = W.Upgrades.guns(ship);
     els['enc-vs'].innerHTML =
-      '<div class="enc-side"><span>Your crew</span><b>' + ship.crew + '</b><small>hull ' + Math.round(ship.hull) + '</small></div>'
+      '<div class="enc-side"><span>Your crew</span><b>' + ship.crew + '</b><small>hull ' + Math.round(ship.hull) + (guns ? ' · guns ' + guns : '') + '</small></div>'
       + '<div class="enc-mid">vs</div>'
       + '<div class="enc-side"><span>Their crew</span><b>' + p.power + '</b><small>' + p.name + '</small></div>';
     if (demand > 0) {
@@ -197,13 +213,16 @@
   };
 
   UI.switchTab = function (tab) {
-    els['mtab-market'].classList.toggle('active', tab === 'market');
-    els['mtab-ship'].classList.toggle('active', tab === 'ship');
-    els['mtab-market'].setAttribute('aria-selected', tab === 'market' ? 'true' : 'false');
-    els['mtab-ship'].setAttribute('aria-selected', tab === 'ship' ? 'true' : 'false');
+    ['market', 'ship', 'tavern', 'prices'].forEach(function (t) {
+      const b = els['mtab-' + t];
+      if (!b) return;
+      b.classList.toggle('active', t === tab);
+      b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+    });
     const panes = document.querySelectorAll('.m-pane');
     for (let i = 0; i < panes.length; i++) panes[i].classList.add('hidden');
-    $(tab === 'market' ? 'tab-market' : 'tab-ship').classList.remove('hidden');
+    const pane = $('tab-' + tab);
+    if (pane) pane.classList.remove('hidden');
     const body = document.querySelector('.m-body');
     if (body) body.scrollTop = 0;
   };
@@ -232,6 +251,15 @@
       else tag = '<small class="tag-none">Fair trade</small>';
       const free = W.Ship.cargoFree(ship);
       const canBuy = free >= 1 && ship.gold >= price && ps.stock >= 6;
+      const best = W.Econ.bestKnown(st, g.id, port.id);
+      let knownHtml = '';
+      if (best) {
+        const age = Math.max(0, Math.floor(st.day - best.day));
+        const up = best.dir === 'up', down = best.dir === 'down';
+        knownHtml = '<span class="m-known">Best known elsewhere: <b>' + W.Ports.byId[best.portId].name + ' ' + best.price + '</b>'
+          + (up ? ' <i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : down ? ' <i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '')
+          + ' <small>' + (age <= 0 ? 'today' : age + 'd ago') + '</small></span>';
+      }
 
       html += '<div class="m-row" data-good="' + g.id + '">'
         + '<div class="m-info">'
@@ -239,7 +267,7 @@
         + '<div class="m-nm"><b>' + g.name + '</b>' + tag + '</div>'
         + '<div class="m-pr"><b>' + price + '</b><small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
         + '</div>'
-        + '<div class="m-info2"><span>Market stock <b>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span></div>'
+        + '<div class="m-info2"><span>Market stock <b>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span>' + knownHtml + '</div>'
         + '<div class="m-btns">'
         + '<button class="tb buy" data-a="buy1"' + (canBuy ? '' : ' disabled') + '>Buy 1</button>'
         + '<button class="tb buy" data-a="buy10"' + (canBuy ? '' : ' disabled') + '>Buy 10</button>'
@@ -269,6 +297,90 @@
     els['btn-repairfull'].disabled = missing <= 0 || ship.gold < missing * W.REPAIR_COST;
     els['btn-hire1'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
     els['btn-hire5'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
+
+    /* upgrades, tavern jobs and price notes */
+    UI.renderUpgrades(ship);
+    UI.renderTavern(st, port);
+    UI.renderPrices(st);
+    const readyN = W.Contracts.readyAt(st, port.id).length;
+    els['mtab-tavern'].textContent = readyN ? 'Tavern (' + readyN + ')' : 'Tavern';
+  };
+
+  UI.renderUpgrades = function (ship) {
+    let html = '';
+    W.Upgrades.LIST.forEach(function (def) {
+      const lvl = W.Upgrades.levelOf(ship, def.id);
+      const cost = W.Upgrades.cost(ship, def.id);
+      const maxed = cost == null;
+      const can = !maxed && ship.gold >= cost;
+      html += '<div class="ship-row">'
+        + '<div class="ship-txt"><h3>' + def.name + ' <span>' + lvl + ' / ' + def.max + '</span></h3><p>' + def.desc + '</p></div>'
+        + '<div class="ship-btns"><button class="btn small primary" data-up="' + def.id + '"' + (can ? '' : ' disabled') + '>'
+        + (maxed ? 'Max level' : 'Buy · ' + W.fmt(cost) + ' gold') + '</button></div>'
+        + '</div>';
+    });
+    els['upgrade-list'].innerHTML = html;
+  };
+
+  function contractCard(c, st, portId, isOffer) {
+    const g = W.Goods.byId[c.good], to = W.Ports.byId[c.to];
+    if (isOffer) {
+      const full = st.contracts.active.length >= W.Contracts.CFG.MAX_ACTIVE;
+      return '<div class="contract">'
+        + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
+        + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + c.days + ' day' + (c.days === 1 ? '' : 's') + ' to deliver</p></div>'
+        + '<div class="ct-btns"><button class="btn small primary" data-c="accept" data-id="' + c.id + '" data-port="' + portId + '"' + (full ? ' disabled' : '') + '>Accept</button></div>'
+        + '</div>';
+    }
+    const have = st.ship.cargo[c.good] || 0;
+    const ready = W.Contracts.deliverable(st, c, portId);
+    const left = W.Contracts.daysLeft(st, c);
+    const where = c.to === portId ? 'Deliver here' : 'Deliver at ' + to.name;
+    return '<div class="contract' + (ready ? ' ready' : '') + '">'
+      + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
+      + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + left + ' day' + (left === 1 ? '' : 's') + ' left · In hold ' + have + ' / ' + c.qty + ' · ' + where + '</p></div>'
+      + '<div class="ct-btns">' + (ready ? '<button class="btn small primary" data-c="deliver" data-id="' + c.id + '">Deliver</button>' : '') + '</div>'
+      + '</div>';
+  }
+
+  UI.renderTavern = function (st, port) {
+    const active = st.contracts.active;
+    els['tavern-active'].innerHTML = active.length
+      ? active.map(function (c) { return contractCard(c, st, port.id, false); }).join('')
+      : '<p class="tav-empty">You carry no contracts yet. Take one below, then bring the goods to the right port before the day runs out.</p>';
+    const offers = W.Contracts.offersAt(st, port.id);
+    els['tavern-offers'].innerHTML = offers.length
+      ? offers.map(function (c) { return contractCard(c, st, port.id, true); }).join('')
+      : '<p class="tav-empty">No offers right now. Come back tomorrow.</p>';
+  };
+
+  UI.renderPrices = function (st) {
+    const known = st.known || {};
+    const cur = st.docked;
+    let head = '<tr><th class="pk-good">Good</th>';
+    W.PORTS.forEach(function (p) {
+      head += '<th' + (p.id === cur ? ' class="cur"' : '') + '>' + p.name + '</th>';
+    });
+    head += '</tr>';
+    let body = '';
+    W.GOODS.forEach(function (g) {
+      body += '<tr><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '</th>';
+      W.PORTS.forEach(function (p) {
+        if (p.id === cur) {
+          const live = W.Econ.priceOf(st.markets[p.id][g.id], g);
+          body += '<td class="cur"><b>' + live + '</b><small>here</small></td>';
+        } else {
+          const k = known[p.id] && known[p.id][g.id];
+          if (!k) { body += '<td class="none">—</td>'; return; }
+          const age = Math.max(0, Math.floor(st.day - k.day));
+          const arrow = k.dir === 'up' ? '<i class="pk-arrow pk-up" aria-label="price rose">▲</i>'
+            : k.dir === 'down' ? '<i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '';
+          body += '<td><b>' + k.price + '</b>' + arrow + '<small>' + (age <= 0 ? 'today' : age + 'd ago') + '</small></td>';
+        }
+      });
+      body += '</tr>';
+    });
+    els['price-notes'].innerHTML = '<table class="pk-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   };
 
   /* ---------- HUD ---------- */
