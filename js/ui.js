@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
-  const UI = { handlers: {}, helpFrom: 'title', flashGood: null, lastTradeT: 0, cat: 'all', unit: '10' };
+  const UI = { handlers: {}, helpFrom: 'title', flashGood: null, lastTradeT: 0, cat: 'all', unit: '10', tradeGood: null, tab: 'prices' };
   const els = {};
   const $ = function (id) { return document.getElementById(id); };
 
@@ -13,10 +13,10 @@
       'btn-mute', 'btn-menu', 'btn-sail', 'btn-trade', 'wind-arrow', 'wind-state', 'hint-bar', 'toast',
       'title-screen', 'menu-screen', 'help-screen', 'market-screen', 'btn-continue', 'btn-new', 'btn-help',
       'menu-resume', 'menu-save', 'menu-help', 'menu-new', 'menu-title', 'help-close',
-      'market-list', 'market-cats', 'market-unit', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
-      'tab-market', 'tab-ship', 'mtab-market', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
+      'trade-card', 'market-cats', 'market-unit', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
+      'tab-prices', 'tab-ship', 'mtab-prices', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
       'btn-hire1', 'btn-hire5', 'btn-sailtab',
-      'mtab-tavern', 'mtab-prices', 'tab-tavern', 'tab-prices', 'tavern-active', 'tavern-offers', 'price-notes', 'upgrade-list',
+      'price-notes', 'upgrade-list',
       'encounter-screen', 'enc-sub', 'enc-vs', 'enc-fight', 'enc-flee', 'enc-pay',
       'ship-screen', 'battle-bar', 'bb-enemy', 'bb-php', 'bb-ehp', 'bb-fire', 'bb-flee', 'bb-hint'
     ].forEach(function (id) {
@@ -75,19 +75,37 @@
     /* market */
     els['m-close'].addEventListener('click', function () { UI.handlers.leavePort(); });
     els['m-leave'].addEventListener('click', function () { UI.handlers.leavePort(); });
-    els['market-list'].addEventListener('click', function (e) {
+    /* Prices & Trade: tap a good row to open its trade card, then buy or sell there */
+    els['price-notes'].addEventListener('click', function (e) {
+      const row = e.target.closest ? e.target.closest('tr[data-good]') : null;
+      if (!row) return;
+      const good = row.getAttribute('data-good');
+      if (!good) return;
+      W.Audio.play('click');
+      UI.tradeGood = good;
+      UI.refreshMarket(UI.stateRef);
+    });
+    els['trade-card'].addEventListener('click', function (e) {
+      const x = e.target.closest ? e.target.closest('#trade-close') : null;
+      if (x) {
+        W.Audio.play('click');
+        UI.tradeGood = null;
+        UI.refreshMarket(UI.stateRef);
+        return;
+      }
       const btn = e.target.closest ? e.target.closest('button[data-a]') : null;
       if (!btn || btn.disabled) return;
-      const row = btn.closest('.m-row');
-      if (!row) return;
-      UI.flashGood = row.getAttribute('data-good');
-      UI.handlers.trade(row.getAttribute('data-good'), btn.getAttribute('data-a'), UI.unit);
+      const good = els['trade-card'].getAttribute('data-good');
+      if (!good) return;
+      UI.flashGood = good;
+      UI.handlers.trade(good, btn.getAttribute('data-a'), UI.unit);
     });
     els['market-cats'].addEventListener('click', function (e) {
       const btn = e.target.closest ? e.target.closest('button[data-cat]') : null;
       if (!btn) return;
       W.Audio.play('click');
       UI.cat = btn.getAttribute('data-cat');
+      if (UI.tradeGood && UI.cat !== 'all' && W.Goods.byId[UI.tradeGood].cat !== UI.cat) UI.tradeGood = null;
       UI.refreshMarket(UI.stateRef);
     });
     els['market-unit'].addEventListener('click', function (e) {
@@ -97,15 +115,8 @@
       UI.unit = btn.getAttribute('data-u');
       UI.refreshMarket(UI.stateRef);
     });
-    ['market', 'ship', 'tavern', 'prices'].forEach(function (tab) {
+    ['prices', 'ship'].forEach(function (tab) {
       els['mtab-' + tab].addEventListener('click', function () { W.Audio.play('click'); UI.switchTab(tab); });
-    });
-    els['tab-tavern'].addEventListener('click', function (e) {
-      const btn = e.target.closest ? e.target.closest('button[data-c]') : null;
-      if (!btn || btn.disabled) return;
-      W.Audio.play('click');
-      if (btn.getAttribute('data-c') === 'accept') UI.handlers.contractAccept(btn.getAttribute('data-id'), btn.getAttribute('data-port'));
-      else UI.handlers.contractDeliver(btn.getAttribute('data-id'));
     });
     els['upgrade-list'].addEventListener('click', function (e) {
       const btn = e.target.closest ? e.target.closest('button[data-up]') : null;
@@ -215,26 +226,32 @@
   /* ---------- market ---------- */
   UI.openMarket = function (port, st) {
     UI.stateRef = st;
+    UI.tradeGood = null;
     els['m-port'].textContent = port.name;
     els['m-nation'].textContent = W.NATIONS[port.nation].name + ' port';
-    els['m-hint'].textContent = port.blurb + ' Pick a goods type and a trade size, then press Sell or Buy.';
+    els['m-hint'].textContent = port.blurb + ' Tap a good to buy or sell at this port. Other ports show the last prices you saw.';
     els['m-flag'].innerHTML = W.Render.flagSVG(port.nation);
     UI.marketOpen = true;
     if (els.toast) els.toast.classList.add('at-bottom');
-    UI.switchTab('market');
-    els['market-list'].parentElement.scrollTop = 0;
+    UI.switchTab('prices');
     UI.refreshMarket(st);
+    const body = document.querySelector('.m-body');
+    if (body) body.scrollTop = 0;
     els['market-screen'].classList.remove('hidden');
   };
 
   UI.closeMarket = function () {
     els['market-screen'].classList.add('hidden');
     UI.marketOpen = false;
+    UI.tradeGood = null;
+    UI.updateTradeCard();
     if (els.toast) els.toast.classList.remove('at-bottom');
   };
 
   UI.switchTab = function (tab) {
-    ['market', 'ship', 'tavern', 'prices'].forEach(function (t) {
+    if (tab !== 'prices' && tab !== 'ship') tab = 'prices';
+    UI.tab = tab;
+    ['prices', 'ship'].forEach(function (t) {
       const b = els['mtab-' + t];
       if (!b) return;
       b.classList.toggle('active', t === tab);
@@ -246,6 +263,7 @@
     if (pane) pane.classList.remove('hidden');
     const body = document.querySelector('.m-body');
     if (body) body.scrollTop = 0;
+    UI.updateTradeCard();
   };
 
   UI.refreshMarket = function (st) {
@@ -269,69 +287,6 @@
     Array.prototype.forEach.call(els['market-unit'].children, function (b) {
       b.classList.toggle('active', b.getAttribute('data-u') === UI.unit);
     });
-    const unitTxt = UI.unit === 'max' ? 'Max' : UI.unit;
-
-    let html = '';
-    W.GOODS.forEach(function (g) {
-      if (UI.cat !== 'all' && g.cat !== UI.cat) return;
-      const ps = m[g.id];
-      const price = W.Econ.priceOf(ps, g);
-      const owned = ship.cargo[g.id] || 0;
-      const verdict = W.Econ.verdict(price, g);
-      let tag;
-      if (ps.role === 'produce') tag = '<small class="tag-prod">Produced here · cheap</small>';
-      else if (ps.role === 'demand') tag = '<small class="tag-dem">Wanted here · pays well</small>';
-      else tag = '<small class="tag-none">Fair trade</small>';
-      const free = W.Ship.cargoFree(ship);
-      const canBuy = free >= 1 && ship.gold >= price && ps.stock >= 6;
-      const best = W.Econ.bestKnown(st, g.id, port.id);
-      let knownHtml = '';
-      if (best) {
-        const age = Math.max(0, Math.floor(st.day - best.day));
-        const up = best.dir === 'up', down = best.dir === 'down';
-        knownHtml = '<span class="m-known">Best known elsewhere: <b>' + W.Ports.byId[best.portId].name + ' ' + best.price + '</b>'
-          + (up ? ' <i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : down ? ' <i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '')
-          + ' <small>' + (age <= 0 ? 'today' : age + 'd ago') + '</small></span>';
-      }
-      /* price tracker: what you paid on average for the goods in your hold */
-      const avg = owned > 0 ? W.Ship.costOf(ship, g.id) : null;
-      let paidHtml = '';
-      if (owned > 0 && avg != null) {
-        const diff = price - avg;
-        const abs = Math.abs(diff).toFixed(1);
-        const totAbs = Math.abs(diff * owned).toFixed(0);
-        paidHtml = '<div class="m-paid">Paid <b>' + avg.toFixed(1) + '</b> avg each · price now <b>' + price + '</b>'
-          + ' <span class="' + (diff >= 0 ? 'pl-up' : 'pl-down') + '">' + (diff >= 0 ? '+' : '−') + abs + ' each (' + (diff >= 0 ? '+' : '−') + totAbs + ' total)</span></div>';
-      } else if (owned > 0) {
-        paidHtml = '<div class="m-paid">No average price recorded for this cargo.</div>';
-      }
-      const scarce = W.Econ.scarce(ps);
-
-      html += '<div class="m-row" data-good="' + g.id + '" data-cat="' + g.cat + '">'
-        + '<div class="m-info">'
-        + '<span class="m-ic">' + g.icon + '</span>'
-        + '<div class="m-nm"><b>' + g.name + '</b>' + tag + '</div>'
-        + '<div class="m-pr"><b>' + price + '</b><small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
-        + '</div>'
-        + '<div class="m-info2"><span>Market stock <b' + (scarce ? ' class="stock-scarce"' : '') + '>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span>' + knownHtml + '</div>'
-        + paidHtml
-        + '<div class="m-trade">'
-        + '<button class="tb sell" data-a="sell"' + (owned >= 1 ? '' : ' disabled') + ' aria-label="Sell ' + unitTxt + ' ' + g.name + '">◀ Sell ' + unitTxt + '</button>'
-        + '<button class="tb buy" data-a="buy"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy ' + unitTxt + ' ' + g.name + '">Buy ' + unitTxt + ' ▶</button>'
-        + '</div></div>';
-    });
-    els['market-list'].innerHTML = html;
-
-    const flash = UI.flashGood;
-    UI.flashGood = null;
-    if (flash) {
-      const row = els['market-list'].querySelector('.m-row[data-good="' + flash + '"]');
-      if (row) {
-        row.classList.add('flash');
-        setTimeout(function () { row.classList.remove('flash'); }, 520);
-      }
-    }
-
     /* ship tab */
     els['s-hull'].textContent = Math.round(ship.hull) + ' / ' + ship.maxHull;
     els['s-crew'].textContent = ship.crew + ' / ' + ship.maxCrew;
@@ -343,12 +298,10 @@
     els['btn-hire1'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
     els['btn-hire5'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
 
-    /* upgrades, tavern jobs and price notes */
+    /* upgrades, prices & trade, and the tavern panel */
     UI.renderUpgrades(ship);
-    UI.renderTavern(st, port);
     UI.renderPrices(st);
-    const readyN = W.Contracts.readyAt(st, port.id).length;
-    els['mtab-tavern'].textContent = readyN ? 'Tavern (' + readyN + ')' : 'Tavern';
+    if (W.Tavern && typeof W.Tavern.sync === 'function') { try { W.Tavern.sync(st); } catch (e) {} }
   };
 
   UI.renderUpgrades = function (ship) {
@@ -367,36 +320,73 @@
     els['upgrade-list'].innerHTML = html;
   };
 
-  function contractCard(c, st, portId, isOffer) {
-    const g = W.Goods.byId[c.good], to = W.Ports.byId[c.to];
-    if (isOffer) {
-      const full = st.contracts.active.length >= W.Contracts.CFG.MAX_ACTIVE;
-      return '<div class="contract">'
-        + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
-        + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + c.days + ' day' + (c.days === 1 ? '' : 's') + ' to deliver</p></div>'
-        + '<div class="ct-btns"><button class="btn small primary" data-c="accept" data-id="' + c.id + '" data-port="' + portId + '"' + (full ? ' disabled' : '') + '>Accept</button></div>'
-        + '</div>';
+  /* ---------- Prices & Trade: the trade card for the selected good ---------- */
+  function tradeCardHTML(good, st, port) {
+    const ship = st.ship;
+    const m = st.markets[port.id];
+    const ps = m[good.id];
+    const price = W.Econ.priceOf(ps, good);
+    const owned = ship.cargo[good.id] || 0;
+    const verdict = W.Econ.verdict(price, good);
+    let tag;
+    if (ps.role === 'produce') tag = '<small class="tag-prod">Produced here · cheap</small>';
+    else if (ps.role === 'demand') tag = '<small class="tag-dem">Wanted here · pays well</small>';
+    else tag = '<small class="tag-none">Fair trade</small>';
+    const free = W.Ship.cargoFree(ship);
+    const canBuy = free >= 1 && ship.gold >= price && ps.stock >= 6;
+    const unitTxt = UI.unit === 'max' ? 'Max' : UI.unit;
+    const best = W.Econ.bestKnown(st, good.id, port.id);
+    let knownHtml = '';
+    if (best) {
+      const age = Math.max(0, Math.floor(st.day - best.day));
+      const up = best.dir === 'up', down = best.dir === 'down';
+      knownHtml = '<span class="m-known">Best known elsewhere: <b>' + W.Ports.byId[best.portId].name + ' ' + best.price + '</b>'
+        + (up ? ' <i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : down ? ' <i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '')
+        + ' <small>' + (age <= 0 ? 'today' : age + 'd ago') + '</small></span>';
     }
-    const have = st.ship.cargo[c.good] || 0;
-    const ready = W.Contracts.deliverable(st, c, portId);
-    const left = W.Contracts.daysLeft(st, c);
-    const where = c.to === portId ? 'Deliver here' : 'Deliver at ' + to.name;
-    return '<div class="contract' + (ready ? ' ready' : '') + '">'
-      + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
-      + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + left + ' day' + (left === 1 ? '' : 's') + ' left · In hold ' + have + ' / ' + c.qty + ' · ' + where + '</p></div>'
-      + '<div class="ct-btns">' + (ready ? '<button class="btn small primary" data-c="deliver" data-id="' + c.id + '">Deliver</button>' : '') + '</div>'
+    /* price tracker: what you paid on average for the goods in your hold */
+    const avg = owned > 0 ? W.Ship.costOf(ship, good.id) : null;
+    let paidHtml = '';
+    if (owned > 0 && avg != null) {
+      const diff = price - avg;
+      const abs = Math.abs(diff).toFixed(1);
+      const totAbs = Math.abs(diff * owned).toFixed(0);
+      paidHtml = '<div class="m-paid">Paid <b>' + avg.toFixed(1) + '</b> avg each · price now <b>' + price + '</b>'
+        + ' <span class="' + (diff >= 0 ? 'pl-up' : 'pl-down') + '">' + (diff >= 0 ? '+' : '−') + abs + ' each (' + (diff >= 0 ? '+' : '−') + totAbs + ' total)</span></div>';
+    } else if (owned > 0) {
+      paidHtml = '<div class="m-paid">No average price recorded for this cargo.</div>';
+    }
+    const scarce = W.Econ.scarce(ps);
+    return '<div class="trd-head">'
+      + '<span class="m-ic">' + good.icon + '</span>'
+      + '<div class="m-nm"><b>' + good.name + '</b>' + tag + '</div>'
+      + '<div class="m-pr"><b>' + price + '</b><small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
+      + '<button id="trade-close" class="trade-close" type="button" aria-label="Close trade card" title="Close">×</button>'
+      + '</div>'
+      + '<div class="m-info2 trd-meta"><span>Market stock <b' + (scarce ? ' class="stock-scarce"' : '') + '>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span>' + knownHtml + '</div>'
+      + paidHtml
+      + '<div class="m-trade">'
+      + '<button class="tb sell" data-a="sell"' + (owned >= 1 ? '' : ' disabled') + ' aria-label="Sell ' + unitTxt + ' ' + good.name + '">◀ Sell ' + unitTxt + '</button>'
+      + '<button class="tb buy" data-a="buy"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy ' + unitTxt + ' ' + good.name + '">Buy ' + unitTxt + ' ▶</button>'
       + '</div>';
   }
 
-  UI.renderTavern = function (st, port) {
-    const active = st.contracts.active;
-    els['tavern-active'].innerHTML = active.length
-      ? active.map(function (c) { return contractCard(c, st, port.id, false); }).join('')
-      : '<p class="tav-empty">You carry no contracts yet. Take one below, then bring the goods to the right port before the day runs out.</p>';
-    const offers = W.Contracts.offersAt(st, port.id);
-    els['tavern-offers'].innerHTML = offers.length
-      ? offers.map(function (c) { return contractCard(c, st, port.id, true); }).join('')
-      : '<p class="tav-empty">No offers right now. Come back tomorrow.</p>';
+  UI.updateTradeCard = function () {
+    const card = els['trade-card'];
+    if (!card) return;
+    const st = UI.stateRef;
+    const good = UI.tradeGood ? W.Goods.byId[UI.tradeGood] : null;
+    const port = st && st.docked ? W.Ports.byId[st.docked] : null;
+    const show = UI.tab === 'prices' && UI.marketOpen && !!good && !!port && (UI.cat === 'all' || good.cat === UI.cat);
+    if (!show) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+      card.setAttribute('data-good', '');
+      return;
+    }
+    card.setAttribute('data-good', good.id);
+    card.innerHTML = tradeCardHTML(good, st, port);
+    card.classList.remove('hidden');
   };
 
   UI.renderPrices = function (st) {
@@ -409,7 +399,9 @@
     head += '</tr>';
     let body = '';
     W.GOODS.forEach(function (g) {
-      body += '<tr data-good="' + g.id + '"><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '</th>';
+      if (UI.cat !== 'all' && g.cat !== UI.cat) return;
+      const sel = UI.tradeGood === g.id;
+      body += '<tr data-good="' + g.id + '"' + (sel ? ' class="sel"' : '') + '><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '<i class="pk-cue" aria-hidden="true">' + (sel ? '▾' : '▸') + '</i></th>';
       W.PORTS.forEach(function (p) {
         if (p.id === cur) {
           const live = W.Econ.priceOf(st.markets[p.id][g.id], g);
@@ -426,6 +418,16 @@
       body += '</tr>';
     });
     els['price-notes'].innerHTML = '<table class="pk-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    const flash = UI.flashGood;
+    UI.flashGood = null;
+    if (flash) {
+      const row = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
+      if (row) {
+        row.classList.add('flash');
+        setTimeout(function () { row.classList.remove('flash'); }, 520);
+      }
+    }
+    UI.updateTradeCard();
   };
 
   /* ---------- HUD ---------- */

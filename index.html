@@ -138,21 +138,23 @@
           <h3>Trading</h3>
           <ul>
             <li>Each port <b>produces</b> some goods cheaply and <b>wants</b> other goods. Wanted goods fetch a high price.</li>
-            <li>There are fifteen goods in five types: Essential, Raw, Finished, Colonial and Import. Press a type above the list to show only those goods.</li>
-            <li>Pick a <b>trade size</b>: 1, 10, 50 or Max. Press <b>Sell</b> on the left to sell to the port, or <b>Buy</b> on the right to buy from it. A trade takes only part of the full size if your hold, the town stock or your gold runs short.</li>
+            <li>There are fifteen goods in five types: Essential, Raw, Finished, Colonial and Import. Press a type above the table to show only those goods.</li>
+            <li>Open the <b>Prices &amp; Trade</b> tab in port. Tap a good's row in the table to open its trade card at the bottom of the screen.</li>
+            <li>Pick a <b>trade size</b>: 1, 10, 50 or Max. On the trade card press <b>Sell</b> on the left to sell to the port, or <b>Buy</b> on the right to buy from it. A trade takes only part of the full size if your hold, the town stock or your gold runs short.</li>
             <li>Buying raises the price. Selling lowers it. Spread your trade over several ports.</li>
-            <li>Prices move every day as stocks recover and news reaches the taverns. Town stock turns red when a good is scarce.</li>
+            <li>Prices move every day as stocks recover and news reaches the taverns. Town stock turns red in the trade card when a good is scarce.</li>
             <li>Each good takes one slot of cargo. Food and molasses are light on gold. Silver, weapons and spices are worth the trip.</li>
-            <li>The market shows the <b>average price you paid</b> for each good in your hold. Buying more of the same good at a new price blends the average. When you sell all of a good, the record clears.</li>
-            <li>Open the <b>Prices</b> tab to see the last price you saw in each port. A price rose or fell since you last looked.</li>
+            <li>The trade card shows the <b>average price you paid</b> for each good in your hold. Buying more of the same good at a new price blends the average. When you sell all of a good, the record clears.</li>
+            <li>The table shows the last price you saw in each port. A price rose or fell since you last looked. Your current port shows its live price with <b>here</b> under it.</li>
             <li>Hire crew to sail faster. Your voyage saves by itself while you sail.</li>
           </ul>
         </section>
         <section>
           <h3>Tavern Contracts</h3>
           <ul>
-            <li>Each port tavern offers delivery jobs. Open the <b>Tavern</b> tab in port and press <b>Accept</b>.</li>
-            <li>Buy the goods, sail to the named port and press <b>Deliver</b> in its Tavern tab before the days run out.</li>
+            <li>Each port tavern offers delivery jobs. Press the <b>Tavern</b> button in port, open <b>Contracts</b> and press <b>Accept</b>.</li>
+            <li>Buy the goods, sail to the named port and press <b>Deliver</b> in the Tavern's <b>Contracts</b> before the days run out.</li>
+            <li>The same Tavern panel also holds your crew, morale, rumors and officers for hire. Use the switch at the top of the panel to move between <b>Contracts</b> and <b>Crew &amp; Officers</b>.</li>
             <li>A job pays more than a normal sale. If time runs out, the job simply expires and costs you nothing.</li>
           </ul>
         </section>
@@ -229,14 +231,12 @@
         <div class="m-rumour"><span>Tavern talk</span><b id="m-rumour">A calm season for trade.</b></div>
       </div>
       <div class="m-tabs">
-        <button id="mtab-market" class="m-tab active" data-tab="market">Market</button>
-        <button id="mtab-tavern" class="m-tab" data-tab="tavern">Tavern</button>
-        <button id="mtab-prices" class="m-tab" data-tab="prices">Prices</button>
+        <button id="mtab-prices" class="m-tab active" data-tab="prices">Prices &amp; Trade</button>
         <button id="mtab-ship" class="m-tab" data-tab="ship">Ship &amp; Crew</button>
       </div>
       <div class="m-body">
-        <section id="tab-market" class="m-pane">
-          <p class="m-hint" id="m-hint">Pick a goods type and a trade size. Sell is on the left, Buy on the right.</p>
+        <section id="tab-prices" class="m-pane">
+          <p class="m-hint" id="m-hint">Tap a good to buy or sell it here. The table shows the last prices you saw in each port. Up arrow: the price rose since you last looked. Down arrow: it fell. Prices change every day.</p>
           <div class="m-cats" id="market-cats" role="tablist" aria-label="Goods type">
             <button class="cat-chip active" data-cat="all" role="tab" aria-selected="true">All</button>
             <button class="cat-chip" data-cat="essential" role="tab" aria-selected="false">Essential</button>
@@ -254,17 +254,6 @@
               <button class="unit-btn" data-u="max">Max</button>
             </div>
           </div>
-          <div id="market-list"></div>
-        </section>
-        <section id="tab-tavern" class="m-pane hidden">
-          <p class="m-hint">Take a contract from the tavern keeper, then bring the goods to the right port before the days run out.</p>
-          <h3 class="tav-h">Your contracts</h3>
-          <div id="tavern-active"></div>
-          <h3 class="tav-h">Offers at this tavern</h3>
-          <div id="tavern-offers"></div>
-        </section>
-        <section id="tab-prices" class="m-pane hidden">
-          <p class="m-hint">Last prices you saw in each port. Up arrow: the price rose since you last looked. Down arrow: it fell. Prices change every day.</p>
           <div id="price-notes" class="pk-wrap"></div>
         </section>
         <section id="tab-ship" class="m-pane hidden">
@@ -303,6 +292,7 @@
           <div id="upgrade-list" class="ship-card"></div>
         </section>
       </div>
+      <div id="trade-card" class="trade-card hidden" data-good="" aria-live="polite"></div>
       <div class="m-foot">
         <button id="m-leave" class="btn primary">Set Sail</button>
       </div>
