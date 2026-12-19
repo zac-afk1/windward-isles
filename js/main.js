@@ -107,6 +107,7 @@
     W.Econ.loadKnown(st, d.known);
     st.contracts = W.Contracts.create();
     W.Contracts.load(st, d.contracts);
+    W.SeaMap.loadState(st, d);
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -550,8 +551,10 @@
       W.Audio.setSail(0);
     }
 
+    W.Fog.tick(st);
     W.View.updateCamera(G, dt, false);
     W.View.updateWake(G, dt);
+    W.MiniMap.draw(st);
 
     UI.updateHud(st, G.nearPort, G.mode);
     W.Render.render(st, G.t, dt, { nearPort: G.nearPort, mode: G.mode });
