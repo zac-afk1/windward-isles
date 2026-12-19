@@ -5,7 +5,7 @@
   'use strict';
   const W = (window.W = window.W || {});
   const KEY = 'windward.tavern.v1';
-  const T = { state: null, open: false, els: {}, lastDay: 0, lastGrumble: -999, lastDaySave: -1 };
+  const T = { state: null, open: false, els: {}, lastDay: 0, lastGrumble: -999, lastDaySave: -1, section: 'contracts' };
 
   const OFFICERS = [
     {
@@ -257,23 +257,52 @@
     return 'Unlocks at ' + W.fmt(o.gold) + ' gold or ' + o.fame + ' contract' + (o.fame === 1 ? '' : 's') + ' done';
   }
 
-  T.render = function () {
-    const G = game();
-    const st = G && G.state;
-    if (!st || !T.els.body) return;
-    const ship = st.ship;
-    const port = W.Ports.byId[st.docked];
+  /* ---------- tavern keeper: delivery contracts ---------- */
+  function contractCard(c, st, portId, isOffer) {
+    const g = W.Goods.byId[c.good], to = W.Ports.byId[c.to];
+    if (isOffer) {
+      const full = st.contracts.active.length >= W.Contracts.CFG.MAX_ACTIVE;
+      return '<div class="contract">'
+        + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
+        + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + c.days + ' day' + (c.days === 1 ? '' : 's') + ' to deliver</p></div>'
+        + '<div class="ct-btns"><button class="btn small primary" data-c="accept" data-id="' + c.id + '" data-port="' + portId + '"' + (full ? ' disabled' : '') + '>Accept</button></div>'
+        + '</div>';
+    }
+    const have = st.ship.cargo[c.good] || 0;
+    const ready = W.Contracts.deliverable(st, c, portId);
+    const left = W.Contracts.daysLeft(st, c);
+    const where = c.to === portId ? 'Deliver here' : 'Deliver at ' + to.name;
+    return '<div class="contract' + (ready ? ' ready' : '') + '">'
+      + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
+      + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + left + ' day' + (left === 1 ? '' : 's') + ' left · In hold ' + have + ' / ' + c.qty + ' · ' + where + '</p></div>'
+      + '<div class="ct-btns">' + (ready ? '<button class="btn small primary" data-c="deliver" data-id="' + c.id + '">Deliver</button>' : '') + '</div>'
+      + '</div>';
+  }
+
+  function contractsHTML(st, port) {
+    const active = st.contracts.active;
+    const activeHtml = active.length
+      ? active.map(function (c) { return contractCard(c, st, port.id, false); }).join('')
+      : '<p class="tav-empty">You carry no contracts yet. Take one below, then bring the goods to the right port before the day runs out.</p>';
+    const offers = W.Contracts.offersAt(st, port.id);
+    const offersHtml = offers.length
+      ? offers.map(function (c) { return contractCard(c, st, port.id, true); }).join('')
+      : '<p class="tav-empty">No offers right now. Come back tomorrow.</p>';
+    return '<p class="tav-lead">Take a contract from the tavern keeper, then bring the goods to the right port before the days run out.</p>'
+      + '<h3 class="tav-h3">Your contracts</h3>'
+      + '<div id="tavern-active">' + activeHtml + '</div>'
+      + '<h3 class="tav-h3 tav-off-h">Offers at this tavern</h3>'
+      + '<div id="tavern-offers">' + offersHtml + '</div>';
+  }
+
+  /* ---------- crew, morale, rumor and officers ---------- */
+  function crewHTML(st, ship) {
     const lvl = moraleLevel();
     const m = T.state.morale;
     const cost = roundCost(ship);
     const full = ship.crew >= ship.maxCrew;
     const canRound = m < 96 && ship.gold >= cost;
     const well = wellManned(ship);
-
-    T.els.sub.textContent = (port ? port.name : 'In port') + ' · crew and officers';
-    T.els.gold.textContent = W.fmt(ship.gold);
-    T.els.crew.textContent = ship.crew + ' / ' + ship.maxCrew;
-    T.els.fame.textContent = String(fameOf(st));
 
     const stars = '★★★★★'.slice(0, lvl.stars) + '☆☆☆☆☆'.slice(0, 5 - lvl.stars);
     let effect;
@@ -340,7 +369,62 @@
         + '</div>';
     });
 
-    T.els.body.innerHTML = html;
+    return html;
+  }
+
+  /* ---------- render: one Tavern panel with a switch ---------- */
+  T.readyCount = function (st, portId) {
+    try { return W.Contracts && W.Contracts.readyAt ? W.Contracts.readyAt(st, portId).length : 0; } catch (e) { return 0; }
+  };
+
+  function updateBadge(st) {
+    const btn = $('btn-tavern-crew');
+    const badge = $('tav-btn-badge');
+    if (!btn || !badge) return;
+    const port = st && st.docked ? W.Ports.byId[st.docked] : null;
+    const n = port ? T.readyCount(st, port.id) : 0;
+    if (n > 0) {
+      badge.textContent = String(n);
+      badge.classList.remove('hidden');
+      btn.classList.add('has-ready');
+      btn.setAttribute('aria-label', 'Open the tavern. ' + n + ' contract' + (n === 1 ? '' : 's') + ' ready to deliver.');
+    } else {
+      badge.classList.add('hidden');
+      btn.classList.remove('has-ready');
+      btn.setAttribute('aria-label', 'Open the tavern');
+    }
+  }
+
+  T.render = function () {
+    const G = game();
+    const st = G && G.state;
+    if (!st || !T.els.body) return;
+    const ship = st.ship;
+    const port = W.Ports.byId[st.docked];
+    const sec = T.section === 'crew' ? 'crew' : 'contracts';
+    const readyN = port ? T.readyCount(st, port.id) : 0;
+
+    T.els.sub.textContent = (port ? port.name : 'In port') + (sec === 'crew' ? ' · crew and officers' : ' · tavern keeper');
+    T.els.gold.textContent = W.fmt(ship.gold);
+    T.els.crew.textContent = ship.crew + ' / ' + ship.maxCrew;
+    T.els.fame.textContent = String(fameOf(st));
+
+    const segC = $('tav-seg-contracts'), segK = $('tav-seg-crew');
+    if (segC) { const on = sec === 'contracts'; segC.classList.toggle('active', on); segC.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    if (segK) { const on = sec === 'crew'; segK.classList.toggle('active', on); segK.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    if (T.els.ready) {
+      if (readyN > 0) { T.els.ready.textContent = String(readyN); T.els.ready.classList.remove('hidden'); }
+      else { T.els.ready.classList.add('hidden'); }
+    }
+
+    T.els.body.innerHTML = (sec === 'crew' || !port || !st.contracts) ? crewHTML(st, ship) : contractsHTML(st, port);
+  };
+
+  /* called by the port UI after every market refresh: keep the badge and an open panel in step */
+  T.sync = function (st) {
+    if (!st) return;
+    updateBadge(st);
+    if (T.open) T.render();
   };
 
   /* ---------- open / close ---------- */
@@ -348,8 +432,11 @@
     const G = game();
     if (!G || !G.state || G.mode !== 'market' || !G.state.docked || T.open) return;
     T.open = true;
+    const port = W.Ports.byId[G.state.docked];
+    if (port && T.readyCount(G.state, port.id) > 0) T.section = 'contracts';
     T.render();
     T.els.screen.classList.remove('hidden');
+    if (T.els.body) T.els.body.scrollTop = 0;
   };
   T.hide = function (silent) {
     if (!T.open) return;
@@ -521,10 +608,14 @@
       '<div class="tav-panel" role="dialog" aria-modal="true" aria-labelledby="tav-title">'
       + '<div class="tav-head">'
       + '<div class="tav-title"><span class="tav-mug" aria-hidden="true">🍺</span>'
-      + '<div><h2 id="tav-title">The Tavern</h2><p id="tav-sub">In port · crew and officers</p></div></div>'
+      + '<div><h2 id="tav-title">The Tavern</h2><p id="tav-sub">In port · tavern keeper</p></div></div>'
       + '<button class="icon-btn light tav-close" data-act="close" aria-label="Close tavern" title="Close">'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
       + '</button></div>'
+      + '<div class="tav-switch" role="tablist" aria-label="Tavern sections">'
+      + '<button type="button" class="tav-seg active" id="tav-seg-contracts" data-act="section" data-sec="contracts" role="tab" aria-selected="true" aria-controls="tav-body">Contracts <span id="tav-ready" class="tav-ready hidden">0</span></button>'
+      + '<button type="button" class="tav-seg" id="tav-seg-crew" data-act="section" data-sec="crew" role="tab" aria-selected="false" aria-controls="tav-body">Crew &amp; Officers</button>'
+      + '</div>'
       + '<div class="tav-strip">'
       + '<div class="tav-stat"><span>Gold</span><b id="tav-gold">0</b></div>'
       + '<div class="tav-stat"><span>Crew</span><b id="tav-crew">0 / 0</b></div>'
@@ -541,8 +632,22 @@
     T.els.gold = $('tav-gold');
     T.els.crew = $('tav-crew');
     T.els.fame = $('tav-fame');
+    T.els.ready = $('tav-ready');
 
     screen.addEventListener('click', function (e) {
+      /* tavern keeper's contracts: accept an offer or deliver cargo */
+      const cbtn = e.target.closest ? e.target.closest('button[data-c]') : null;
+      if (cbtn) {
+        if (cbtn.disabled) return;
+        sfx('click');
+        const cAct = cbtn.getAttribute('data-c');
+        if (cAct === 'accept') {
+          if (W.UI && W.UI.handlers && W.UI.handlers.contractAccept) W.UI.handlers.contractAccept(cbtn.getAttribute('data-id'), cbtn.getAttribute('data-port'));
+        } else if (cAct === 'deliver') {
+          if (W.UI && W.UI.handlers && W.UI.handlers.contractDeliver) W.UI.handlers.contractDeliver(cbtn.getAttribute('data-id'));
+        }
+        return;
+      }
       const btn = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!btn || btn.disabled) {
         if (e.target === screen) T.hide();
@@ -550,6 +655,13 @@
       }
       const act = btn.getAttribute('data-act');
       if (act === 'close') { T.hide(); return; }
+      if (act === 'section') {
+        T.section = btn.getAttribute('data-sec') === 'crew' ? 'crew' : 'contracts';
+        sfx('click');
+        T.render();
+        if (T.els.body) T.els.body.scrollTop = 0;
+        return;
+      }
       if (act === 'hire') { sfx('click'); T.hire(Math.max(1, Math.floor(+btn.getAttribute('data-n') || 1))); return; }
       if (act === 'round') { T.buyRound(); return; }
       if (act === 'rumor') { T.hearRumor(); return; }
@@ -574,7 +686,7 @@
     btn.className = 'btn small primary tav-open-btn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Open the tavern');
-    btn.innerHTML = '<span aria-hidden="true">🍺</span> Tavern';
+    btn.innerHTML = '<span aria-hidden="true">🍺</span> Tavern <span id="tav-btn-badge" class="tav-btn-badge hidden">0</span>';
     btn.addEventListener('click', function () {
       sfx('click');
       T.show();

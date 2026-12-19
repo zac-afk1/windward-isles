@@ -213,7 +213,7 @@
     const ready = W.Contracts.readyAt(st, port.id);
     if (ready.length) {
       const c = ready[0];
-      UI.toast('Contract ready: deliver ' + c.qty + ' ' + W.Goods.byId[c.good].name + ' here for ' + W.fmt(c.reward) + ' gold. Open the Tavern tab.', 'ok', 4200);
+      UI.toast('Contract ready: deliver ' + c.qty + ' ' + W.Goods.byId[c.good].name + ' here for ' + W.fmt(c.reward) + ' gold. Open the Tavern and choose Contracts.', 'ok', 4200);
     }
     saveGame(false);
   }
