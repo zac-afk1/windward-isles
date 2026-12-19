@@ -149,17 +149,16 @@
       const owned = W.Ships.isOwned(st, t.id);
       const unlocked = W.Ships.isUnlocked(t.id, st);
       const active = t.id === activeType;
-      html += '<div class="ship-card' + (active ? ' active' : '') (owned ? 'offset' : '') + (unlocked ? '' : ' locked') + '">';
-      const activeTags = active ? '<span class="ship-active-tag">Active</span>' : '';
-      html += '<div class="ship-card-head"><h3>' + t.name + activeTags + '</h3>'
+      html += '<div class="ship-card' + (active ? ' active' : '') + (owned ? ' owned' : '') + (unlocked ? '' : ' locked') + '">';
+      html += '<div class="ship-card-head"><h3>' + t.name + (active ? ' <span class="ship-active-tag">Active</span>' : '') + '</h3>'
         + '<p class="ship-card-desc">' + t.desc + '</p></div>';
-       html += '<p class="ship-card-stats">' + statLine(t) + '</p>';
-       if (!unlocked) {
-          html += '<p class="ship-card-hint">🔒 ' + W.Ships.unlockHint(t, st) + '</p>';
+      html += '<p class="ship-card-stats">' + statLine(t) + '</p>';
+      if (!unlocked) {
+        html += '<p class="ship-card-hint">🔒 ' + W.Ships.unlockHint(t, st) + '</p>';
       } else if (!owned && t.price > 0) {
-          html += '<p class="ship-card-hint">Unlocked. Buy for ' + W.fmt(t.price) + ' gold.</p>';
+        html += '<p class="ship-card-hint">Unlocked. Buy for ' + W.fmt(t.price) + ' gold.</p>';
       } else if (owned && !active) {
-          html += '<p class="ship-card-hint">Owned. Switch to sail her, or sell for ' + W.fmt(Math.round(t.price * 0.5)) + ' gold.</p>';
+        html += '<p class="ship-card-hint">Owned. Switch to sail her, or sell for ' + W.fmt(Math.round(t.price * 0.5)) + ' gold.</p>';
       }
       html += '<div class="ship-card-btns">';
       if (owned) {
