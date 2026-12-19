@@ -54,7 +54,7 @@
       <button id="btn-trade" class="pill-btn trade hidden">Trade at port</button>
     </div>
 
-    <div id="hint-bar">Tap the sea to set a course. Drag to steer. Sail close to a port to trade.</div>
+    <div id="hint-bar">Tap the sea or a port to set a course. Drag to steer. Sail close to a port to trade.</div>
   </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -71,7 +71,7 @@
       <p class="subtitle">Merchants of the Caribbean · Anno&nbsp;1665</p>
       <div class="rule"><span></span><i></i><span></span></div>
       <p class="intro">The Spanish Main is open for trade. Sugar, rum, tobacco and spices cross the sea in wooden hulls, and fortunes are made by those who know where goods are cheap and where they are wanted.</p>
-      <p class="intro">Take command of a small merchant ship. Buy low, sail with the wind, and sell high in eight ports. Build your gold, keep your crew and hull in shape, and make your name on the Caribbean. Beware: pirates hunt the open sea, so keep your crew strong and your sails full.</p>
+      <p class="intro">Take command of a small merchant ship. Buy low, sail with the wind, and sell high in eight ports. Take tavern contracts, upgrade your ship, build your gold, keep your crew and hull in shape, and make your name on the Caribbean. Beware: pirates hunt the open sea, so keep your crew strong and your sails full.</p>
       <div class="title-buttons">
         <button id="btn-continue" class="btn primary hidden">Continue Voyage</button>
         <button id="btn-new" class="btn primary">New Voyage</button>
@@ -103,8 +103,8 @@
         <section>
           <h3>Sailing</h3>
           <ul>
-            <li><b>Phone:</b> tap the sea to set a course. Drag to steer. Use <b>Half sail</b> to slow down near a port.</li>
-            <li><b>Desktop:</b> click the sea to set a course. Arrow keys or A / D turn the ship. W and S set full or half sail. Press E near a port to trade.</li>
+            <li><b>Phone:</b> tap the sea or a port to set a course. Tap a port to sail to its pier. Drag to steer. Use <b>Half sail</b> to slow down near a port.</li>
+            <li><b>Desktop:</b> click the sea or a port to set a course. Arrow keys or A / D turn the ship. W and S set full or half sail. Press E near a port to trade.</li>
             <li>The compass shows the wind. A fair wind fills the sails; a headwind slows you down.</li>
             <li>Reefs scrape the hull. Repair it in port.</li>
           </ul>
@@ -116,7 +116,24 @@
             <li>Buying raises the price. Selling lowers it. Spread your trade over several ports.</li>
             <li>Prices move every day as stocks recover and news reaches the taverns.</li>
             <li>Each good takes one slot of cargo. Food and sugar are light on gold. Spices and weapons are worth the trip.</li>
+            <li>Open the <b>Prices</b> tab to see the last price you saw in each port. A price rose or fell since you last looked.</li>
             <li>Hire crew to sail faster. Your voyage saves by itself while you sail.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Tavern Contracts</h3>
+          <ul>
+            <li>Each port tavern offers delivery jobs. Open the <b>Tavern</b> tab in port and press <b>Accept</b>.</li>
+            <li>Buy the goods, sail to the named port and press <b>Deliver</b> in its Tavern tab before the days run out.</li>
+            <li>A job pays more than a normal sale. If time runs out, the job simply expires and costs you nothing.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Ship Upgrades</h3>
+          <ul>
+            <li>Spend gold in the <b>Ship &amp; Crew</b> tab on a bigger hold, more guns, a stronger hull or better sails.</li>
+            <li>Each upgrade has up to three levels. The button shows the next price.</li>
+            <li>Guns add strength in a sea fight and cut the damage you take. Better sails make you faster in any wind.</li>
           </ul>
         </section>
         <section class="help-wide">
@@ -124,7 +141,7 @@
           <ul>
             <li>Pirates roam the open sea after your first days at sea. They stay away from port waters, so a harbour is always safe.</li>
             <li>When a pirate chases you, keep <b>Full sail</b>. Your ship is a little faster than a pirate in the same wind. You can also run for the nearest port.</li>
-            <li>If a pirate catches you, pick <b>Fight</b> (a strong crew wins loot), <b>Flee</b> (you escape, but take one volley) or <b>Pay</b> (gold for safe passage).</li>
+            <li>If a pirate catches you, pick <b>Fight</b> (a strong crew and good guns win loot), <b>Flee</b> (you escape, but take one volley) or <b>Pay</b> (gold for safe passage).</li>
             <li>Hire crew to sail faster and fight better. Repair the hull before it gets low.</li>
           </ul>
         </section>
@@ -178,12 +195,25 @@
       </div>
       <div class="m-tabs">
         <button id="mtab-market" class="m-tab active" data-tab="market">Market</button>
+        <button id="mtab-tavern" class="m-tab" data-tab="tavern">Tavern</button>
+        <button id="mtab-prices" class="m-tab" data-tab="prices">Prices</button>
         <button id="mtab-ship" class="m-tab" data-tab="ship">Ship &amp; Crew</button>
       </div>
       <div class="m-body">
         <section id="tab-market" class="m-pane">
           <p class="m-hint" id="m-hint">Green price: cheap here. Gold tag: wanted here. Each tap trades at once.</p>
           <div id="market-list"></div>
+        </section>
+        <section id="tab-tavern" class="m-pane hidden">
+          <p class="m-hint">Take a contract from the tavern keeper, then bring the goods to the right port before the days run out.</p>
+          <h3 class="tav-h">Your contracts</h3>
+          <div id="tavern-active"></div>
+          <h3 class="tav-h">Offers at this tavern</h3>
+          <div id="tavern-offers"></div>
+        </section>
+        <section id="tab-prices" class="m-pane hidden">
+          <p class="m-hint">Last prices you saw in each port. Up arrow: the price rose since you last looked. Down arrow: it fell. Prices change every day.</p>
+          <div id="price-notes" class="pk-wrap"></div>
         </section>
         <section id="tab-ship" class="m-pane hidden">
           <div class="ship-card">
@@ -217,6 +247,8 @@
               </div>
             </div>
           </div>
+          <h3 class="up-h">Ship upgrades</h3>
+          <div id="upgrade-list" class="ship-card"></div>
         </section>
       </div>
       <div class="m-foot">
@@ -233,6 +265,8 @@
 <script src="js/economy.js"></script>
 <script src="js/ship.js"></script>
 <script src="js/pirates.js"></script>
+<script src="js/upgrades.js"></script>
+<script src="js/contracts.js"></script>
 <script src="js/save.js"></script>
 <script src="js/input.js"></script>
 <script src="js/render.js"></script>
