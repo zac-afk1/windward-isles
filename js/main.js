@@ -38,10 +38,13 @@
       pirates: freshPirates(),
       cam: { x: ship.x, y: ship.y },
       wake: [],
-      docked: null
+      docked: null,
+      routes: [],
+      _routeNextId: 0
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
+    if (W.Routes) W.Routes.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -151,6 +154,11 @@
       W.Buildings.loadBuildings(st, d.buildings);
       W.Buildings.applyDefaults(st);
       W.Buildings.sync(st);
+    }
+    /* routes: new saves carry route list; old saves default to empty */
+    if (W.Routes) {
+      W.Routes.loadRoutes(st, d.routes);
+      W.Routes.ensureState(st);
     }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
@@ -680,6 +688,9 @@
       W.Audio.setSail(0);
     }
 
+    if (st && W.Routes && typeof W.Routes.update === 'function' && !G.paused && G.mode !== 'title') {
+      try { W.Routes.update(st, dt); } catch (e) {}
+    }
     W.Fog.tick(st);
     W.View.updateCamera(G, dt, false);
     W.View.updateWake(G, dt);
