@@ -448,7 +448,8 @@
   /* ---------- wrappers on existing game hooks ---------- */
   function wrapHooks() {
     const UI = W.UI;
-    if (!UI || !UI.handlers || UI.__tavWrapped) return;
+    if (!UI || !UI.handlers || UI.__tavWrapped) return false;
+    if (typeof UI.handlers.newGame !== 'function') return false;
 
     const origRepair = UI.handlers.repair;
     UI.handlers.repair = function (kind) {
@@ -515,6 +516,7 @@
       };
     }
     UI.__tavWrapped = true;
+    return true;
   }
 
   function wrapShipCrewFactor() {
@@ -703,7 +705,10 @@
     T.load();
     buildPanel();
     addHeaderButton();
-    wrapHooks();
+    if (!wrapHooks()) {
+      const retry = function () { if (!wrapHooks()) setTimeout(retry, 60); };
+      setTimeout(retry, 60);
+    }
     wrapShipCrewFactor();
     const G = game();
     T.lastDay = Math.floor(G && G.state ? G.state.day : 0);
