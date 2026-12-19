@@ -37,10 +37,18 @@
     const lvl = U.levelOf(ship, id);
     return lvl >= def.max ? null : def.costs[lvl];
   };
-  U.guns = function (ship) { return U.levelOf(ship, 'guns'); };
+  U.guns = function (ship) { return U.levelOf(ship, 'guns') + ((ship && ship.baseGuns) || 0); };
 
-  U.capFor = function (holdLevel) { return W.CARGO_CAP + 20 * holdLevel; };
-  U.maxHullFor = function (hullLevel) { return 100 + 15 * hullLevel; };
+  U.baseCap = function (ship) { return (ship && isFinite(ship.baseCap)) ? ship.baseCap : W.CARGO_CAP; };
+  U.baseMaxHull = function (ship) { return (ship && isFinite(ship.baseMaxHull)) ? ship.baseMaxHull : 100; };
+  U.capFor = function (ship, holdLevel) {
+    if (typeof ship === 'number') { holdLevel = ship; ship = null; }
+    return U.baseCap(ship) + 20 * (holdLevel || 0);
+  };
+  U.maxHullFor = function (ship, hullLevel) {
+    if (typeof ship === 'number') { hullLevel = ship; ship = null; }
+    return U.baseMaxHull(ship) + 15 * (hullLevel || 0);
+  };
 
   /* Read upgrade levels from a save and set cargo space and maximum hull */
   U.loadShip = function (ship, s) {
@@ -50,8 +58,16 @@
         ship.up[def.id] = W.clamp(Math.floor(+s.up[def.id] || 0), 0, def.max);
       });
     }
-    ship.cap = U.capFor(ship.up.hold);
-    ship.maxHull = U.maxHullFor(ship.up.hull);
+    if (s && isFinite(s.baseCap)) ship.baseCap = +s.baseCap;
+    if (s && isFinite(s.baseMaxHull)) ship.baseMaxHull = +s.baseMaxHull;
+    if (s && isFinite(s.baseMaxCrew)) ship.baseMaxCrew = +s.baseMaxCrew;
+    if (s && isFinite(s.baseSpeed)) { ship.baseSpeed = +s.baseSpeed; ship.maxSpeed = ship.maxSpeed || ship.baseSpeed; }
+    if (s && isFinite(s.turnRate)) ship.turnRate = +s.turnRate;
+    if (s && isFinite(s.baseGuns)) ship.baseGuns = +s.baseGuns;
+    ship.cap = U.capFor(ship, ship.up.hold);
+    ship.maxHull = U.maxHullFor(ship, ship.up.hull);
+    if (s && isFinite(s.maxCrew)) ship.maxCrew = +s.maxCrew;
+    if (s && isFinite(s.maxSpeed)) ship.maxSpeed = +s.maxSpeed;
   };
   U.sailFactor = function (ship) { return 1 + 0.06 * U.levelOf(ship, 'sails'); };
   U.fightStrength = function (ship) { return 4 * U.levelOf(ship, 'guns'); };
@@ -71,10 +87,10 @@
     const n = lvl + 1;
     let msg;
     if (id === 'hold') {
-      ship.cap = U.capFor(n);
+      ship.cap = U.capFor(ship, n);
       msg = 'Bought ' + def.name + ' (level ' + n + '). Cargo space is now ' + ship.cap + '.';
     } else if (id === 'hull') {
-      ship.maxHull = U.maxHullFor(n);
+      ship.maxHull = U.maxHullFor(ship, n);
       ship.hull = Math.min(ship.maxHull, ship.hull + 15);
       msg = 'Bought ' + def.name + ' (level ' + n + '). Maximum hull is now ' + ship.maxHull + '.';
     } else if (id === 'guns') {

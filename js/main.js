@@ -22,20 +22,25 @@
   function freshState() {
     const pr = W.Ports.byId.port_royal;
     const a = pr.dockAngle;
-    const ship = W.Ship.create(pr.dock.x + Math.cos(a) * 54, pr.dock.y + Math.sin(a) * 54, a);
+    const ship = W.Ship.create(pr.dock.x + Math.cos(a) * 54, pr.dock.y + Math.sin(a) * 54, a, 'sloop');
     const st = {
       ship: ship,
+      ships: [ship],
+      activeShip: 0,
       markets: W.Econ.create(),
       day: 0, clock: 0,
       wind: { dir: W.windDir(0) },
       news: [],
       known: {},
+      visitedPorts: ['port_royal'],
+      unlockedShips: { sloop: true },
       contracts: W.Contracts.create(),
       pirates: freshPirates(),
       cam: { x: ship.x, y: ship.y },
       wake: [],
       docked: null
     };
+    if (W.Ships) W.Ships.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -82,6 +87,7 @@
     if (isFinite(s.heading)) ship.heading = W.normAngle(+s.heading);
     ship.sail = s.sail >= 0.99 ? 1 : 0.5;
     ship.gold = Math.max(0, Math.floor(+s.gold || 0));
+    ship.type = ship.type || 'sloop';
     W.Upgrades.loadShip(ship, s);
     ship.hull = W.clamp(Math.round(+s.hull || ship.maxHull), 1, ship.maxHull);
     ship.crew = W.clamp(Math.round(+s.crew || W.START_CREW), 1, ship.maxCrew);
@@ -106,6 +112,7 @@
       }
     }
     ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
+    if (W.Ships) W.Ships.applyType(ship, ship.type || 'sloop');
 
     st.day = Math.max(0, +d.day || 0);
     st.clock = Math.max(0, +d.clock || 0);
@@ -116,6 +123,28 @@
     st.contracts = W.Contracts.create();
     W.Contracts.load(st, d.contracts);
     W.SeaMap.loadState(st, d);
+
+    /* visited ports */
+    st.visitedPorts = [];
+    if (Array.isArray(d.visitedPorts)) {
+      d.visitedPorts.forEach(function (pid) { if (W.Ports.byId[pid] && st.visitedPorts.indexOf(pid) < 0) st.visitedPorts.push(pid); });
+    } else {
+      Object.keys(st.known || {}).forEach(function (pid) { if (W.Ports.byId[pid] && st.visitedPorts.indexOf(pid) < 0) st.visitedPorts.push(pid); });
+    }
+    if (st.docked && st.visitedPorts.indexOf(st.docked) < 0) st.visitedPorts.push(st.docked);
+
+    /* ships: new saves carry a fleet; old saves map to the starting sloop */
+    if (Array.isArray(d.ships) && d.ships.length && W.Ships) {
+      const loaded = [];
+      d.ships.forEach(function (sh) { loaded.push(W.Ships.fromSave(sh)); });
+      st.ships = loaded;
+      st.activeShip = isFinite(d.activeShip) ? W.clamp(Math.floor(+d.activeShip), 0, loaded.length - 1) : 0;
+      st.ship = st.ships[st.activeShip];
+    } else {
+      if (W.Ships) { W.Ships.applyType(st.ship, st.ship.type || 'sloop'); st.ships = [st.ship]; st.activeShip = 0; }
+    }
+    st.unlockedShips = (d.unlockedShips && typeof d.unlockedShips === 'object') ? d.unlockedShips : {};
+    if (W.Ships) W.Ships.sync(st);
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -206,6 +235,8 @@
     st.ship.x = port.dock.x + Math.cos(a) * 34;
     st.ship.y = port.dock.y + Math.sin(a) * 34;
     G.nearPort = null;
+    if (!st.visitedPorts) st.visitedPorts = [];
+    if (st.visitedPorts.indexOf(port.id) < 0) st.visitedPorts.push(port.id);
     W.Econ.notePrices(st, port.id);
     UI.openMarket(port, st);
     UI.hideHint();

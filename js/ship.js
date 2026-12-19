@@ -7,11 +7,22 @@
   S.MAX_SPEED = 155;
   S.TURN_RATE = 2.5;
 
-  S.create = function (x, y, heading) {
+  /* per-ship defaults fall back to these when no type is known */
+  S.typeDefaults = function (typeId) {
+    if (W.Ships && W.Ships.byId && W.Ships.byId[typeId]) return W.Ships.byId[typeId];
+    return { baseCap: W.CARGO_CAP, baseMaxHull: 100, baseMaxCrew: W.MAX_CREW, baseSpeed: S.MAX_SPEED, turnRate: S.TURN_RATE, baseGuns: 0 };
+  };
+
+  S.create = function (x, y, heading, typeId) {
+    typeId = typeId || 'sloop';
+    const t = S.typeDefaults(typeId);
     return {
+      type: typeId, typeId: typeId,
       x: x, y: y, heading: heading || 0, speed: 0, sail: 1,
-      gold: W.START_GOLD, cargo: {}, cost: {}, cap: W.CARGO_CAP,
-      hull: 100, maxHull: 100, crew: W.START_CREW, maxCrew: W.MAX_CREW,
+      gold: W.START_GOLD, cargo: {}, cost: {}, cap: t.baseCap,
+      hull: t.baseMaxHull, maxHull: t.baseMaxHull, crew: W.START_CREW, maxCrew: t.baseMaxCrew,
+      baseCap: t.baseCap, baseMaxHull: t.baseMaxHull, baseMaxCrew: t.baseMaxCrew,
+      baseSpeed: t.baseSpeed, maxSpeed: t.baseSpeed, turnRate: t.turnRate, baseGuns: t.baseGuns,
       up: { hold: 0, guns: 0, hull: 0, sails: 0 },
       target: null, route: [], scrapCd: 0
     };
@@ -50,7 +61,7 @@
     if (left <= 0) delete ship.cost[goodId];
   };
 
-  S.crewFactor = function (ship) { return 0.72 + 0.28 * Math.min(1, ship.crew / W.MAX_CREW); };
+  S.crewFactor = function (ship) { const mc = ship.maxCrew || W.MAX_CREW; return 0.72 + 0.28 * Math.min(1, ship.crew / mc); };
 
   /* Wind blows toward wind.dir. Tailwind fills the sails, headwind slows the ship. */
   S.windFactor = function (heading, wind) {
@@ -91,10 +102,12 @@
 
     if (turning) {
       const diff = W.angleDiff(ship.heading, wantHeading);
-      const step = S.TURN_RATE * dt;
+      const tr = ship.turnRate || S.TURN_RATE;
+      const step = tr * dt;
       ship.heading += W.clamp(diff, -step, step);
     } else if (ctrl.steer) {
-      ship.heading += ctrl.steer * S.TURN_RATE * dt;
+      const tr = ship.turnRate || S.TURN_RATE;
+      ship.heading += ctrl.steer * tr * dt;
     }
     ship.heading = W.normAngle(ship.heading);
 
@@ -102,7 +115,8 @@
     const shallow = world.shallowAt(ship.x, ship.y);
     const hullF = ship.hull < 25 ? 0.72 : 1;
     const sailUp = 1 + 0.06 * ((ship.up && ship.up.sails) || 0);
-    const targetSpeed = S.MAX_SPEED * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF * sailUp;
+    const baseSpeed = ship.maxSpeed || ship.baseSpeed || S.MAX_SPEED;
+    const targetSpeed = baseSpeed * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF * sailUp;
     /* the ship sails only with a course set or while the helm is held; otherwise it drifts to a stop */
     const active = turning || !!ctrl.steer;
     const wanted = active ? targetSpeed : 0;
