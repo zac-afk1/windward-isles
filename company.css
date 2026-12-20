@@ -1,0 +1,26 @@
+/* Windward · Company screen */
+.company-panel { max-width: 420px; width: min(96vw, 420px); }
+.company-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.company-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+.company-body { max-height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.company-h { margin: 12px 0 6px; font-size: 1rem; }
+.company-row { background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.company-row-main { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.company-txt h3 { margin: 0 0 4px; font-size: .95rem; }
+.company-txt p { margin: 2px 0; font-size: .82rem; opacity: .85; }
+.company-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.company-ship-row { background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.company-ship-row.active { outline: 1px solid rgba(226,178,74,.5); }
+.company-active { color: #ffd873; font-size: .75rem; }
+.company-standing { color: #86dcec; font-size: .75rem; }
+.company-ship-details { margin-top: 6px; font-size: .8rem; opacity: .85; }
+.company-ship-details.hidden { display: none; }
+.company-empty { opacity: .7; font-size: .85rem; margin: 6px 0; }
+.company-log { margin-top: 6px; }
+.company-log-line { font-size: .82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.company-log-day { opacity: .6; margin-right: 6px; }
+.m-company { font-size: .78rem; opacity: .75; margin: 2px 0 0; }
+@media (max-width: 480px) {
+  .company-panel { width: 96vw; }
+  .company-actions { flex-direction: row; flex-wrap: wrap; }
+}
