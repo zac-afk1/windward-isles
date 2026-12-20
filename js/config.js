@@ -14,6 +14,7 @@
   W.DAY_SECONDS = 9;
   W.TRADE_RADIUS = 78;
   W.SAVE_KEY = 'windward.save.v1';
+  W.SAVE_SLOTS = 3;
   W.MUTE_KEY = 'windward.muted';
 
   W.NATIONS = {

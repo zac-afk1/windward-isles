@@ -60,7 +60,7 @@
     st.textContent = `
     #company-create-screen{z-index:60}
     .cc-panel{max-width:460px;width:94vw;max-height:92vh;overflow:auto}
-    .cc-body{padding:12px 14px 16px}
+    .cc-body{padding:12px 14px 24px}
     .cc-section{margin:12px 0}
     .cc-section h3{margin:6px 0 8px;font-size:1rem}
     .cc-label{display:block;font-size:.85rem;margin:4px 0 6px;opacity:.9}
@@ -76,7 +76,7 @@
     .cc-layouts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
     .cc-layout{padding:8px 6px;border-radius:8px;border:1px solid rgba(226,178,74,.3);background:rgba(20,12,6,.4);color:#f4ecd8;font-size:.8rem;min-height:40px}
     .cc-layout.on{border-color:#e2b24a;background:rgba(226,178,74,.18)}
-    .cc-symbols{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+    .cc-symbols{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
     .cc-sym{aspect-ratio:1/1;border-radius:8px;border:1px solid rgba(226,178,74,.3);background:rgba(20,12,6,.4);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:4px}
     .cc-sym.on{border-color:#e2b24a;background:rgba(226,178,74,.18)}
     .cc-sym svg{width:100%;height:100%}

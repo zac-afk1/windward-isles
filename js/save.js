@@ -1,18 +1,46 @@
-/* Windward · save and load with browser localStorage */
+/* Windward · save and load with browser localStorage (multi-slot) */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
   const Save = {};
 
-  Save.has = function () {
-    try { return !!localStorage.getItem(W.SAVE_KEY); } catch (e) { return false; }
+  const SLOTS = (W.SAVE_SLOTS && W.SAVE_SLOTS > 0) ? W.SAVE_SLOTS : 3;
+  Save.SLOTS = SLOTS;
+  Save.currentSlot = 1;
+
+  function clampSlot(slot) {
+    slot = (slot == null) ? Save.currentSlot : +slot;
+    if (!isFinite(slot)) slot = Save.currentSlot;
+    slot = Math.floor(slot);
+    if (slot < 1) slot = 1;
+    if (slot > SLOTS) slot = SLOTS;
+    return slot;
+  }
+
+  Save.setCurrentSlot = function (slot) {
+    Save.currentSlot = clampSlot(slot);
+    return Save.currentSlot;
   };
 
-  Save.save = function (st) {
+  Save.slotKey = function (slot) {
+    slot = clampSlot(slot);
+    // Slot 1 keeps the legacy key so old single-save data is treated as slot 1.
+    if (slot === 1) return W.SAVE_KEY;
+    return W.SAVE_KEY + '.slot' + slot;
+  };
+
+  Save.has = function (slot) {
+    try { return !!localStorage.getItem(Save.slotKey(slot)); } catch (e) { return false; }
+  };
+
+  Save.save = function (st, slot) {
+    slot = clampSlot(slot);
+    Save.currentSlot = slot;
     try {
       const s = st.ship;
       const data = {
         v: 1,
+        slot: slot,
         savedAt: Date.now(),
         ship: {
           x: s.x, y: s.y, heading: s.heading, sail: s.sail,
@@ -50,27 +78,43 @@
           })
         } : null
       };
-      localStorage.setItem(W.SAVE_KEY, JSON.stringify(data));
+      localStorage.setItem(Save.slotKey(slot), JSON.stringify(data));
       return true;
     } catch (e) {
       return false;
     }
   };
 
-  Save.load = function () {
+  Save.load = function (slot) {
+    slot = clampSlot(slot);
+    Save.currentSlot = slot;
     try {
-      const raw = localStorage.getItem(W.SAVE_KEY);
+      const raw = localStorage.getItem(Save.slotKey(slot));
       if (!raw) return null;
       const d = JSON.parse(raw);
       if (!d || d.v !== 1 || !d.ship) return null;
       return d;
     } catch (e) {
-      return false;
+      return null;
     }
   };
 
-  Save.clear = function () {
-    try { localStorage.removeItem(W.SAVE_KEY); } catch (e) {}
+  Save.clear = function (slot) {
+    slot = clampSlot(slot);
+    try { localStorage.removeItem(Save.slotKey(slot)); } catch (e) {}
+  };
+
+  Save.listSlots = function () {
+    const out = [];
+    for (let i = 1; i <= SLOTS; i++) {
+      let data = null;
+      try {
+        const raw = localStorage.getItem(Save.slotKey(i));
+        if (raw) { const d = JSON.parse(raw); if (d && d.v === 1 && d.ship) data = d; }
+      } catch (e) { data = null; }
+      out.push({ slot: i, hasSave: !!data, data: data });
+    }
+    return out;
   };
 
   W.Save = Save;
