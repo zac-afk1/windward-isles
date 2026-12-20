@@ -146,9 +146,11 @@
     if (!st || !M.draft) return;
     const d = M.draft;
     if (d.shipIndex < 0) { if (W.UI && W.UI.toast) W.UI.toast('Choose a ship.', 'warn'); sfx('deny'); return; }
+    // if editing, recall old first to free ship? The ship stays same; update in place.
     if (M.editingId) {
       const r = W.Routes.byId(st, M.editingId);
       if (r) {
+        // if ship changed, check availability
         if (r.shipIndex !== d.shipIndex) {
           for (let i = 0; i < st.routes.length; i++) {
             if (st.routes[i].id !== M.editingId && st.routes[i].shipIndex === d.shipIndex) {
@@ -163,6 +165,7 @@
         r.shipIndex = d.shipIndex;
         r.captain = d.captain;
         r.stops = W.Routes.ensureState ? d.stops : d.stops;
+        // normalize via create? Just assign normalized by re-running norm through a temp create? Use R.create validation not. We'll normalize manually:
         const normStops = [];
         d.stops.forEach(function (s) {
           const p = W.Ports.byId[s.portId]; if (!p) return;
@@ -220,28 +223,39 @@
       html += '<p class="tav-empty">No routes yet. Create one to send a ship trading on its own.</p>';
       return html;
     }
+    const groups = {};
     routes.forEach(function (r) {
-      const ship = st.ships[r.shipIndex];
-      const shipNm = ship ? ((W.Ships && W.Ships.typeOf) ? W.Ships.typeOf(ship.type || 'sloop').name : (ship.type || 'ship')) : '—';
-      const capNm = OFFICER_NAMES[r.captain] || (r.captain || 'No officer');
-      const stop = r.stops[r.currentStop];
-      const portNm = stop ? (W.Ports.byId[stop.portId] ? W.Ports.byId[stop.portId].name : stop.portId) : '—';
-      const status = r.status === 'paused' ? 'Paused' : (r.phase === 'traveling' ? 'Sailing' : 'In port');
-      const logLines = (r.log || []).slice(-3).map(function (l) { return '<div>' + l + '</div>'; }).join('');
-      html += '<div class="route-row">'
-        + '<div class="route-main">'
-        + '<h3>' + r.name + ' <span style="opacity:.7;font-size:.8rem;">(' + status + ')</span></h3>'
-        + '<p>Ship: ' + shipNm + ' · Captain: ' + capNm + '</p>'
-        + '<p>Current stop: ' + portNm + '</p>'
-        + '<div class="route-log">' + (logLines || '<div>No log yet.</div>') + '</div>'
-        + '<p>Total profit: ' + W.fmt(r.profit) + ' gold</p>'
-        + '</div>'
-        + '<div class="route-actions">'
-        + (r.status === 'paused' ? '<button class="btn small primary" data-act="resume" data-id="' + r.id + '">Resume</button>' : '<button class="btn small" data-act="pause" data-id="' + r.id + '">Pause</button>')
-        + '<button class="btn small ghost" data-act="recall" data-id="' + r.id + '">Recall ship</button>'
-        + '<button class="btn small ghost" data-act="edit" data-id="' + r.id + '">Edit</button>'
-        + '</div>'
-        + '</div>';
+      if (!groups[r.name]) groups[r.name] = [];
+      groups[r.name].push(r);
+    });
+    Object.keys(groups).forEach(function (name) {
+      const grp = groups[name];
+      const shipCount = grp.length;
+      let totalProfit = 0;
+      grp.forEach(function (r) { totalProfit += (r.profit || 0); });
+      html += '<div class="route-row">';
+      html += '<h3>' + name + ' <span style="opacity:.7;font-size:.8rem;">(' + shipCount + ' ship' + (shipCount === 1 ? '' : 's') + ')</span></h3>';
+      grp.forEach(function (r) {
+        const ship = st.ships[r.shipIndex];
+        const shipNm = ship ? (ship.name || ((W.Ships && W.Ships.typeOf) ? W.Ships.typeOf(ship.type || 'sloop').name : (ship.type || 'ship'))) : '—';
+        const capNm = OFFICER_NAMES[r.captain] || (r.captain || 'No officer');
+        const stop = r.stops[r.currentStop];
+        const portNm = stop ? (W.Ports.byId[stop.portId] ? W.Ports.byId[stop.portId].name : stop.portId) : '—';
+        const status = r.status === 'paused' ? 'Paused' : (r.phase === 'traveling' ? 'Sailing' : 'In port');
+        const logLines = (r.log || []).slice(-2).map(function (l) { return '<div>' + l + '</div>'; }).join('');
+        html += '<div style="margin:6px 0; padding-left:8px; border-left:2px solid rgba(226,178,74,.35);">';
+        html += '<p><b>' + shipNm + '</b> · ' + status + '</p>';
+        html += '<p>Captain: ' + capNm + ' · Current stop: ' + portNm + '</p>';
+        html += '<div class="route-log">' + (logLines || '<div>No log yet.</div>') + '</div>';
+        html += '<div class="route-actions">'
+          + (r.status === 'paused' ? '<button class="btn small primary" data-act="resume" data-id="' + r.id + '">Resume</button>' : '<button class="btn small" data-act="pause" data-id="' + r.id + '">Pause</button>')
+          + '<button class="btn small ghost" data-act="recall" data-id="' + r.id + '">Recall ship</button>'
+          + '<button class="btn small ghost" data-act="edit" data-id="' + r.id + '">Edit</button>'
+          + '</div>';
+        html += '</div>';
+      });
+      html += '<p>Total profit: ' + W.fmt(totalProfit) + ' gold</p>';
+      html += '</div>';
     });
     return html;
   };
@@ -250,15 +264,18 @@
     const d = M.draft;
     const shipOpts = st.ships.map(function (sh, idx) {
       const nm = (W.Ships && W.Ships.typeOf) ? W.Ships.typeOf(sh.type || 'sloop').name : (sh.type || 'ship');
+      const shipName = (sh.name && sh.name.trim()) ? sh.name.trim() : (nm + ' ' + (idx + 1));
       const active = idx === st.activeShip ? ' (active)' : '';
       const onRoute = (st.routes || []).some(function (r) { return r.shipIndex === idx && r.id !== M.editingId; });
       const disabled = onRoute ? ' disabled' : '';
-      const label = nm + ' #' + (idx + 1) + active + (onRoute ? ' (on route)' : '');
+      const label = shipName + active + (onRoute ? ' (on route)' : '');
       return '<option value="' + idx + '"' + (d.shipIndex === idx ? ' selected' : '') + disabled + '>' + label + '</option>';
     }).join('');
     const capOpts = [''].concat(Object.keys(OFFICER_NAMES).filter(function (k) { return k !== ''; })).map(function (k) {
+      // only show hired officers? show all but mark locked? Show all for simplicity
       return '<option value="' + k + '"' + (d.captain === k ? ' selected' : '') + '>' + OFFICER_NAMES[k] + '</option>';
     }).join('');
+    // tavern officers filter: if W.Tavern available, only show hired + none
     let capOptionsHtml = '<option value="">No officer (captain only)</option>';
     if (W.Tavern && W.Tavern.state && Array.isArray(W.Tavern.state.officers)) {
       capOptionsHtml = '<option value="">No officer (captain only)</option>' +

@@ -55,6 +55,7 @@
     ship.cargo = {}; ship.cost = {};
     ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
     S.applyType(ship, t.id);
+    if (!ship.name) ship.name = t.name;
     return ship;
   };
 
@@ -106,6 +107,15 @@
     if (!isFinite(st.activeShip)) st.activeShip = 0;
     st.activeShip = W.clamp(Math.floor(st.activeShip), 0, st.ships.length - 1);
     st.ship = st.ships[st.activeShip];
+    st.ships.forEach(function (ship, idx) {
+      if (!ship) return;
+      if (typeof ship.name !== 'string' || !ship.name.trim()) {
+        const t = S.typeOf(ship.type || ship.typeId || 'sloop');
+        ship.name = t.name + ' ' + (idx + 1);
+      } else {
+        ship.name = ship.name.trim().slice(0, 40);
+      }
+    });
     if (!st.visitedPorts) st.visitedPorts = [];
     if (!st.unlockedShips || typeof st.unlockedShips !== 'object') st.unlockedShips = {};
   };
@@ -147,6 +157,7 @@
     const newShip = S.createShip(t.id, x, y, heading);
     active.gold -= t.price;
     st.ships.push(newShip);
+    newShip.name = t.name + ' ' + st.ships.length;
     S.sync(st);
     return { ok: true, ship: newShip, msg: 'Bought a ' + t.name + ' for ' + W.fmt(t.price) + ' gold.' };
   };
@@ -160,10 +171,12 @@
 
     const port = W.Ports.byId[st.docked];
     const old = st.ships[st.activeShip];
+    // move the captain's purse with them
     const purse = old.gold;
     old.gold = 0;
     const ship = st.ships[idx];
     ship.gold = purse;
+    // park at the dock
     if (port) {
       const a = port.dockAngle;
       ship.x = port.dock.x + Math.cos(a) * 34;
@@ -194,10 +207,54 @@
     return { ok: true, msg: 'Sold the ' + t.name + ' for ' + W.fmt(refund) + ' gold.' };
   };
 
+  S.switchToIndex = function (st, idx) {
+    S.ensureState(st);
+    idx = Math.floor(+idx);
+    if (idx < 0 || idx >= st.ships.length) return { ok: false, msg: 'Unknown ship.' };
+    if (idx === st.activeShip) return { ok: true, msg: 'Already sailing the ' + st.ship.name + '.' };
+    if (!st.docked) return { ok: false, msg: 'You can only change ships while docked.' };
+    const port = W.Ports.byId[st.docked];
+    const old = st.ships[st.activeShip];
+    const purse = old.gold;
+    old.gold = 0;
+    const ship = st.ships[idx];
+    ship.gold = purse;
+    if (port) {
+      const a = port.dockAngle;
+      ship.x = port.dock.x + Math.cos(a) * 34;
+      ship.y = port.dock.y + Math.sin(a) * 34;
+      ship.heading = a;
+      ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
+    }
+    st.activeShip = idx;
+    st.ship = ship;
+    S.sync(st);
+    return { ok: true, ship: ship, msg: 'You now sail the ' + (ship.name || ship.type) + '.' };
+  };
+
+  S.sellByIndex = function (st, idx) {
+    S.ensureState(st);
+    idx = Math.floor(+idx);
+    if (idx < 0 || idx >= st.ships.length) return { ok: false, msg: 'Unknown ship.' };
+    if (idx === st.activeShip) return { ok: false, msg: 'Switch to another ship before you sell this one.' };
+    if (st.ships.length <= 1) return { ok: false, msg: 'You must keep at least one ship.' };
+    const ship = st.ships[idx];
+    const t = S.typeOf(ship.type || 'sloop');
+    const refund = Math.round(t.price * 0.5);
+    if (W.Routes && typeof W.Routes.onShipSold === 'function') W.Routes.onShipSold(st, idx);
+    st.ships.splice(idx, 1);
+    if (idx < st.activeShip) st.activeShip -= 1;
+    st.ship = st.ships[st.activeShip];
+    st.ship.gold += refund;
+    S.sync(st);
+    return { ok: true, msg: 'Sold the ' + (ship.name || t.name) + ' for ' + W.fmt(refund) + ' gold.' };
+  };
+
   /* ---------- save / load ---------- */
   S.saveShip = function (ship) {
     return {
       type: ship.type || 'sloop',
+      name: ship.name || '',
       x: ship.x, y: ship.y, heading: ship.heading, sail: ship.sail,
       gold: ship.gold, cargo: ship.cargo, cost: ship.cost || {}, cap: ship.cap,
       hull: ship.hull, maxHull: ship.maxHull, crew: ship.crew, maxCrew: ship.maxCrew,
@@ -237,6 +294,8 @@
     ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
     ship.cannonBonus = (s && isFinite(s.cannonBonus)) ? +s.cannonBonus : 0;
     S.applyType(ship, type);
+    if (s && typeof s.name === 'string' && s.name.trim()) ship.name = s.name.trim().slice(0, 40);
+    else if (!ship.name) ship.name = S.typeOf(type).name;
     return ship;
   };
 
