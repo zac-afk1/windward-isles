@@ -172,7 +172,8 @@
         h += '<div class=\"company-ship-row' + (sh.active ? ' active' : '') + '\">'
           + '<div class=\"company-row-main\">'
           + '<div class=\"company-txt\">'
-          + '<h3>' + sh.typeName + ' #' + (sh.index + 1) + (sh.active ? ' <span class=\"company-active\">Active</span>' : '') + '</h3>'
+          + '<h3>' + (sh.name || (sh.typeName + ' #' + (sh.index + 1))) + (sh.active ? ' <span class=\"company-active\">Active</span>' : '') + '</h3>'
+          + '<p class=\"company-subline\">' + sh.typeName + '</p>'
           + '<p>Hold ' + sh.holdUsed + ' / ' + sh.holdCap + ' · Captain: ' + sh.captain + '</p>'
           + '<p>' + sh.location + '</p>'
           + '</div>'
@@ -221,7 +222,7 @@
     // company property
     h += '<h3 class=\"company-h\">Company property</h3>';
     if (!d.property || !d.property.length) {
-      h += '<p class=\"company-empty\">No company property yet.</p>';
+      h += '<p class=\"company-empty\">No company property yet. Buy buildings in port to grow your company.</p>';
     } else {
       d.property.forEach(function (b) {
         h += '<div class=\"company-row\"><div class=\"company-txt\"><h3>' + b.label + '</h3><p>Company property in ' + b.portName + '</p></div></div>';
