@@ -13,7 +13,7 @@
       'btn-mute', 'btn-menu', 'btn-sail', 'btn-trade', 'wind-arrow', 'wind-state', 'hint-bar', 'toast',
       'title-screen', 'menu-screen', 'help-screen', 'market-screen', 'btn-continue', 'btn-new', 'btn-help',
       'menu-resume', 'menu-save', 'menu-help', 'menu-new', 'menu-title', 'help-close',
-      'trade-card', 'market-cats', 'market-unit', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
+      'trade-card', 'market-cats', 'market-unit', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-company', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
       'tab-prices', 'tab-ship', 'mtab-prices', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
       'btn-hire1', 'btn-hire5', 'btn-sailtab',
       'price-notes', 'upgrade-list',
@@ -229,6 +229,10 @@
     UI.tradeGood = null;
     els['m-port'].textContent = port.name;
     els['m-nation'].textContent = W.NATIONS[port.nation].name + ' port';
+    if (els['m-company']) {
+      const co = (W.Company && typeof W.Company.data === 'function') ? W.Company.data() : null;
+      els['m-company'].textContent = co ? (co.name + ' · Home port: ' + co.homePortName) : '';
+    }
     els['m-hint'].textContent = port.blurb + ' Tap a good to buy or sell at this port. Other ports show the last prices you saw.';
     els['m-flag'].innerHTML = W.Render.flagSVG(port.nation);
     UI.marketOpen = true;
@@ -449,7 +453,7 @@
     if (last.hull !== hull) {
       last.hull = hull;
       els['hull-fill'].style.width = W.clamp(hull / s.maxHull * 100, 0, 100) + '%';
-      els['hull-fill'].classList.toggle('low', hull < 35);
+      els['hull-fill'].style.classList.toggle('low', hull < 35);
       els['hull-val'].textContent = hull;
     }
     if (last.crew !== s.crew) {
