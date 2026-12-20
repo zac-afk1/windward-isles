@@ -12,6 +12,7 @@
   function ensure(st) { if (W.Ships && W.Ships.ensureState) W.Ships.ensureState(st); if (W.Routes && W.Routes.ensureState) W.Routes.ensureState(st); }
 
   F.ensureState = ensure;
+  F.shipRoute = shipRoute;
 
   F.status = function (st, idx) {
     ensure(st);
@@ -50,7 +51,13 @@
         routeId: route ? route.id : null,
         routeName: route ? route.name : null,
         active: idx === st.activeShip,
-        onRoute: !!route
+        onRoute: !!route,
+        strength: (W.Combat && W.Combat.strength) ? W.Combat.strength(ship, st) : 0,
+        captainLevel: (W.Captains && W.Captains.level) ? W.Captains.level(ship, st) : (ship.captainLevel || 1),
+        xp: ship.xp || 0,
+        stance: ship.stance || '',
+        escortRouteId: ship.escortRouteId || 0,
+        fightLog: Array.isArray(ship.fightLog) ? ship.fightLog.slice(0, 6) : []
       };
     });
   };
