@@ -17,8 +17,8 @@
 
     ['hud', 'gold-val', 'cargo-val', 'date-val', 'hull-fill', 'crew-fill', 'hull-val', 'crew-val',
       'btn-mute', 'btn-menu', 'btn-sail', 'btn-trade', 'wind-arrow', 'wind-state', 'hint-bar', 'toast',
-      'title-screen', 'menu-screen', 'help-screen', 'market-screen', 'btn-continue', 'btn-new', 'btn-help',
-      'menu-resume', 'menu-save', 'menu-help', 'menu-new', 'menu-title', 'help-close',
+      'title-screen', 'menu-screen', 'help-screen', 'market-screen', 'btn-start', 'btn-help',
+      'menu-resume', 'menu-save', 'menu-saveexit', 'menu-help', 'menu-new', 'menu-title', 'help-close',
       'trade-card', 'market-cats', 'market-unit', 'm-gold', 'm-cargo', 'm-port', 'm-nation', 'm-company', 'm-flag', 'm-rumour', 'm-close', 'm-leave', 'm-hint',
       'tab-prices', 'tab-ship', 'mtab-prices', 'mtab-ship', 's-hull', 's-crew', 's-sail', 'btn-repair10', 'btn-repairfull',
       'btn-hire1', 'btn-hire5', 'btn-sailtab',
@@ -31,11 +31,10 @@
     });
 
     /* title */
-    els['btn-new'].addEventListener('click', function () {
-      W.Audio.init(); W.Audio.play('click'); UI.handlers.newGame();
-    });
-    els['btn-continue'].addEventListener('click', function () {
-      W.Audio.init(); W.Audio.play('click'); UI.handlers.continueGame();
+    if (els['btn-start']) els['btn-start'].addEventListener('click', function () {
+      W.Audio.init(); W.Audio.play('click');
+      if (W.MainMenu && typeof W.MainMenu.open === 'function') W.MainMenu.open();
+      else if (UI.handlers.toMainMenu) UI.handlers.toMainMenu();
     });
     els['btn-help'].addEventListener('click', function () {
       W.Audio.init(); W.Audio.play('click'); UI.openHelp('title');
@@ -67,6 +66,10 @@
     });
     els['menu-save'].addEventListener('click', function () {
       W.Audio.init(); UI.handlers.save();
+    });
+    if (els['menu-saveexit']) els['menu-saveexit'].addEventListener('click', function () {
+      W.Audio.init(); W.Audio.play('click');
+      if (UI.handlers.saveAndExit) UI.handlers.saveAndExit();
     });
     els['menu-help'].addEventListener('click', function () {
       W.Audio.play('click'); UI.openHelp('menu');
@@ -190,7 +193,8 @@
     els['encounter-screen'].classList.add('hidden');
     if (els['ship-screen']) els['ship-screen'].classList.add('hidden');
     if (els['battle-bar']) els['battle-bar'].classList.add('hidden');
-    els['btn-continue'].classList.toggle('hidden', !hasSave);
+    const ms = document.getElementById('main-menu-screen');
+    if (ms) ms.classList.add('hidden');
   };
 
   UI.showGame = function () {
@@ -488,10 +492,10 @@
     const flash = UI.flashGood;
     UI.flashGood = null;
     if (flash) {
-      const flashRow = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
-      if (flashRow) {
-        flashRow.classList.add('flash');
-        setTimeout(function () { flashRow.classList.remove('flash'); }, 520);
+      const row = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
+      if (row) {
+        row.classList.add('flash');
+        setTimeout(function () { row.classList.remove('flash'); }, 520);
       }
     }
     UI.updateTradeCard();
@@ -551,7 +555,7 @@
     UI.updateBattle(battle, st);
   };
 
-  /* Sea battle bar: enemy hull, enemy hull, reload state and a hint */
+  /* Sea battle bar: enemy hull, your hull, reload state and a hint */
   UI.updateBattle = function (b, st) {
     if (!els['battle-bar']) return;
     const active = !!b;
