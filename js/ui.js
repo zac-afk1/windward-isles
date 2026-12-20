@@ -88,96 +88,322 @@
     els['trade-card'].addEventListener('click', function (e) {
       const x = e.target.closest ? e.target.closest('#trade-close') : null;
       if (x) {
+        W.Audio.play('click');
         UI.tradeGood = null;
         UI.refreshMarket(UI.stateRef);
+        return;
       }
+      const btn = e.target.closest ? e.target.closest('button[data-a]') : null;
+      if (!btn || btn.disabled) return;
+      const good = els['trade-card'].getAttribute('data-good');
+      if (!good) return;
+      UI.flashGood = good;
+      UI.handlers.trade(good, btn.getAttribute('data-a'), UI.unit);
     });
-
-    /* market tabs */
-    els['mtab-prices'].addEventListener('click', function () { UI.setTab('prices'); });
-    els['mtab-ship'].addEventListener('click', function () { UI.setTab('ship'); });
-
-    /* market cats */
     els['market-cats'].addEventListener('click', function (e) {
-      const b = e.target.closest ? e.target.closest('.cat-chip') : null;
-      if (!b) return;
-      UI.cat = b.getAttribute('data-cat') || 'all';
-      els['market-cats'].querySelectorAll('.cat-chip').forEach(function (c) {
-        c.classList.toggle('active', c === b);
-        c.setAttribute('aria-selected', c === b ? 'true' : 'false');
-      });
+      const btn = e.target.closest ? e.target.closest('button[data-cat]') : null;
+      if (!btn) return;
+      W.Audio.play('click');
+      UI.cat = btn.getAttribute('data-cat');
+      if (UI.tradeGood && UI.cat !== 'all' && W.Goods.byId[UI.tradeGood].cat !== UI.cat) UI.tradeGood = null;
       UI.refreshMarket(UI.stateRef);
     });
-
-    /* trade size */
     els['market-unit'].addEventListener('click', function (e) {
-      const b = e.target.closest ? e.target.closest('.unit-btn') : null;
-      if (!b) return;
-      UI.unit = b.getAttribute('data-u') || '10';
-      els['market-unit'].querySelectorAll('.unit-btn').forEach(function (c) {
-        c.classList.toggle('active', c === b);
-      });
+      const btn = e.target.closest ? e.target.closest('button[data-u]') : null;
+      if (!btn) return;
+      W.Audio.play('click');
+      UI.unit = btn.getAttribute('data-u');
       UI.refreshMarket(UI.stateRef);
     });
+    ['prices', 'ship'].forEach(function (tab) {
+      els['mtab-' + tab].addEventListener('click', function () { W.Audio.play('click'); UI.switchTab(tab); });
+    });
+    els['upgrade-list'].addEventListener('click', function (e) {
+      const btn = e.target.closest ? e.target.closest('button[data-up]') : null;
+      if (!btn || btn.disabled) return;
+      W.Audio.play('click');
+      UI.handlers.upgrade(btn.getAttribute('data-up'));
+    });
+    els['btn-repair10'].addEventListener('click', function () { UI.handlers.repair(10); });
+    els['btn-repairfull'].addEventListener('click', function () { UI.handlers.repair('full'); });
+    els['btn-hire1'].addEventListener('click', function () { UI.handlers.hire(1); });
+    els['btn-hire5'].addEventListener('click', function () { UI.handlers.hire(5); });
+    els['btn-sailtab'].addEventListener('click', function () {
+      W.Audio.play('click'); UI.handlers.toggleSail(); UI.refreshMarket(UI.stateRef);
+    });
 
-    /* ship tab buttons */
-    if (els['btn-repair10']) els['btn-repair10'].addEventListener('click', function () { UI.handlers.repair('10'); });
-    if (els['btn-repairfull']) els['btn-repairfull'].addEventListener('click', function () { UI.handlers.repair('full'); });
-    if (els['btn-hire1']) els['btn-hire1'].addEventListener('click', function () { UI.handlers.hire(1); });
-    if (els['btn-hire5']) els['btn-hire5'].addEventListener('click', function () { UI.handlers.hire(5); });
-    if (els['btn-sailtab']) els['btn-sailtab'].addEventListener('click', function () { UI.handlers.toggleSail(); });
-    if (els['m-ship']) els['m-ship'].addEventListener('click', function () { if (UI.handlers.openShip) UI.handlers.openShip(); });
+    /* pirate encounter */
+    ['fight', 'flee', 'pay'].forEach(function (choice) {
+      els['enc-' + choice].addEventListener('click', function () {
+        W.Audio.play('click');
+        UI.handlers.encounter(choice);
+      });
+    });
+
+    /* sea battle bar */
+    els['bb-fire'].addEventListener('click', function () { UI.handlers.battleFire(); });
+    els['bb-flee'].addEventListener('click', function () { W.Audio.play('click'); UI.handlers.battleFlee(); });
   };
 
-  UI.stateRef = null;
-  UI.refreshMarket = function (st) {
-    if (!st) st = UI.stateRef;
-    UI.stateRef = st;
-    if (!st) return;
-    if (UI.tab === 'prices') UI.renderPrices(st);
-    else UI.renderShip(st);
-    UI.renderTradeCard(st);
+  UI.setMuteIcon = function (muted) {
+    if (!els['btn-mute']) return;
+    els['btn-mute'].classList.toggle('muted', !!muted);
+    els['btn-mute'].setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
   };
-  UI.setTab = function (tab) {
-    UI.tab = tab;
-    const prices = document.getElementById('tab-prices');
-    const ship = document.getElementById('tab-ship');
-    if (prices) prices.classList.toggle('hidden', tab !== 'prices');
-    if (ship) ship.classList.toggle('hidden', tab !== 'ship');
-    const mp = document.getElementById('mtab-prices');
-    const ms = document.getElementById('mtab-ship');
-    if (mp) mp.classList.toggle('active', tab === 'prices');
-    if (ms) ms.classList.toggle('active', tab === 'ship');
-    if (UI.stateRef) UI.refreshMarket(UI.stateRef);
+
+  /* ---------- toast ---------- */
+  let toastTimer = null;
+  UI.marketOpen = false;
+  UI.toast = function (msg, kind, ms) {
+    if (!els.toast) return;
+    const base = (kind || '') + (UI.marketOpen ? ' at-bottom' : '');
+    els.toast.textContent = msg;
+    els.toast.className = 'show ' + base;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      els.toast.className = base;
+    }, ms || (kind === 'news' ? 4500 : 2300));
   };
+
+  /* ---------- screens ---------- */
+  UI.showTitle = function (hasSave) {
+    els['title-screen'].classList.remove('hidden');
+    els['hud'].classList.add('hidden');
+    els['market-screen'].classList.add('hidden');
+    els['menu-screen'].classList.add('hidden');
+    els['help-screen'].classList.add('hidden');
+    els['encounter-screen'].classList.add('hidden');
+    if (els['ship-screen']) els['ship-screen'].classList.add('hidden');
+    if (els['battle-bar']) els['battle-bar'].classList.add('hidden');
+    els['btn-continue'].classList.toggle('hidden', !hasSave);
+  };
+
+  UI.showGame = function () {
+    els['title-screen'].classList.add('hidden');
+    els['help-screen'].classList.add('hidden');
+    els['hud'].classList.remove('hidden');
+  };
+
+  UI.showMenu = function () { els['menu-screen'].classList.remove('hidden'); };
+  UI.hideMenu = function () { els['menu-screen'].classList.add('hidden'); };
+
+  UI.openHelp = function (from) {
+    UI.helpFrom = from || 'title';
+    els['menu-screen'].classList.add('hidden');
+    els['help-screen'].classList.remove('hidden');
+  };
+  UI.closeHelp = function () {
+    els['help-screen'].classList.add('hidden');
+    if (UI.helpFrom === 'menu') els['menu-screen'].classList.remove('hidden');
+  };
+
+  UI.showHint = function (text) {
+    els['hint-bar'].textContent = text;
+    els['hint-bar'].classList.remove('fade');
+  };
+  UI.hideHint = function () { els['hint-bar'].classList.add('fade'); };
+
+  /* ---------- pirate encounter ---------- */
+  UI.openEncounter = function (p, demand, ship) {
+    clearTimeout(toastTimer);
+    if (els.toast) els.toast.className = '';
+    els['enc-sub'].textContent = 'The ' + p.name + ' has caught your ship at sea. What will you do, Captain?';
+    const guns = W.Upgrades.guns(ship);
+    els['enc-vs'].innerHTML =
+      '<div class="enc-side"><span>Your crew</span><b>' + ship.crew + '</b><small>hull ' + Math.round(ship.hull) + (guns ? ' · guns ' + guns : '') + '</small></div>'
+      + '<div class="enc-mid">vs</div>'
+      + '<div class="enc-side"><span>Their crew</span><b>' + p.power + '</b><small>' + p.name + '</small></div>';
+    if (demand > 0) {
+      els['enc-pay'].classList.remove('hidden');
+      els['enc-pay'].textContent = 'Pay ' + W.fmt(demand) + ' gold';
+    } else {
+      els['enc-pay'].classList.add('hidden');
+    }
+    els['encounter-screen'].classList.remove('hidden');
+  };
+  UI.closeEncounter = function () { els['encounter-screen'].classList.add('hidden'); };
+
+  /* ---------- market ---------- */
   UI.openMarket = function (port, st) {
     UI.stateRef = st;
     UI.tradeGood = null;
-    UI.cat = 'all';
-    UI.unit = '10';
-    UI.tab = 'prices';
-    const els2 = els;
-    if (els2['m-port']) els2['m-port'].textContent = port.name;
-    if (els2['m-nation']) els2['m-nation'].textContent = (W.NATIONS && W.NATIONS[port.nation]) ? W.NATIONS[port.nation].name + ' port' : port.nation + ' port';
-    if (els2['m-flag']) els2['m-flag'].innerHTML = (W.Render && typeof W.Render.flagSVG === 'function') ? W.Render.flagSVG(port.nation) : '';
-    if (els2['m-gold']) els2['m-gold'].textContent = W.fmt(st.ship.gold);
-    if (els2['m-cargo']) els2['m-cargo'].textContent = W.Ship.cargoUsed(st.ship) + ' / ' + st.ship.cap;
-    if (els2['m-rumour']) els2['m-rumour'].textContent = (st.news && st.news[0]) ? st.news[0].text : 'A calm season for trade.';
-    if (els2['m-company']) els2['m-company'].textContent = (W.Company && typeof W.Company.label === 'function') ? W.Company.label(st) : '';
-    if (els2['market-cats']) {
-      els2['market-cats'].querySelectorAll('.cat-chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-cat') === 'all'); });
+    els['m-port'].textContent = port.name;
+    let nationTxt = W.NATIONS[port.nation].name + ' port';
+    if (W.Factions && typeof W.Factions.portFaction === 'function') {
+      const fid = W.Factions.portFaction(port.id);
+      if (fid) nationTxt += ' · ' + W.Factions.tierName(W.Factions.tier(st, fid));
     }
-    if (els2['market-unit']) {
-      els2['market-unit'].querySelectorAll('.unit-btn').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-u') === '10'); });
+    els['m-nation'].textContent = nationTxt;
+    if (els['m-company']) {
+      const co = (W.Company && typeof W.Company.data === 'function') ? W.Company.data() : null;
+      els['m-company'].textContent = co ? (co.name + ' · Home port: ' + co.homePortName) : '';
     }
-    if (els2['market-screen']) els2['market-screen'].classList.remove('hidden');
+    els['m-hint'].textContent = (port.profile ? port.profile + ' ' : '') + port.blurb + ' Tap a good to buy or sell at this port. Other ports show the last prices you saw.';
+    els['m-flag'].innerHTML = W.Render.flagSVG(port.nation);
+    UI.marketOpen = true;
+    if (els.toast) els.toast.classList.add('at-bottom');
+    UI.switchTab('prices');
     UI.refreshMarket(st);
+    const body = document.querySelector('.m-body');
+    if (body) body.scrollTop = 0;
+    els['market-screen'].classList.remove('hidden');
   };
+
   UI.closeMarket = function () {
-    const m = document.getElementById('market-screen');
-    if (m) m.classList.add('hidden');
+    els['market-screen'].classList.add('hidden');
+    UI.marketOpen = false;
     UI.tradeGood = null;
+    UI.updateTradeCard();
+    if (els.toast) els.toast.classList.remove('at-bottom');
   };
+
+  UI.switchTab = function (tab) {
+    if (tab !== 'prices' && tab !== 'ship') tab = 'prices';
+    UI.tab = tab;
+    ['prices', 'ship'].forEach(function (t) {
+      const b = els['mtab-' + t];
+      if (!b) return;
+      b.classList.toggle('active', t === tab);
+      b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+    });
+    const panes = document.querySelectorAll('.m-pane');
+    for (let i = 0; i < panes.length; i++) panes[i].classList.add('hidden');
+    const pane = $('tab-' + tab);
+    if (pane) pane.classList.remove('hidden');
+    const body = document.querySelector('.m-body');
+    if (body) body.scrollTop = 0;
+    UI.updateTradeCard();
+  };
+
+  UI.refreshMarket = function (st) {
+    if (!st || !st.docked) return;
+    const port = W.Ports.byId[st.docked];
+    if (!port) return;
+    const ship = st.ship;
+    const m = st.markets[port.id];
+
+    els['m-gold'].textContent = W.fmt(ship.gold);
+    const cap = (W.Buildings && typeof W.Buildings.syncShip === 'function') ? (W.Buildings.syncShip(st), ship.cap) : ship.cap;
+    els['m-cargo'].textContent = W.Ship.cargoUsed(ship) + ' / ' + cap;
+    const news = st.news && st.news[0];
+    els['m-rumour'].textContent = news ? news.text : 'A calm season for trade.';
+
+    /* goods type chips and trade size buttons (Port Royale 2 style trade window) */
+    Array.prototype.forEach.call(els['market-cats'].children, function (b) {
+      const on = b.getAttribute('data-cat') === UI.cat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(els['market-unit'].children, function (b) {
+      b.classList.toggle('active', b.getAttribute('data-u') === UI.unit);
+    });
+    /* ship tab */
+    els['s-hull'].textContent = Math.round(ship.hull) + ' / ' + ship.maxHull;
+    els['s-crew'].textContent = ship.crew + ' / ' + ship.maxCrew;
+    els['s-sail'].textContent = ship.sail >= 1 ? 'Full sail' : 'Half sail';
+    els['btn-sailtab'].textContent = ship.sail >= 1 ? 'Switch to half sail' : 'Switch to full sail';
+    const missing = Math.ceil(ship.maxHull - ship.hull);
+    els['btn-repair10'].disabled = missing <= 0 || ship.gold < W.REPAIR_COST;
+    els['btn-repairfull'].disabled = missing <= 0 || ship.gold < missing * W.REPAIR_COST;
+    els['btn-hire1'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
+    els['btn-hire5'].disabled = ship.crew >= ship.maxCrew || ship.gold < W.CREW_COST;
+
+    /* upgrades, prices & trade, and the tavern panel */
+    UI.renderUpgrades(ship);
+    UI.renderPrices(st);
+    if (W.Tavern && typeof W.Tavern.sync === 'function') { try { W.Tavern.sync(st); } catch (e) {} }
+    if (W.Ships && typeof W.Ships.sync === 'function') { try { W.Ships.sync(st); } catch (e) {} }
+    if (W.Shipyard && typeof W.Shipyard.sync === 'function') { try { W.Shipyard.sync(st); } catch (e) {} }
+    if (W.Buildings && typeof W.Buildings.sync === 'function') { try { W.Buildings.sync(st); } catch (e) {} }
+  };
+
+  UI.renderUpgrades = function (ship) {
+    let html = '';
+    W.Upgrades.LIST.forEach(function (def) {
+      const lvl = W.Upgrades.levelOf(ship, def.id);
+      const cost = W.Upgrades.cost(ship, def.id);
+      const maxed = cost == null;
+      const can = !maxed && ship.gold >= cost;
+      html += '<div class="ship-row">'
+        + '<div class="ship-txt"><h3>' + def.name + ' <span>' + lvl + ' / ' + def.max + '</span></h3><p>' + def.desc + '</p></div>'
+        + '<div class="ship-btns"><button class="btn small primary" data-up="' + def.id + '"' + (can ? '' : ' disabled') + '>'
+        + (maxed ? 'Max level' : 'Buy · ' + W.fmt(cost) + ' gold') + '</button></div>'
+        + '</div>';
+    });
+    els['upgrade-list'].innerHTML = html;
+  };
+
+  /* ---------- Prices & Trade: the trade card for the selected good ---------- */
+  function tradeCardHTML(good, st, port) {
+    const ship = st.ship;
+    const m = st.markets[port.id];
+    const ps = m[good.id];
+    const price = W.Econ.priceOf(ps, good);
+    const owned = ship.cargo[good.id] || 0;
+    const verdict = W.Econ.verdict(price, good);
+    let tag;
+    if (ps.role === 'produce') tag = '<small class="tag-prod">Produced here · cheap</small>';
+    else if (ps.role === 'demand') tag = '<small class="tag-dem">Wanted here · pays well</small>';
+    else tag = '<small class="tag-none">Fair trade</small>';
+    const free = W.Ship.cargoFree(ship);
+    const canBuy = free >= 1 && ship.gold >= price && ps.stock >= 6;
+    const unitTxt = UI.unit === 'max' ? 'Max' : UI.unit;
+    const best = W.Econ.bestKnown(st, good.id, port.id);
+    let knownHtml = '';
+    if (best) {
+      const age = Math.max(0, Math.floor(st.day - best.day));
+      const up = best.dir === 'up', down = best.dir === 'down';
+      const officeTag = best.live ? ' <small>Trade Office price</small>' : '';
+      knownHtml = '<span class="m-known">Best ' + (best.live ? 'live' : 'known') + ' elsewhere: <b>' + W.Ports.byId[best.portId].name + ' ' + best.price + '</b>'
+        + (up ? ' <i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : down ? ' <i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '')
+        + (best.live ? '' : ' <small>' + (age <= 0 ? 'today' : age + 'd ago') + '</small>')
+        + officeTag + '</span>';
+    }
+    /* price tracker: what you paid on average for the goods in your hold */
+    const avg = owned > 0 ? W.Ship.costOf(ship, good.id) : null;
+    let paidHtml = '';
+    if (owned > 0 && avg != null) {
+      const diff = price - avg;
+      const abs = Math.abs(diff).toFixed(1);
+      const totAbs = Math.abs(diff * owned).toFixed(0);
+      paidHtml = '<div class="m-paid">Paid <b>' + avg.toFixed(1) + '</b> avg each · price now <b>' + price + '</b>'
+        + ' <span class="' + (diff >= 0 ? 'pl-up' : 'pl-down') + '">' + (diff >= 0 ? '+' : '−') + abs + ' each (' + (diff >= 0 ? '+' : '−') + totAbs + ' total)</span></div>';
+    } else if (owned > 0) {
+      paidHtml = '<div class="m-paid">No average price recorded for this cargo.</div>';
+    }
+    const scarce = W.Econ.scarce(ps);
+    return '<div class="trd-head">'
+      + '<span class="m-ic">' + good.icon + '</span>'
+      + '<div class="m-nm"><b>' + good.name + '</b>' + tag + '</div>'
+      + '<div class="m-pr"><b>' + price + '</b><small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
+      + '<button id="trade-close" class="trade-close" type="button" aria-label="Close trade card" title="Close">×</button>'
+      + '</div>'
+      + '<div class="m-info2 trd-meta"><span>Market stock <b' + (scarce ? ' class="stock-scarce"' : '') + '>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span>' + knownHtml + '</div>'
+      + paidHtml
+      + '<div class="m-trade">'
+      + '<button class="tb sell" data-a="sell"' + (owned >= 1 ? '' : ' disabled') + ' aria-label="Sell ' + unitTxt + ' ' + good.name + '">◀ Sell ' + unitTxt + '</button>'
+      + '<button class="tb buy" data-a="buy"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy ' + unitTxt + ' ' + good.name + '">Buy ' + unitTxt + ' ▶</button>'
+      + '</div>';
+  }
+
+  UI.updateTradeCard = function () {
+    const card = els['trade-card'];
+    if (!card) return;
+    const st = UI.stateRef;
+    const good = UI.tradeGood ? W.Goods.byId[UI.tradeGood] : null;
+    const port = st && st.docked ? W.Ports.byId[st.docked] : null;
+    const show = UI.tab === 'prices' && UI.marketOpen && !!good && !!port && (UI.cat === 'all' || good.cat === UI.cat);
+    if (!show) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+      card.setAttribute('data-good', '');
+      return;
+    }
+    card.setAttribute('data-good', good.id);
+    card.innerHTML = tradeCardHTML(good, st, port);
+    card.classList.remove('hidden');
+  };
+
   UI.renderPrices = function (st) {
     const known = st.known || {};
     const cur = st.docked;
@@ -221,156 +447,102 @@
       const row = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
       if (row) {
         row.classList.add('flash');
-        setTimeout(function () { row.classList.remove('flash'); }, 600);
+        setTimeout(function () { row.classList.remove('flash'); }, 520);
       }
     }
+    UI.updateTradeCard();
   };
-  UI.renderTradeCard = function (st) {
-    const card = els['trade-card'];
-    if (!card) return;
-    const good = UI.tradeGood ? W.Goods.byId[UI.tradeGood] : null;
-    const port = st && st.docked ? W.Ports.byId[st.docked] : null;
-    const show = UI.tab === 'prices' && UI.marketOpen && !!good && !!port && (UI.cat === 'all' || good.cat === UI.cat);
-    if (!show) {
-      card.classList.add('hidden');
-      card.innerHTML = '';
-      card.setAttribute('data-good', '');
-      return;
+
+  /* ---------- HUD ---------- */
+  let last = { gold: -1, cargo: '', date: '', hull: -1, crew: -1, sail: -1, wind: '', trade: null, battle: null, fireState: '', bbHint: '' };
+  UI.updateHud = function (st, nearPort, mode, battle) {
+    const s = st.ship;
+
+    if (last.gold !== s.gold) { last.gold = s.gold; els['gold-val'].textContent = W.fmt(s.gold); }
+    const cargo = W.Ship.cargoUsed(s) + ' / ' + s.cap;
+    if (last.cargo !== cargo) { last.cargo = cargo; els['cargo-val'].textContent = cargo; }
+    const date = W.dateString(st.day);
+    if (last.date !== date) { last.date = date; els['date-val'].textContent = date; }
+
+    const hull = Math.round(s.hull);
+    if (last.hull !== hull) {
+      last.hull = hull;
+      els['hull-fill'].style.width = W.clamp(hull / s.maxHull * 100, 0, 100) + '%';
+      els['hull-fill'].style.width = W.clamp(hull / s.maxHull * 100, 0, 100) + '%';
+      els['hull-fill'].classList.toggle('low', hull < 35);
+      els['hull-val'].textContent = hull;
     }
-    card.setAttribute('data-good', good.id);
-    card.innerHTML = tradeCardHTML(good, st, port);
-    card.classList.remove('hidden');
-  };
-  UI.renderShip = function (st) {
-    const el = els['upgrade-list'];
-    if (!el) return;
-    const ship = st.ship;
-    const up = ship.up || { hold: 0, guns: 0, hull: 0, sails: 0 };
-    let html = '';
-    const levels = [1, 2, 3];
-    const labels = { hold: 'Cargo hold', guns: 'Guns', hull: 'Hull plating', sails: 'Sails' };
-    const costs = { hold: [120, 260, 480], guns: [150, 320, 600], hull: [100, 220, 420], sails: [90, 190, 360] };
-    const cur = { hold: up.hold || 0, guns: up.guns || 0, hull: up.hull || 0, sails: up.sails || 0 };
-    Object.keys(labels).forEach(function (k) {
-      const lvl = cur[k];
-      const next = lvl + 1;
-      const price = (next <= 3) ? costs[k][lvl] : null;
-      html += '<div class="up-row"><div class="up-txt"><h4>' + labels[k] + ' <span class="up-lvl">' + lvl + '/3</span></h4><p>' + (price ? 'Next level costs ' + W.fmt(price) + ' gold.' : 'Fully upgraded.') + '</p></div>'
-        + '<button class="btn small' + (price ? ' primary' : '') + '" data-up="' + k + '"' + (price ? '' : ' disabled') + '>' + (price ? 'Upgrade · ' + W.fmt(price) : 'Max') + '</button></div>';
-    });
-    el.innerHTML = html;
-    el.querySelectorAll('button[data-up]').forEach(function (b) {
-      b.addEventListener('click', function () { UI.handlers.upgrade(b.getAttribute('data-up')); });
-    });
-  };
-
-  /* ---------- screens ---------- */
-  UI.showTitle = function (hasSave) {
-    els['title-screen'].classList.remove('hidden');
-    els['hud'].classList.add('hidden');
-    els['market-screen'].classList.add('hidden');
-    els['menu-screen'].classList.add('hidden');
-    els['help-screen'].classList.add('hidden');
-    els['encounter-screen'].classList.add('hidden');
-    if (els['ship-screen']) els['ship-screen'].classList.add('hidden');
-    if (els['battle-bar']) els['battle-bar'].classList.add('hidden');
-    els['btn-continue'].classList.toggle('hidden', !hasSave);
-  };
-  UI.showGame = function () {
-    els['title-screen'].classList.add('hidden');
-    els['help-screen'].classList.add('hidden');
-    els['hud'].classList.remove('hidden');
-  };
-  UI.showMenu = function () { els['menu-screen'].classList.remove('hidden'); };
-  UI.hideMenu = function () { els['menu-screen'].classList.add('hidden'); };
-
-  UI.openHelp = function (from) {
-    UI.helpFrom = from || 'title';
-    els['menu-screen'].classList.add('hidden');
-    els['help-screen'].classList.remove('hidden');
-  };
-  UI.closeHelp = function () {
-    els['help-screen'].classList.add('hidden');
-    if (UI.helpFrom === 'menu') els['menu-screen'].classList.remove('hidden');
-  };
-  UI.showHint = function (text) {
-    els['hint-bar'].textContent = text;
-    els['hint-bar'].classList.remove('fade');
-  };
-  UI.hideHint = function () { els['hint-bar'].classList.add('fade'); };
-
-  /* ---------- pirate encounter ---------- */
-  UI.openEncounter = function (p, demand, ship) {
-    clearTimeout(toastTimer);
-    if (els.toast) els.toast.className = '';
-    els['enc-sub'].textContent = 'The ' + p.name + ' has caught your ship at sea. What will you do, Captain?';
-    const guns = W.Upgrades.guns(ship);
-    els['enc-vs'].innerHTML =
-      '<div class="enc-side"><span>Your crew</span><b>' + ship.crew + '</b><small>hull ' + Math.round(ship.hull) + (guns ? ' · guns ' + guns : '') + '</small></div>'
-      + '<div class="enc-mid">vs</div>'
-      + '<div class="enc-side"><span>Their crew</span><b>' + p.power + '</b><small>' + p.name + '</small></div>';
-    if (demand > 0) {
-      els['enc-pay'].classList.remove('hidden');
-      els['enc-pay'].textContent = 'Pay ' + W.fmt(demand) + ' gold';
-    } else {
-      els['enc-pay'].classList.add('hidden');
+    if (last.crew !== s.crew) {
+      last.crew = s.crew;
+      els['crew-fill'].style.width = W.clamp(s.crew / s.maxCrew * 100, 0, 100) + '%';
+      els['crew-val'].textContent = s.crew + '/' + s.maxCrew;
     }
-    els['encounter-screen'].classList.remove('hidden');
-  };
-  UI.closeEncounter = function () {
-    els['encounter-screen'].classList.add('hidden');
+
+    const sail = s.sail >= 1 ? 1 : 0;
+    if (last.sail !== sail) {
+      last.sail = sail;
+      els['btn-sail'].textContent = sail ? 'Full sail' : 'Half sail';
+      els['btn-sail'].classList.toggle('slow', !sail);
+    }
+
+    const deg = st.wind.dir * 180 / Math.PI + 90;
+    els['wind-arrow'].setAttribute('transform', 'rotate(' + deg.toFixed(1) + ' 20 20)');
+    const mood = W.Ship.windMood(s.heading, st.wind);
+    if (last.wind !== mood) {
+      last.wind = mood;
+      els['wind-state'].textContent = mood === 'fair' ? 'Fair' : mood === 'against' ? 'Against' : 'Steady';
+      els['wind-state'].className = mood;
+    }
+
+    const tid = nearPort && mode === 'sailing' ? nearPort.id : null;
+    if (last.trade !== tid) {
+      last.trade = tid;
+      if (tid) {
+        els['btn-trade'].textContent = 'Trade at ' + nearPort.name;
+        els['btn-trade'].classList.remove('hidden');
+      } else {
+        els['btn-trade'].classList.add('hidden');
+      }
+    }
+
+    UI.updateBattle(battle, st);
   };
 
-  /* ---------- toast ---------- */
-  let toastTimer = null;
-  UI.toast = function (msg, kind, ms) {
-    if (!els.toast) return;
-    els.toast.textContent = msg;
-    els.toast.className = 'show ' + (kind || '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      els.toast.className = '';
-    }, ms || (kind === 'news' ? 4500 : 2300));
-  };
-  UI.setMuteIcon = function (muted) {
-    const b = els['btn-mute'];
-    if (!b) return;
-    b.classList.toggle('muted', !!muted);
-  };
-  UI.marketOpen = false;
-  /* ---------- trade card ---------- */
-  function tradeCardHTML(good, st, port) {
-    const ps = st.markets[port.id][good.id];
-    const live = W.Econ.priceOf(ps, good);
-    const owned = st.ship.cargo[good.id] || 0;
-    const avg = W.Ship.costOf(st.ship, good.id);
-    const free = W.Ship.cargoFree(st.ship);
-    const maxByStock = Math.max(0, Math.floor(ps.stock) - 5);
-    let html = '';
-    html += '<div class="tc-head"><span class="tc-ic">' + good.icon + '</span><b>' + good.name + '</b>';
-    if (owned > 0) html += ' <span class="tc-have">on board: ' + owned + '</span>';
-    html += '</div>';
-    html += '<div class="tc-row"><span class="tc-price">' + live + ' gold</span> <small>here</small></div>';
-    if (avg != null) html += '<div class="tc-avg">avg paid ' + avg.toFixed(1) + '</div>';
-    html += '<div class="tc-btns"><button class="btn small" id="trade-sell">Sell</button><button class="btn small primary" id="trade-buy">Buy</button></div>';
-    html += '<div class="tc-stock">town stock ' + Math.floor(ps.stock) + (ps.stock <= 8 ? ' (scarce)' : '') + ' · hold free ' + free + ' · max buy ' + maxByStock + '</div>';
-    return html;
-  }
-  UI.renderTradeCard = function (st) {
-    const card = els['trade-card'];
-    if (!card) return;
-    const good = UI.tradeGood ? W.Goods.byId[UI.tradeGood] : null;
-    const port = st && st.docked ? W.Ports.byId[st.docked] : null;
-    const show = UI.tab === 'prices' && UI.marketOpen && !!good && !!port && (UI.cat === 'all' || good.cat === UI.cat);
-    if (!show) {
-      card.classList.add('hidden');
-      card.innerHTML = '';
-      card.setAttribute('data-good', '');
-      return;
+  /* Sea battle bar: enemy hull, your hull, reload state and a hint */
+  UI.updateBattle = function (b, st) {
+    if (!els['battle-bar']) return;
+    const active = !!b;
+    if (last.battle !== active) {
+      last.battle = active;
+      els['battle-bar'].classList.toggle('hidden', !active);
+      if (!active) { last.fireState = ''; last.bbHint = ''; }
     }
-    card.setAttribute('data-good', good.id);
-    card.innerHTML = tradeCardHTML(good, st, port);
-    card.classList.remove('hidden');
+    if (!active) return;
+    const ship = st.ship, p = b.p;
+    els['bb-enemy'].textContent = p.name;
+    els['bb-php'].style.width = W.clamp(ship.hull / ship.maxHull * 100, 0, 100) + '%';
+    els['bb-ehp'].style.width = W.clamp(p.hull / p.maxHull * 100, 0, 100) + '%';
+    const ready = b.reload <= 0;
+    const state = (ready ? 'ready' : 'reload') + (b.queued ? '+q' : '') + (b.helm ? '+h' : '');
+    if (last.fireState !== state) {
+      last.fireState = state;
+      /* the button always takes a tap: during reload it queues the next shot */
+      els['bb-fire'].disabled = false;
+      els['bb-fire'].classList.toggle('queued', !!b.queued);
+      els['bb-fire'].classList.toggle('reloading', !ready);
+      els['bb-fire'].textContent = ready ? 'Fire!' : 'Reloading…';
+    }
+    const pct = b.reload > 0 ? 1 - b.reload / (b.reloadMax || W.Battle.CFG.RELOAD) : 1;
+    els['bb-fire'].style.setProperty('--p', Math.round(W.clamp(pct, 0, 1) * 100) + '%');
+    const a = W.Battle.state();
+    let hint;
+    if (!a) hint = '';
+    else if (a.helm) hint = a.inRange ? 'Turning the guns to bear…' : 'Closing in on the ' + p.name + '…';
+    else if (!a.inRange) hint = 'Out of range. Sail closer, or press Fire and the crew will close in.';
+    else if (!a.broadside) hint = 'Press Fire and the crew will turn the guns on her.';
+    else if (!ready) hint = b.queued ? 'Reloading… the shot fires when the guns are ready.' : 'Reloading…';
+    else hint = 'Enemy in your broadside. Fire!';
+    if (last.bbHint !== hint) { last.bbHint = hint; els['bb-hint'].textContent = hint; }
   };
 
   W.UI = UI;
