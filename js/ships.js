@@ -57,6 +57,9 @@
     ship.xp = 0; ship.captainLevel = 1;
     ship.stance = ''; ship.escortRouteId = 0; ship.fightLog = [];
     S.applyType(ship, t.id);
+    ship.colors = S.defaultColors();
+    S.applyColors(ship, ship.colors);
+    ship.flag = S.defaultFlag();
     if (!ship.name) ship.name = t.name;
     return ship;
   };
@@ -97,6 +100,36 @@
     return conds.some(function (c) { return !!c; });
   };
 
+  function darken(hex) {
+    if (typeof hex !== 'string' || !/^#/.test(hex)) return hex;
+    let h = hex.replace('#', '');
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    const r = Math.max(0, Math.round(parseInt(h.slice(0, 2), 16) * 0.55));
+    const g = Math.max(0, Math.round(parseInt(h.slice(2, 4), 16) * 0.55));
+    const b = Math.max(0, Math.round(parseInt(h.slice(4, 6), 16) * 0.55));
+    return '#' + [r, g, b].map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  S.defaultColors = function () { return { sail: '#f7ead0', hull: '#5d3a1d', trim: '#b88549', pennant: '#b3242b' }; };
+  S.applyColors = function (ship, colors) {
+    if (!ship) return;
+    const c = colors || S.defaultColors();
+    ship.colors = { sail: c.sail, hull: c.hull, trim: c.trim, pennant: c.pennant };
+    ship.palette = {
+      hull: ship.colors.hull, hullEdge: darken(ship.colors.hull),
+      deck: ship.colors.trim, deckStroke: 'rgba(60,35,15,0.55)', deckLine: 'rgba(70,40,18,0.25)',
+      rail: 'rgba(255,220,150,0.3)',
+      sail1: ship.colors.sail, sail2: ship.colors.sail, sailEdge: darken(ship.colors.sail),
+      mast: '#3a2410', pole: '#2a1a0c',
+      pennant: ship.colors.pennant, pennantEdge: '#ffd873'
+    };
+  };
+
+  S.defaultFlag = function () {
+    if (W.Company && typeof W.Company.defaultFlag === 'function') return W.Company.defaultFlag();
+    return { layout: 'plain', field: '#1f3b73', stripe: '#d4a017', symbol: 'anchor', symbolColor: '#f4efe2' };
+  };
+
   /* ---------- ownership state helpers ---------- */
   S.ensureState = function (st) {
     if (!st) return;
@@ -122,6 +155,9 @@
       if (typeof ship.stance !== 'string') ship.stance = '';
       if (!isFinite(ship.escortRouteId)) ship.escortRouteId = 0;
       if (!Array.isArray(ship.fightLog)) ship.fightLog = [];
+      if (!ship.colors) ship.colors = S.defaultColors();
+      S.applyColors(ship, ship.colors);
+      if (!ship.flag) ship.flag = S.defaultFlag();
     });
     if (!st.visitedPorts) st.visitedPorts = [];
     if (!st.unlockedShips || typeof st.unlockedShips !== 'object') st.unlockedShips = {};
@@ -268,6 +304,8 @@
       up: ship.up ? { hold: ship.up.hold || 0, guns: ship.up.guns || 0, hull: ship.up.hull || 0, sails: ship.up.sails || 0 } : null,
       xp: ship.xp || 0, captainLevel: ship.captainLevel || 1,
       stance: ship.stance || '', escortRouteId: ship.escortRouteId || 0,
+      colors: ship.colors ? { sail: ship.colors.sail, hull: ship.colors.hull, trim: ship.colors.trim, pennant: ship.colors.pennant } : null,
+      flag: ship.flag ? { layout: ship.flag.layout, field: ship.flag.field, stripe: ship.flag.stripe, symbol: ship.flag.symbol, symbolColor: ship.flag.symbolColor } : null,
       fightLog: Array.isArray(ship.fightLog) ? ship.fightLog.slice(0, 6) : [],
       cannonBonus: ship.cannonBonus || 0,
       baseCap: ship.baseCap, baseMaxHull: ship.baseMaxHull, baseMaxCrew: ship.baseMaxCrew,
@@ -307,8 +345,13 @@
     ship.captainLevel = (s && isFinite(s.captainLevel)) ? Math.max(1, Math.min(5, Math.floor(+s.captainLevel))) : ((W.Captains && W.Captains.levelFromXp) ? W.Captains.levelFromXp(ship.xp) : 1);
     ship.stance = (s && typeof s.stance === 'string') ? s.stance : '';
     ship.escortRouteId = (s && isFinite(s.escortRouteId)) ? +s.escortRouteId : 0;
-    ship.fightLog = (s && Array.isArray(s.fightLog)) ? ship.fightLog.slice(0, 6) : [];
+    ship.fightLog = (s && Array.isArray(s.fightLog)) ? s.fightLog.slice(0, 6) : [];
     S.applyType(ship, type);
+    if (s && s.colors) { ship.colors = { sail: s.colors.sail, hull: s.colors.hull, trim: s.colors.trim, pennant: s.colors.pennant }; }
+    else { ship.colors = S.defaultColors(); }
+    S.applyColors(ship, ship.colors);
+    if (s && s.flag) { ship.flag = { layout: s.flag.layout, field: s.flag.field, stripe: s.flag.stripe, symbol: s.flag.symbol, symbolColor: s.flag.symbolColor }; }
+    else { ship.flag = S.defaultFlag(); }
     if (s && typeof s.name === 'string' && s.name.trim()) ship.name = s.name.trim().slice(0, 40);
     else if (!ship.name) ship.name = S.typeOf(type).name;
     return ship;

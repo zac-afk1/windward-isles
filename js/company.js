@@ -13,8 +13,55 @@
 
   function freshLedger() { return { trade: 0, routes: 0, charters: 0, recent: [] }; }
 
-  function freshState(name, homePort) {
-    return { v: 1, name: (name && String(name).trim()) ? String(name).trim().slice(0, 40) : 'Your Company', homePort: homePort || 'port_royal', ledger: freshLedger() };
+  function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return o; } }
+
+  function defaultFlag() { return { layout: 'plain', field: '#1f3b73', stripe: '#d4a017', symbol: 'anchor', symbolColor: '#f4efe2' }; }
+  function defaultColors() { return { sail: '#f7ead0', hull: '#5d3a1d', trim: '#b88549', pennant: '#b3242b' }; }
+
+  function normalizeFlag(f) {
+    const d = defaultFlag();
+    if (!f || typeof f !== 'object') return clone(d);
+    const layouts = ['plain', 'stripes2', 'cross', 'quartered', 'diagonal', 'chevron'];
+    const layout = layouts.indexOf(f.layout) >= 0 ? f.layout : d.layout;
+    const isColor = function (v) { return typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v); };
+    return {
+      layout: layout,
+      field: isColor(f.field) ? f.field : d.field,
+      stripe: isColor(f.stripe) ? f.stripe : d.stripe,
+      symbol: (typeof f.symbol === 'string' && f.symbol) ? f.symbol : d.symbol,
+      symbolColor: isColor(f.symbolColor) ? f.symbolColor : d.symbolColor
+    };
+  }
+  function normalizeColors(c) {
+    const d = defaultColors();
+    if (!c || typeof c !== 'object') return clone(d);
+    const isColor = function (v) { return typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v); };
+    return {
+      sail: isColor(c.sail) ? c.sail : d.sail,
+      hull: isColor(c.hull) ? c.hull : d.hull,
+      trim: isColor(c.trim) ? c.trim : d.trim,
+      pennant: isColor(c.pennant) ? c.pennant : d.pennant
+    };
+  }
+
+  function syncShips(st) {
+    if (!st || !W.Ships) return;
+    try { W.Ships.ensureState(st); } catch (e) {}
+    const co = st.company;
+    if (!co) return;
+    const flag = normalizeFlag(co.flag);
+    const colors = normalizeColors(co.colors);
+    co.flag = flag; co.colors = colors;
+    (st.ships || []).forEach(function (ship) {
+      if (!ship) return;
+      ship.colors = clone(colors);
+      ship.flag = clone(flag);
+      if (typeof W.Ships.applyColors === 'function') W.Ships.applyColors(ship, ship.colors);
+    });
+  }
+
+  function freshState(name, homePort, flag, colors) {
+    return { v: 1, name: (name && String(name).trim()) ? String(name).trim().slice(0, 40) : 'Your Company', homePort: homePort || 'port_royal', ledger: freshLedger(), flag: normalizeFlag(flag || defaultFlag()), colors: normalizeColors(colors || defaultColors()) };
   }
 
   function ensureState(st) {
@@ -25,6 +72,9 @@
     co.name = co.name.trim().slice(0, 40);
     if (!portById(co.homePort)) co.homePort = st.docked || 'port_royal';
     if (!co.ledger || typeof co.ledger !== 'object') co.ledger = freshLedger();
+    co.flag = normalizeFlag(co.flag);
+    co.colors = normalizeColors(co.colors);
+    if (W.Ships) syncShips(st);
     const L = co.ledger;
     if (!isFinite(L.trade)) L.trade = 0;
     if (!isFinite(L.routes)) L.routes = 0;
@@ -102,6 +152,8 @@
     const co = st.company;
     if (typeof raw.name === 'string' && raw.name.trim()) co.name = raw.name.trim().slice(0, 40);
     if (portById(raw.homePort)) co.homePort = raw.homePort;
+    if (raw.flag) co.flag = normalizeFlag(raw.flag);
+    if (raw.colors) co.colors = normalizeColors(raw.colors);
     if (raw.ledger && typeof raw.ledger === 'object') {
       if (isFinite(raw.ledger.trade)) co.ledger.trade = Math.max(0, Math.floor(+raw.ledger.trade));
       if (isFinite(raw.ledger.routes)) co.ledger.routes = Math.max(0, Math.floor(+raw.ledger.routes));
@@ -227,6 +279,49 @@
   // public API
   CO.ensureState = ensureState;
   CO.freshState = freshState;
+  CO.defaultFlag = defaultFlag;
+  CO.defaultColors = defaultColors;
+  CO.normalizeFlag = normalizeFlag;
+  CO.normalizeColors = normalizeColors;
+
+  CO.setFlag = function (first, second) {
+    let st, flag;
+    if (first && first.ship) { st = first; flag = second; }
+    else { st = currentState(); flag = first; }
+    if (!st) return { ok: false, msg: 'No voyage.' };
+    ensureState(st);
+    st.company.flag = normalizeFlag(flag);
+    syncShips(st);
+    return { ok: true, msg: 'Flag updated.' };
+  };
+  CO.setColors = function (first, second) {
+    let st, colors;
+    if (first && first.ship) { st = first; colors = second; }
+    else { st = currentState(); colors = first; }
+    if (!st) return { ok: false, msg: 'No voyage.' };
+    ensureState(st);
+    st.company.colors = normalizeColors(colors);
+    syncShips(st);
+    return { ok: true, msg: 'Fleet colors updated.' };
+  };
+  CO.applyCreation = function (st, data) {
+    if (!st) st = currentState();
+    if (!st) return { ok: false, msg: 'No voyage.' };
+    ensureState(st);
+    if (data && data.name) CO.setName(st, data.name);
+    if (data && data.homePort) CO.setHomePort(st, data.homePort, { force: true });
+    if (data && data.flag) CO.setFlag(st, data.flag);
+    if (data && data.colors) CO.setColors(st, data.colors);
+    syncShips(st);
+    return { ok: true };
+  };
+  CO.creationData = function (st) {
+    if (!st) st = currentState();
+    if (!st) return null;
+    ensureState(st);
+    const co = st.company;
+    return { name: co.name, homePort: co.homePort, flag: clone(co.flag), colors: clone(co.colors) };
+  };
   CO.saveCompany = saveCompany;
   CO.loadCompany = loadCompany;
   CO.data = data;
