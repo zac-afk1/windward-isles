@@ -594,7 +594,18 @@
     const nearId = opt.nearPort ? opt.nearPort.id : null;
     for (let i = 0; i < W.PORTS.length; i++) {
       const p = W.PORTS[i];
-      if (p.x + 430 < vx0 || p.x - 430 > vx1 || p.y + 430 < vy0 || p.y - 430 > vy1) continue;
+      /* A port's city, pier and name plate can sit far from the island centre
+         (Havana on Cuba), so cull by every part of the port, not the centre. */
+      const xs = [p.x, p.dock.x, p.city.x, (p.label || p).x, p.shore.x];
+      const ys = [p.y, p.dock.y, p.city.y, (p.label || p).y, p.shore.y];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let j = 0; j < xs.length; j++) {
+        if (xs[j] < minX) minX = xs[j];
+        if (xs[j] > maxX) maxX = xs[j];
+        if (ys[j] < minY) minY = ys[j];
+        if (ys[j] > maxY) maxY = ys[j];
+      }
+      if (maxX + 520 < vx0 || minX - 520 > vx1 || maxY + 520 < vy0 || minY - 520 > vy1) continue;
       drawPort(ctx, p, t, nearId === p.id);
     }
 

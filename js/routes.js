@@ -7,12 +7,50 @@
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
   function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
 
+  /* Water path between two ports, using the same chart route finder as the player ship */
+  R.pathBetween = function (fromId, toId) {
+    const from = portById(fromId), to = portById(toId);
+    if (!from || !to) return null;
+    if (!W.Chart || typeof W.Chart.courseTo !== 'function') return null;
+    let c = null;
+    try { c = W.Chart.courseTo(to, { x: from.dock.x, y: from.dock.y, heading: from.dockAngle || 0, speed: 0, target: null, route: [] }); } catch (e) { c = null; }
+    const pts = [{ x: from.dock.x, y: from.dock.y }];
+    if (c && c.target && isFinite(c.target.x) && isFinite(c.target.y)) pts.push({ x: +c.target.x, y: +c.target.y });
+    if (c && Array.isArray(c.route)) {
+      c.route.forEach(function (p) {
+        if (p && isFinite(p.x) && isFinite(p.y)) pts.push({ x: +p.x, y: +p.y });
+      });
+    }
+    const clean = [];
+    pts.forEach(function (p) {
+      if (!clean.length || Math.hypot(clean[clean.length - 1].x - p.x, clean[clean.length - 1].y - p.y) > 0.5) clean.push(p);
+    });
+    if (clean.length < 2) clean.push({ x: to.dock.x, y: to.dock.y });
+    const cum = [0];
+    for (let i = 0; i < clean.length - 1; i++) cum.push(cum[i] + Math.hypot(clean[i + 1].x - clean[i].x, clean[i + 1].y - clean[i].y));
+    return { pts: clean, cum: cum, len: cum[cum.length - 1] || 1 };
+  };
+
+  R.buildLegPath = function (route) {
+    if (!route) return null;
+    const info = R.pathBetween(route.originPort, route.destPort);
+    if (!info) {
+      route.path = null; route.pathCum = null; route.pathLen = 0;
+      return null;
+    }
+    route.path = info.pts;
+    route.pathCum = info.cum;
+    route.pathLen = info.len;
+    return info;
+  };
+
   R.travelTime = function (fromId, toId) {
     const a = portById(fromId), b = portById(toId);
     if (!a || !b) return 10;
     if (fromId === toId) return 12;
-    const d = Math.hypot(a.dock.x - b.dock.x, a.dock.y - b.dock.y);
-    return Math.max(8, Math.round(d / 120));
+    const info = R.pathBetween(fromId, toId);
+    const len = info ? info.len : Math.hypot(a.dock.x - b.dock.x, a.dock.y - b.dock.y);
+    return Math.max(8, Math.round(len / 120));
   };
 
   R.ensureState = function (st) {
@@ -53,6 +91,13 @@
       if (!r.originPort) r.originPort = r.stops[r.currentStop].portId;
       if (!r.destPort) r.destPort = r.stops[(r.currentStop + 1) % r.stops.length].portId;
       if (!isFinite(r.destStopIndex)) r.destStopIndex = (r.currentStop + 1) % r.stops.length;
+      if (r.phase === 'traveling' && !Array.isArray(r.path)) {
+        const oldDur = isFinite(r.legDuration) && r.legDuration > 0 ? r.legDuration : R.travelTime(r.originPort, r.destPort);
+        R.buildLegPath(r);
+        const newDur = R.travelTime(r.originPort, r.destPort);
+        if (isFinite(oldDur) && oldDur > 0 && isFinite(newDur) && newDur > 0) r.legElapsed = (isFinite(r.legElapsed) ? r.legElapsed : 0) * (newDur / oldDur);
+        r.legDuration = (isFinite(newDur) && newDur > 0) ? newDur : r.legDuration;
+      }
       if (!r.name) r.name = 'Route ' + (valid.length + 1);
       valid.push(r);
     });
@@ -321,8 +366,21 @@
         const dur = Math.max(1, route.legDuration);
         const t = Math.min(1, route.legElapsed / dur);
         if (from && to) {
-          ship.x = from.dock.x + (to.dock.x - from.dock.x) * t;
-          ship.y = from.dock.y + (to.dock.y - from.dock.y) * t;
+          if (!Array.isArray(route.path) || !Array.isArray(route.pathCum)) R.buildLegPath(route);
+          const path = route.path, cum = route.pathCum;
+          if (path && path.length >= 2 && cum) {
+            const len = route.pathLen || cum[cum.length - 1] || 1;
+            const distAlong = t * len;
+            let i = 0;
+            while (i < cum.length - 2 && distAlong >= cum[i + 1]) i++;
+            const segLen = (cum[i + 1] - cum[i]) || 1;
+            const local = W.clamp((distAlong - cum[i]) / segLen, 0, 1);
+            ship.x = path[i].x + (path[i + 1].x - path[i].x) * local;
+            ship.y = path[i].y + (path[i + 1].y - path[i].y) * local;
+          } else {
+            ship.x = from.dock.x + (to.dock.x - from.dock.x) * t;
+            ship.y = from.dock.y + (to.dock.y - from.dock.y) * t;
+          }
           ship.speed = 0; ship.target = null; ship.route = [];
           route.pos = { x: ship.x, y: ship.y };
         }
@@ -343,6 +401,8 @@
         route.originPort = route.stops[route.currentStop].portId;
         route.destPort = route.stops[nextIdx].portId;
         route.destStopIndex = nextIdx;
+        route.path = null; route.pathCum = null; route.pathLen = 0;
+        R.buildLegPath(route);
         route.legDuration = R.travelTime(route.originPort, route.destPort);
         route.legElapsed = 0;
         route.phase = 'traveling';
@@ -417,6 +477,7 @@
       st.routes.push(route);
     });
     st._routeNextId = Math.max(st._routeNextId || 0, maxId);
+    R.ensureState(st);
     // one ship one route safety
     const seen = {};
     st.routes = st.routes.filter(function (r) {
