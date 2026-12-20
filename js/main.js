@@ -395,6 +395,7 @@
 
     W.Econ.notePrices(st, port.id);
     UI.refreshMarket(st);
+    if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(st.ship, 2, st);
     saveGame(false);
   }
 
@@ -461,6 +462,7 @@
       } else {
         /* no room for a sea battle here: settle it at once */
         const res = W.Pirates.fight(ship, p, Math.random);
+        if (res && res.win !== false && W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(ship, 25, st);
         W.Pirates.letGo(st, p);
         UI.toast(res.msg, res.win === false ? 'warn' : 'ok', 4200);
       }
@@ -720,6 +722,9 @@
 
     if (st && W.Routes && typeof W.Routes.update === 'function' && !G.paused && G.mode !== 'title') {
       try { W.Routes.update(st, dt); } catch (e) {}
+    }
+    if (st && W.Autonomous && typeof W.Autonomous.update === 'function' && !G.paused && G.mode !== 'title') {
+      try { W.Autonomous.ensureState(st); W.Autonomous.update(st, dt); } catch (e) {}
     }
     if (st && W.Charters && typeof W.Charters.update === 'function' && !G.paused && G.mode !== 'title') {
       try { W.Charters.update(st, dt); } catch (e) {}
