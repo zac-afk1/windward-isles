@@ -252,6 +252,7 @@
     W.Econ.applySell(ps, qty);
     st.ship.gold += total;
     if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, good.id, qty);
+    if (W.Company && typeof W.Company.recordRoute === 'function') W.Company.recordRoute(st, total, 'Route sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
     const left = owned - qty;
     if (left > 0) ship.cargo[good.id] = left;
     else { delete ship.cargo[good.id]; W.Ship.recordSell(ship, good.id, 0); }
