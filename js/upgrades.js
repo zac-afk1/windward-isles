@@ -73,6 +73,7 @@
   };
   U.copperFactor = function (ship) { return 1 + 0.04 * U.levelOf(ship, 'copper'); };
 
+  /* Read upgrade levels from a save and set cargo space and maximum hull */
   U.loadShip = function (ship, s) {
     ship.up = { hold: 0, guns: 0, hull: 0, sails: 0, cannons: 0, armor: 0, copper: 0, quarters: 0 };
     if (s && s.up && typeof s.up === 'object') {
@@ -96,6 +97,7 @@
   U.fightStrength = function (ship) { return 4 * U.levelOf(ship, 'guns'); };
   U.damageFactor = function (ship) { return Math.max(0.55, 1 - 0.08 * U.levelOf(ship, 'guns')); };
 
+  /* Buy one level of an upgrade. Returns { ok, msg }. */
   U.buy = function (ship, id) {
     const def = U.byId[id];
     if (!def) return { ok: false, msg: 'Unknown upgrade.' };
