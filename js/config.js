@@ -20,7 +20,8 @@
     england: { name: 'English' },
     spain: { name: 'Spanish' },
     france: { name: 'French' },
-    netherlands: { name: 'Dutch' }
+    netherlands: { name: 'Dutch' },
+    denmark: { name: 'Danish' }
   };
 
   /* Goods groups shown in the port trade window (like Port Royale 2) */
@@ -105,6 +106,18 @@
       produces: ['sugar', 'cloth', 'molasses'],
       demands: ['rum', 'tobacco', 'spices', 'weapons', 'wine', 'mahogany', 'silver'],
       blurb: 'A bright sugar island with busy cloth mills and molasses works.'
+    },
+    {
+      id: 'st_thomas', name: 'St Thomas', nation: 'denmark', island: 'st_thomas', size: 'small', seed: 909,
+      produces: ['sugar', 'rum', 'molasses'],
+      demands: ['cloth', 'weapons', 'food', 'wine', 'mahogany', 'spices', 'coffee', 'cocoa'],
+      blurb: 'Danish free port of the West Indies. Sugar and rum leave its harbour.'
+    },
+    {
+      id: 'cap_francais', name: 'Cap-Francais', nation: 'france', island: 'hispaniola', size: 'mid', seed: 1010,
+      produces: ['sugar', 'coffee', 'indigo'],
+      demands: ['cloth', 'weapons', 'timber', 'wine', 'mahogany', 'food', 'spices'],
+      blurb: 'French haven on the north coast of Hispaniola. Coffee and indigo are its pride.'
     }
   ];
 

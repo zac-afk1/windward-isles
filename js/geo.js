@@ -17,7 +17,9 @@
       port_au_prince: [-72.34, 18.55],
       willemstad: [-68.97, 12.12],
       cartagena: [-75.51, 10.40],
-      bridgetown: [-59.60, 13.10]
+      bridgetown: [-59.60, 13.10],
+      st_thomas: [-64.93, 18.34],
+      cap_francais: [-72.20, 19.76]
     },
 
     /* Island outlines: [longitude, latitude] points around the coast.

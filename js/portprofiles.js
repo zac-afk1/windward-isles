@@ -43,6 +43,16 @@
       produces: ['sugar', 'rum', 'molasses'],
       demands: ['cloth', 'tobacco', 'spices', 'weapons', 'wine', 'mahogany', 'silver', 'food', 'coffee', 'cocoa', 'indigo', 'timber'],
       line: 'Known for sugar, rum and molasses. Always buys cloth, tobacco, spices, weapons, wine, mahogany, silver, food, coffee, cocoa, indigo and timber.'
+    },
+    st_thomas: {
+      produces: ['sugar', 'rum', 'molasses'],
+      demands: ['cloth', 'weapons', 'food', 'wine', 'mahogany', 'spices', 'coffee', 'cocoa'],
+      line: 'Danish free port of the West Indies. Sugar and rum leave its harbour.'
+    },
+    cap_francais: {
+      produces: ['sugar', 'coffee', 'indigo'],
+      demands: ['cloth', 'weapons', 'timber', 'wine', 'mahogany', 'food', 'spices'],
+      line: 'French haven on the north coast of Hispaniola. Coffee and indigo are its pride.'
     }
   };
 
