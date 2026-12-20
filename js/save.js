@@ -30,6 +30,7 @@
         buildings: (W.Buildings && W.Buildings.saveBuildings) ? W.Buildings.saveBuildings(st) : (st.buildings || {}),
         routes: (W.Routes && W.Routes.saveRoutes) ? W.Routes.saveRoutes(st) : (st.routes || []),
         charters: (W.Charters && W.Charters.saveCharters) ? W.Charters.saveCharters(st) : (st.charters || null),
+        company: (W.Company && W.Company.saveCompany) ? W.Company.saveCompany(st) : (st.company || null),
         day: st.day,
         clock: st.clock,
         markets: st.markets,
