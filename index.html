@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="charters.css">
 <link rel="stylesheet" href="company.css">
 <link rel="stylesheet" href="fleet.css">
+<link rel="stylesheet" href="factions.css">
 </head>
 <body>
 <div id="app">
@@ -116,6 +117,7 @@
         <button id="menu-resume" class="btn ghost">Resume Sailing</button>
         <button id="menu-save" class="btn ghost">Save Voyage</button>
         <button id="menu-help" class="btn ghost">How to Play</button>
+        <button id="menu-factions" class="btn ghost">Factions</button>
         <button id="menu-new" class="btn ghost">New Voyage</button>
         <button id="menu-title" class="btn ghost">Back to Title</button>
       </div>
@@ -337,7 +339,22 @@
       <div id="ship-body"></div>
       <button id="ship-close" class="btn primary ship-close">Close</button>
     </div>
+    </div>
+
+  <!-- ===== FACTIONS ===== -->
+  <div id="faction-screen" class="overlay hidden">
+    <div class="panel dark faction-panel" role="dialog" aria-modal="true" aria-labelledby="faction-title">
+      <div class="faction-head">
+        <h2 id="faction-title">Factions</h2>
+        <button id="faction-close" class="icon-btn light" aria-label="Close factions">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="faction-help" id="faction-help"></p>
+      <div id="faction-list" class="faction-list"></div>
+    </div>
   </div>
+
 </div>
 
 <script src="js/config.js"></script>
@@ -380,6 +397,7 @@
 <script src="js/chartermenu.js"></script>
 <script src="js/company.js"></script>
 <script src="js/companymenu.js"></script>
+<script src="js/factions.js"></script>
 <script src="js/fleet.js"></script>
 <script src="js/fleetmenu.js"></script>
 <link rel="stylesheet" href="worldevents.css">
