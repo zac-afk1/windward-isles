@@ -77,6 +77,9 @@
     const st = G.state;
     if (!st) return false;
     const ok = W.Save.save(st);
+    if (ok && W.MainMenu && typeof W.MainMenu.render === 'function' && typeof W.MainMenu.isOpen === 'function' && W.MainMenu.isOpen()) {
+      try { W.MainMenu.render(); } catch (e) {}
+    }
     if (showToast) {
       UI.toast(ok ? 'Voyage saved.' : 'This browser would not let the game save.', ok ? 'ok' : 'warn');
       if (ok) W.Audio.play('save');
