@@ -191,7 +191,7 @@
       if (UI.cat !== 'all' && g.cat !== UI.cat) return;
       const sel = UI.tradeGood === g.id;
       const owned = (st.ship && st.ship.cargo && st.ship.cargo[g.id]) ? st.ship.cargo[g.id] : 0;
-      const onBoard = owned > 0 ? '<small class="onboard">on board: ' + owned + '</small>' : '';
+      const onBoard = '<br><small class="onboard">on board: ' + owned + '</small>';
       body += '<tr data-good="' + g.id + '"' + (sel ? ' class="sel"' : '') + '><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '<i class="pk-cue" aria-hidden="true">' + (sel ? '▾' : '▸') + '</i>' + onBoard + '</th>';
       W.PORTS.forEach(function (p) {
         if (p.id === cur) {
