@@ -41,12 +41,14 @@
       docked: null,
       routes: [],
       _routeNextId: 0,
-      charters: null
+      charters: null,
+      company: null
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
     if (W.Routes) W.Routes.ensureState(st);
     if (W.Charters) W.Charters.ensureState(st);
+    if (W.Company) W.Company.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -167,6 +169,11 @@
       W.Charters.loadCharters(st, d.charters);
       W.Charters.ensureState(st);
     }
+    /* company: new saves carry company state; old saves default sensibly */
+    if (W.Company) {
+      W.Company.loadCompany(st, d.company);
+      W.Company.ensureState(st);
+    }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -205,6 +212,18 @@
   /* ---------- flow ---------- */
   function startNew() {
     G.state = freshState();
+    if (W.Company) {
+      let name = null;
+      try { name = window.prompt('Enter your merchant company name:', 'Your Company'); } catch (e) {}
+      if (!name || !String(name).trim()) name = 'Your Company';
+      W.Company.setName(G.state, String(name).trim().slice(0, 40));
+      const list = W.PORTS.map(function (p, i) { return (i + 1) + '. ' + p.name; }).join('\n');
+      let choice = null;
+      try { choice = window.prompt('Pick a home port number:\n' + list, '1'); } catch (e) {}
+      let idx = 0;
+      if (isFinite(choice)) idx = Math.max(0, Math.min(W.PORTS.length - 1, Math.floor(+choice) - 1));
+      W.Company.setHomePort(G.state, W.PORTS[idx].id, { force: true });
+    }
     G.mode = 'sailing'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
     G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
     UI.showGame();
@@ -361,6 +380,7 @@
       W.Econ.applySell(ps, qty);
       ship.gold += total;
       if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, goodId, qty);
+      if (W.Company && typeof W.Company.recordTrade === 'function') W.Company.recordTrade(st, total, 'Sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
       const left = owned - qty;
       if (left > 0) ship.cargo[goodId] = left;
       else { delete ship.cargo[goodId]; W.Ship.recordSell(ship, goodId, 0); }
