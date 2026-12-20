@@ -248,6 +248,33 @@
 #bb-fire.reloading { filter: saturate(.75) brightness(.92); }
 #bb-fire.queued { box-shadow: 0 0 0 2px rgba(255, 216, 115, .8), 0 3px 10px rgba(0, 0, 0, .35); }
 
+/* market header: let the menu buttons wrap into tidy rows on phones */
+@media (max-width: 540px) {
+  .m-head { flex-wrap: wrap; align-items: flex-start; row-gap: 8px; }
+  .m-title { flex: 1 1 auto; min-width: 0; }
+  .m-head-btns {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    row-gap: 6px;
+  }
+  .m-head-btns .btn.small {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .m-head-btns .icon-btn {
+    width: 40px; height: 40px; min-width: 40px;
+  }
+  .m-head-btns .icon-btn svg { width: 20px; height: 20px; }
+}
+@media (max-width: 370px) {
+  .m-head-btns .btn.small { padding: 6px 8px; font-size: 12.5px; }
+  .m-title h2 { font-size: 18px; }
+}
+
 /* shipyard */
 .shipyard-panel { max-width: 720px; }
 .shipyard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
