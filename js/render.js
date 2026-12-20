@@ -75,6 +75,16 @@
       g.fillStyle = '#f3efe2';
       g.fillRect(x + w * 0.42, y - 1, w * 0.16, h + 2);
       g.fillRect(x - 1, y + h * 0.42, w + 2, h * 0.16);
+    } else if (nation === 'denmark') {
+      g.fillStyle = '#c60c30'; g.fillRect(x - 1, y - 2, w + 2, h + 4);
+      g.fillStyle = '#f5f1e6';
+      g.fillRect(x + w * 0.3, y - 2, w * 0.16, h + 4);
+      g.fillRect(x - 1, y + h * 0.42, w + 2, h * 0.16);
+    } else if (nation === 'pirates') {
+      g.fillStyle = '#1a1a1a'; g.fillRect(x - 1, y - 2, w + 2, h + 4);
+      g.fillStyle = '#f4ecd8';
+      g.beginPath(); g.arc(x + w * 0.5, y + h * 0.45, w * 0.18, 0, Math.PI * 2); g.fill();
+      g.fillRect(x + w * 0.46, y + h * 0.62, w * 0.08, h * 0.24);
     } else {
       g.fillStyle = '#e8722a'; g.fillRect(x - 1, y - 2, w + 2, h / 3 + 1);
       g.fillStyle = '#f5f1e6'; g.fillRect(x - 1, y + h / 3 - 1, w + 2, h / 3 + 1);
@@ -95,6 +105,10 @@
       inner = '<rect width="44" height="30" fill="#f1c232"/><rect width="44" height="8" fill="#b5222a"/><rect y="22" width="44" height="8" fill="#b5222a"/><rect x="16.5" y="10.5" width="11" height="9" fill="#8a1c1c"/>';
     } else if (nation === 'france') {
       inner = '<rect width="44" height="30" fill="#1f4fa0"/><rect x="18.5" width="7" height="30" fill="#f3efe2"/><rect y="11.5" width="44" height="7" fill="#f3efe2"/>';
+    } else if (nation === 'denmark') {
+      inner = '<rect width="44" height="30" fill="#c60c30"/><rect x="13" width="7" height="30" fill="#f5f1e6"/><rect y="11.5" width="44" height="7" fill="#f5f1e6"/>';
+    } else if (nation === 'pirates') {
+      inner = '<rect width="44" height="30" fill="#1a1a1a"/><circle cx="22" cy="13" r="6" fill="#f4ecd8"/><rect x="20.5" y="19" width="3" height="7" fill="#f4ecd8"/>';
     } else {
       inner = '<rect width="44" height="30" fill="#f5f1e6"/><rect width="44" height="10" fill="#e8722a"/><rect y="20" width="44" height="10" fill="#21468b"/>';
     }

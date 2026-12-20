@@ -42,13 +42,15 @@
       routes: [],
       _routeNextId: 0,
       charters: null,
-      company: null
+      company: null,
+      factions: null
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
     if (W.Routes) W.Routes.ensureState(st);
     if (W.Charters) W.Charters.ensureState(st);
     if (W.Company) W.Company.ensureState(st);
+    if (W.Factions) W.Factions.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -173,6 +175,10 @@
     if (W.Company) {
       W.Company.loadCompany(st, d.company);
       W.Company.ensureState(st);
+    }
+    if (W.Factions) {
+      W.Factions.loadFactions(st, d.factions);
+      W.Factions.ensureState(st);
     }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
@@ -361,6 +367,8 @@
       if (qty === 0) { deny('Not enough gold for even one ' + good.name + '.'); return; }
       const cmult = (W.Charters && typeof W.Charters.buyMult === 'function') ? W.Charters.buyMult(st, port.id) : 1;
       if (cmult !== 1) total = Math.round(total * cmult);
+      const fbuy = (W.Factions && typeof W.Factions.buyMult === 'function') ? W.Factions.buyMult(st, port.id) : 1;
+      if (fbuy !== 1) total = Math.round(total * fbuy);
       W.Ship.recordBuy(ship, goodId, qty, total);
       W.Econ.applyBuy(ps, qty);
       ship.gold -= total;
@@ -376,7 +384,9 @@
       const qty = all ? owned : Math.min(want, owned);
       if (qty <= 0) { deny('No ' + good.name + ' in your hold to sell.'); return; }
       const avg = W.Ship.costOf(ship, goodId);
-      const total = W.Econ.quoteSell(ps, good, qty);
+      let total = W.Econ.quoteSell(ps, good, qty);
+      const fsell = (W.Factions && typeof W.Factions.sellMult === 'function') ? W.Factions.sellMult(st, port.id) : 1;
+      if (fsell !== 1) total = Math.round(total * fsell);
       W.Econ.applySell(ps, qty);
       ship.gold += total;
       if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, goodId, qty);
@@ -394,6 +404,10 @@
     }
 
     W.Econ.notePrices(st, port.id);
+    if (W.Factions) {
+      const fid = W.Factions.portFaction(port.id);
+      if (fid) W.Factions.addRep(st, fid, 1, 'trade', true);
+    }
     UI.refreshMarket(st);
     if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(st.ship, 2, st);
     saveGame(false);
