@@ -115,6 +115,68 @@
     return '<svg viewBox="0 0 44 30" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>';
   };
 
+  function symbolSVG(id, color) {
+    const c = color || '#f4efe2';
+    switch (id) {
+      case 'anchor': return '<path d="M50 12 L50 82 M26 34 L74 34 M50 82 C24 82 20 56 34 50 M50 82 C76 82 80 56 66 50" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
+      case 'star': return '<polygon points="50,6 61,36 95,36 68,58 79,92 50,70 21,92 32,58 5,36 39,36" fill="' + c + '"/>';
+      case 'sun': return '<circle cx="50" cy="50" r="16" fill="' + c + '"/><g stroke="' + c + '" stroke-width="6" stroke-linecap="round"><line x1="50" y1="8" x2="50" y2="24"/><line x1="50" y1="76" x2="50" y2="92"/><line x1="8" y1="50" x2="24" y2="50"/><line x1="76" y1="50" x2="92" y2="50"/><line x1="20" y1="20" x2="32" y2="32"/><line x1="68" y1="68" x2="80" y2="80"/><line x1="80" y1="20" x2="68" y2="32"/><line x1="20" y1="80" x2="32" y2="68"/></g>';
+      case 'moon': return '<path d="M62 12 A34 34 0 1 0 62 88 A26 26 0 1 1 62 12 Z" fill="' + c + '"/>';
+      case 'lion': return '<circle cx="50" cy="44" r="24" fill="' + c + '"/><circle cx="38" cy="40" r="4" fill="#1a1a1a"/><circle cx="62" cy="40" r="4" fill="#1a1a1a"/><path d="M42 56 Q50 62 58 56" stroke="#1a1a1a" stroke-width="3" fill="none"/>';
+      case 'skull': return '<circle cx="50" cy="40" r="24" fill="' + c + '"/><rect x="34" y="58" width="32" height="22" rx="6" fill="' + c + '"/><circle cx="40" cy="38" r="5" fill="#1a1a1a"/><circle cx="60" cy="38" r="5" fill="#1a1a1a"/><rect x="42" y="62" width="4" height="12" fill="#1a1a1a"/><rect x="50" y="62" width="4" height="12" fill="#1a1a1a"/><rect x="58" y="62" width="4" height="12" fill="#1a1a1a"/>';
+      case 'crown': return '<path d="M18 72 L18 40 L34 56 L50 24 L66 56 L82 40 L82 72 Z" fill="' + c + '"/>';
+      case 'swords': return '<g stroke="' + c + '" stroke-width="6" stroke-linecap="round"><line x1="20" y1="20" x2="80" y2="80"/><line x1="80" y1="20" x2="20" y2="80"/><rect x="44" y="44" width="12" height="12" fill="' + c + '"/></g>';
+      case 'wheel': return '<circle cx="50" cy="50" r="30" fill="none" stroke="' + c + '" stroke-width="8"/><circle cx="50" cy="50" r="8" fill="' + c + '"/><g stroke="' + c + '" stroke-width="6"><line x1="50" y1="20" x2="50" y2="80"/><line x1="20" y1="50" x2="80" y2="50"/><line x1="28" y1="28" x2="72" y2="72"/><line x1="72" y1="28" x2="28" y2="72"/></g>';
+      case 'compass': return '<circle cx="50" cy="50" r="34" fill="none" stroke="' + c + '" stroke-width="6"/><polygon points="50,20 58,50 50,80 42,50" fill="' + c + '"/>';
+      case 'parrot': return '<path d="M30 70 Q20 40 40 24 Q60 12 74 30 Q84 44 70 60 Q60 68 44 66" fill="' + c + '"/><circle cx="62" cy="30" r="4" fill="#1a1a1a"/>';
+      case 'palm': return '<rect x="46" y="40" width="8" height="46" fill="' + c + '"/><path d="M50 40 Q20 30 24 12 Q40 28 50 40 Q60 28 76 12 Q80 30 50 40" fill="' + c + '"/>';
+      case 'snake': return '<path d="M20 70 Q30 40 50 40 Q70 40 70 24 Q70 12 58 12" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="58" cy="12" r="6" fill="' + c + '"/>';
+      case 'bull': return '<ellipse cx="50" cy="54" rx="26" ry="20" fill="' + c + '"/><path d="M28 40 Q18 24 30 20 M72 40 Q82 24 70 20" stroke="' + c + '" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="42" cy="50" r="3" fill="#1a1a1a"/><circle cx="58" cy="50" r="3" fill="#1a1a1a"/>';
+      case 'eagle': return '<path d="M50 20 L70 40 L90 34 L74 56 L50 80 L26 56 L10 34 L30 40 Z" fill="' + c + '"/>';
+      case 'fleur': return '<path d="M50 10 Q62 26 50 40 Q38 26 50 10 M30 44 Q44 52 50 70 Q56 52 70 44 Q60 60 50 86 Q40 60 30 44" fill="' + c + '"/>';
+      case 'cannon': return '<rect x="20" y="44" width="60" height="22" rx="6" fill="' + c + '"/><circle cx="26" cy="68" r="8" fill="' + c + '"/><circle cx="74" cy="68" r="8" fill="' + c + '"/><rect x="74" y="38" width="12" height="12" rx="3" fill="' + c + '"/>';
+      case 'chest': return '<rect x="22" y="40" width="56" height="36" rx="6" fill="' + c + '"/><rect x="22" y="34" width="56" height="12" rx="4" fill="' + c + '"/><rect x="44" y="46" width="12" height="10" fill="#1a1a1a"/>';
+      case 'mermaid': return '<circle cx="50" cy="26" r="12" fill="' + c + '"/><path d="M50 38 L40 58 L30 86 L70 86 L60 58 Z" fill="' + c + '"/>';
+      case 'shell': return '<path d="M50 16 L74 60 Q50 84 26 60 Z" fill="' + c + '"/><path d="M50 16 L50 80" stroke="#1a1a1a" stroke-width="3"/>';
+      case 'cross': return '<rect x="40" y="16" width="20" height="68" fill="' + c + '"/><rect x="20" y="36" width="60" height="20" fill="' + c + '"/>';
+      case 'diamond': return '<polygon points="50,12 84,50 50,88 16,50" fill="' + c + '"/>';
+      case 'lightning': return '<polygon points="58,8 34,52 50,52 42,92 74,44 58,44" fill="' + c + '"/>';
+      case 'heart': return '<path d="M50 86 Q16 60 16 36 Q16 16 34 16 Q50 16 50 32 Q50 16 66 16 Q84 16 84 36 Q84 60 50 86 Z" fill="' + c + '"/>';
+      case 'turtle': return '<ellipse cx="50" cy="52" rx="26" ry="20" fill="' + c + '"/><circle cx="78" cy="52" r="10" fill="' + c + '"/><circle cx="82" cy="49" r="2" fill="#1a1a1a"/>';
+      case 'whale': return '<path d="M16 56 Q30 30 56 40 Q76 46 84 34 L84 70 Q70 60 56 60 Q30 66 16 56 Z" fill="' + c + '"/>';
+      default: return '<circle cx="50" cy="50" r="20" fill="' + c + '"/>';
+    }
+  }
+
+  R.companyFlagSVG = function (flag) {
+    const f = flag || {};
+    const field = f.field || '#1f3b73';
+    const stripe = f.stripe || '#d4a017';
+    const symbol = f.symbol || 'anchor';
+    const symbolColor = f.symbolColor || '#f4efe2';
+    const layout = f.layout || 'plain';
+    let inner = '<rect width="120" height="80" fill="' + field + '"/>';
+    if (layout === 'stripes2') inner += '<rect y="26" width="120" height="28" fill="' + stripe + '"/>';
+    else if (layout === 'cross') { inner += '<rect x="50" width="20" height="80" fill="' + stripe + '"/><rect y="30" width="120" height="20" fill="' + stripe + '"/>'; }
+    else if (layout === 'quartered') { inner += '<rect width="60" height="40" fill="' + stripe + '"/><rect x="60" y="40" width="60" height="40" fill="' + stripe + '"/>'; }
+    else if (layout === 'diagonal') inner += '<polygon points="0,0 120,0 0,80" fill="' + stripe + '"/>';
+    else if (layout === 'chevron') inner += '<polygon points="0,0 60,40 0,80" fill="' + stripe + '"/><polygon points="120,0 60,40 120,80" fill="' + stripe + '"/>';
+    inner += '<g transform="translate(60,40) scale(0.42) translate(-50,-50)">' + symbolSVG(symbol, symbolColor) + '</g>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid meet">' + inner + '</svg>';
+  };
+
+  R.symbolSVG = symbolSVG;
+  R.companyFlagImage = function (flag) {
+    R._flagImg = R._flagImg || {};
+    const key = JSON.stringify(flag || {});
+    if (R._flagImg[key]) return R._flagImg[key];
+    const img = new Image();
+    const svg = R.companyFlagSVG(flag);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    R._flagImg[key] = img;
+    return img;
+  };
+
   /* ---------- cities: real towns drawn on the islands near each port ---------- */
   const CITY = {
     small: { w: 62, h: 62, rows: 1, church: false, fort: false, wall: false },
@@ -394,19 +456,23 @@
     g.beginPath(); g.arc(-8, 0, 2.6, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(17, 0, 2.2, 0, Math.PI * 2); g.fill();
 
-    /* stern pennant */
+    /* stern company flag */
     const wv = Math.sin(t * 6) * 3;
     g.strokeStyle = pal.pole; g.lineWidth = 2.6;
     g.beginPath(); g.moveTo(-42, 0); g.lineTo(-58, 0); g.stroke();
-    g.beginPath();
-    g.moveTo(-48, 0); g.lineTo(-72, -9 + wv); g.lineTo(-72, 8 + wv); g.closePath();
-    g.fillStyle = pal.pennant; g.fill();
-    g.strokeStyle = pal.pennantEdge; g.lineWidth = 1.4; g.stroke();
+    const fx = -74, fy = -9 + wv, fw = 26, fh = 17;
+    const flagImg = (ship && ship.flag && typeof R.companyFlagImage === 'function') ? R.companyFlagImage(ship.flag) : null;
+    if (flagImg && flagImg.complete && flagImg.naturalWidth) {
+      g.drawImage(flagImg, fx, fy, fw, fh);
+    } else {
+      g.fillStyle = pal.pennant; g.fillRect(fx, fy, fw, fh);
+    }
+    g.strokeStyle = 'rgba(20,12,6,0.72)'; g.lineWidth = 1.2; g.strokeRect(fx, fy, fw, fh);
 
     g.restore();
   }
 
-  function drawShip(g, ship, t) { drawVessel(g, ship, t, MERCHANT); }
+  function drawShip(g, ship, t) { drawVessel(g, ship, t, (ship && ship.palette) ? ship.palette : MERCHANT); }
 
   function drawPirate(g, p, t) {
     /* a sunken ship sinks and fades out */
