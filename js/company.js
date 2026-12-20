@@ -5,6 +5,7 @@
   const CO = {};
 
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
+  function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
 
   function currentState() {
     const G = W.game; return (G && G.state && G.state.ship) ? G.state : null;
@@ -114,6 +115,7 @@
         if (co.ledger.recent.length > 10) co.ledger.recent.length = 10;
       }
     }
+    // flat aliases from older saves
     if (isFinite(raw.tradeEarned)) co.ledger.trade = Math.max(co.ledger.trade, Math.floor(+raw.tradeEarned));
     if (isFinite(raw.routeEarned)) co.ledger.routes = Math.max(co.ledger.routes, Math.floor(+raw.routeEarned));
     if (isFinite(raw.charterEarned)) co.ledger.charters = Math.max(co.ledger.charters, Math.floor(+raw.charterEarned));
@@ -136,6 +138,7 @@
       const officer = route ? (route.captain || 'You') : (idx === st.activeShip ? 'You' : '—');
       return {
         index: idx,
+        name: (ship && ship.name) ? ship.name : (t.name + ' ' + (idx + 1)),
         type: t.id,
         typeName: t.name,
         holdUsed: (W.Ship && typeof W.Ship.cargoUsed === 'function') ? W.Ship.cargoUsed(ship) : Object.keys(ship.cargo || {}).reduce(function (a, k) { return a + (ship.cargo[k] || 0); }, 0),
@@ -221,6 +224,7 @@
     };
   }
 
+  // public API
   CO.ensureState = ensureState;
   CO.freshState = freshState;
   CO.saveCompany = saveCompany;
