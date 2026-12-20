@@ -31,9 +31,10 @@
       if (seen[r.shipIndex]) return;
       seen[r.shipIndex] = true;
       if (!Array.isArray(r.log)) r.log = [];
+      if (!Array.isArray(r.escorts)) r.escorts = [];
+      r.escorts = r.escorts.filter(function (idx) { return isFinite(idx) && idx >= 0 && idx < (st.ships || []).length; });
       if (!isFinite(r.profit)) r.profit = 0;
       if (r.status !== 'paused') r.status = 'running';
-      // gate: a route stopping at a port without a Trade Office must pause
       const needsOffice = (r.stops || []).some(function (s) { return !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')); });
       if (needsOffice) {
         r.status = 'paused';
@@ -122,7 +123,7 @@
       destPort: stops[stops.length > 1 ? 1 : 0].portId,
       destStopIndex: stops.length > 1 ? 1 : 0,
       pos: { x: ship.x, y: ship.y },
-      log: [], profit: 0
+      log: [], profit: 0, escorts: []
     };
     st.routes.push(route);
     return { ok: true, route: route, msg: 'Route "' + name + '" created.' };
@@ -184,23 +185,32 @@
   }
 
   R.rollEvent = function (route, st, ship, fromId, toId) {
+    if (W.Captains && typeof W.Captains.addXp === 'function') {
+      W.Captains.addXp(ship, 5, st);
+      if (route.captain && W.Tavern && W.Tavern.hasOfficer && W.Tavern.hasOfficer(route.captain)) W.Captains.addXp(route.captain, 5, st);
+    }
     const nav = route.captain === 'navigator' && hasOfficer('navigator');
     const pirateChance = nav ? 0.04 : 0.10;
     const stormChance = 0.08;
     const r = Math.random();
-    if (r < pirateChance) {
+    if (r < pirateChance && Array.isArray(route.escorts) && route.escorts.length) {
+      const ships = route.escorts.map(function (idx) { return st.ships[idx]; }).filter(Boolean);
+      const res = (W.Combat && typeof W.Combat.fightGroup === 'function') ? W.Combat.fightGroup(ships, { name: 'Sea Wolf', power: 12 + Math.floor(Math.random() * 9) }, st, Math.random) : { msg: 'Escorts fought off the pirates.' };
+      route.log.push(res.msg);
+      if (res.win && W.Captains) {
+        ships.forEach(function (s) { W.Captains.addXp(s, 15, st); });
+      }
+    } else if (r < pirateChance) {
       const loss = Math.min(st.ship.gold, Math.round(20 + Math.random() * 40));
       st.ship.gold = Math.max(0, st.ship.gold - loss);
       route.profit -= loss;
       route.log.push('Pirates waylaid the ship: lost ' + loss + ' gold.');
-      // maybe lose one cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length) {
         const g = keys[Math.floor(Math.random() * keys.length)];
         if (ship.cargo[g] > 0) { ship.cargo[g] -= 1; if (ship.cargo[g] <= 0) delete ship.cargo[g]; route.log.push('Lost 1 ' + (W.Goods.byId[g] ? W.Goods.byId[g].name : g) + ' to pirates.'); }
       }
     } else if (r < pirateChance + stormChance) {
-      // storm: lose a little cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length && Math.random() < 0.5) {
         const g = keys[Math.floor(Math.random() * keys.length)];
@@ -276,7 +286,6 @@
     const stop = route.stops[route.currentStop];
     const port = portById(stop.portId);
     if (!port) return;
-    // wages
     const wage = Math.max(0, Math.floor(ship.crew || 0) * 1);
     if (wage > 0) {
       st.ship.gold = Math.max(0, st.ship.gold - wage);
@@ -350,6 +359,7 @@
           };
         }),
         shipIndex: r.shipIndex, captain: r.captain, status: r.status,
+        escorts: Array.isArray(r.escorts) ? r.escorts.slice() : [],
         currentStop: r.currentStop, phase: r.phase, pendingProcess: !!r.pendingProcess,
         legElapsed: r.legElapsed, legDuration: r.legDuration,
         originPort: r.originPort, destPort: r.destPort, destStopIndex: r.destStopIndex,
@@ -375,6 +385,7 @@
         name: (typeof r.name === 'string' && r.name.trim()) ? r.name.trim().slice(0, 40) : ('Route ' + (st.routes.length + 1)),
         stops: stops, shipIndex: shipIndex,
         captain: (typeof r.captain === 'string') ? r.captain : '',
+        escorts: Array.isArray(r.escorts) ? r.escorts.filter(function (idx) { return isFinite(idx) && idx >= 0 && idx < (st.ships || []).length; }) : [],
         status: (r.status === 'paused') ? 'paused' : 'running',
         currentStop: isFinite(r.currentStop) ? W.clamp(Math.floor(+r.currentStop), 0, stops.length - 1) : 0,
         phase: (r.phase === 'traveling') ? 'traveling' : 'processing',
@@ -402,13 +413,44 @@
       st.routes.push(route);
     });
     st._routeNextId = Math.max(st._routeNextId || 0, maxId);
-    // one ship one route safety
     const seen = {};
     st.routes = st.routes.filter(function (r) {
       if (seen[r.shipIndex]) return false;
       seen[r.shipIndex] = true;
       return true;
     });
+  };
+
+  R.assignEscort = function (st, routeId, shipIndex) {
+    R.ensureState(st);
+    const route = R.byId(st, routeId);
+    if (!route) return { ok: false, msg: 'Route not found.' };
+    shipIndex = Math.floor(+shipIndex);
+    if (shipIndex < 0 || shipIndex >= (st.ships || []).length) return { ok: false, msg: 'Ship not found.' };
+    if (shipIndex === st.activeShip) return { ok: false, msg: 'Cannot escort with your active ship.' };
+    const ship = st.ships[shipIndex];
+    const guns = (W.Upgrades && typeof W.Upgrades.guns === 'function') ? W.Upgrades.guns(ship) : (ship.baseGuns || 0);
+    if (guns <= 0) return { ok: false, msg: 'That ship has no guns.' };
+    for (let i = 0; i < st.routes.length; i++) {
+      if (st.routes[i].shipIndex === shipIndex) return { ok: false, msg: 'That ship is already on a route.' };
+    }
+    if (route.escorts.indexOf(shipIndex) >= 0) return { ok: false, msg: 'Already an escort.' };
+    route.escorts.push(shipIndex);
+    if (W.Autonomous && typeof W.Autonomous.clearStance === 'function') W.Autonomous.clearStance(ship);
+    return { ok: true, msg: 'Escort assigned.' };
+  };
+
+  R.removeEscort = function (st, routeId, shipIndex) {
+    const route = R.byId(st, routeId);
+    if (!route) return { ok: false, msg: 'Route not found.' };
+    route.escorts = (route.escorts || []).filter(function (idx) { return idx !== shipIndex; });
+    return { ok: true, msg: 'Escort removed.' };
+  };
+
+  R.escortsOf = function (st, routeId) {
+    const route = R.byId(st, routeId);
+    if (!route) return [];
+    return (route.escorts || []).map(function (idx) { return st.ships[idx]; }).filter(Boolean);
   };
 
   W.Routes = R;

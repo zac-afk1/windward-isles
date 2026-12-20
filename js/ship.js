@@ -7,7 +7,6 @@
   S.MAX_SPEED = 155;
   S.TURN_RATE = 2.5;
 
-  /* per-ship defaults fall back to these when no type is known */
   S.typeDefaults = function (typeId) {
     if (W.Ships && W.Ships.byId && W.Ships.byId[typeId]) return W.Ships.byId[typeId];
     return { baseCap: W.CARGO_CAP, baseMaxHull: 100, baseMaxCrew: W.MAX_CREW, baseSpeed: S.MAX_SPEED, turnRate: S.TURN_RATE, baseGuns: 0 };
@@ -35,27 +34,21 @@
   };
   S.cargoFree = function (ship) { return Math.max(0, ship.cap - S.cargoUsed(ship)); };
 
-  /* ---------- price tracker: average price paid for the goods in the hold ---------- */
-
-  /* Average paid per unit for a good you still hold, or null when you hold none */
   S.costOf = function (ship, goodId) {
     if (!ship.cost) return null;
     const c = ship.cost[goodId];
     return (isFinite(c) && c > 0) ? c : null;
   };
 
-  /* Call BEFORE adding qty to cargo. More of the same good at a new price blends the average. */
   S.recordBuy = function (ship, goodId, qty, total) {
     if (!(qty > 0)) return;
     if (!ship.cost) ship.cost = {};
     const held = ship.cargo[goodId] || 0;
     const old = S.costOf(ship, goodId);
-    /* cargo from an old save has no record: count those units at this trade's price */
     const base = held > 0 ? (old == null ? total / qty : old) : 0;
     ship.cost[goodId] = Math.round(((held * base + total) / (held + qty)) * 100) / 100;
   };
 
-  /* Call AFTER taking goods out of cargo. Selling all of the stock clears the record. */
   S.recordSell = function (ship, goodId, left) {
     if (!ship.cost) return;
     if (left <= 0) delete ship.cost[goodId];
@@ -63,7 +56,6 @@
 
   S.crewFactor = function (ship) { const mc = ship.maxCrew || W.MAX_CREW; return 0.72 + 0.28 * Math.min(1, ship.crew / mc); };
 
-  /* Wind blows toward wind.dir. Tailwind fills the sails, headwind slows the ship. */
   S.windFactor = function (heading, wind) {
     const dot = Math.cos(heading - wind.dir);
     return dot >= 0 ? 0.86 + 0.34 * dot : 0.86 + 0.48 * dot;
@@ -75,7 +67,6 @@
     return 'against';
   };
 
-  /* ctrl = { point: {x,y}|null (steer toward this world point), steer: -1|0|1 } */
   S.update = function (ship, dt, ctrl, wind, world) {
     const ev = { hit: false, damage: 0, reachedTarget: false };
     if (ship.scrapCd > 0) ship.scrapCd -= dt;
@@ -111,20 +102,18 @@
     }
     ship.heading = W.normAngle(ship.heading);
 
-    /* speed */
     const shallow = world.shallowAt(ship.x, ship.y);
     const hullF = ship.hull < 25 ? 0.72 : 1;
     const sailUp = 1 + 0.06 * ((ship.up && ship.up.sails) || 0);
+    const copperUp = 1 + 0.04 * ((ship.up && ship.up.copper) || 0);
     const baseSpeed = ship.maxSpeed || ship.baseSpeed || S.MAX_SPEED;
-    const targetSpeed = baseSpeed * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF * sailUp;
-    /* the ship sails only with a course set or while the helm is held; otherwise it drifts to a stop */
+    const targetSpeed = baseSpeed * ship.sail * S.windFactor(ship.heading, wind) * S.crewFactor(ship) * (shallow ? 0.74 : 1) * hullF * sailUp * copperUp;
     const active = turning || !!ctrl.steer;
     const wanted = active ? targetSpeed : 0;
     const rate = wanted < ship.speed ? 2.2 : 1.5;
     ship.speed += (wanted - ship.speed) * Math.min(1, dt * rate);
     if (ship.speed < 0.4 && !active) ship.speed = 0;
 
-    /* move with simple coast sliding */
     const step = ship.speed * dt;
     const nx = ship.x + Math.cos(ship.heading) * step;
     const ny = ship.y + Math.sin(ship.heading) * step;

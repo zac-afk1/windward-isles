@@ -20,6 +20,22 @@
     {
       id: 'sails', name: 'Better sails', max: 2, costs: [400, 650],
       desc: 'Makes your ship 6% faster each level, in any wind.'
+    },
+    {
+      id: 'cannons', name: 'Better cannons', max: 2, costs: [600, 1100],
+      desc: 'Adds 3 to your fight strength each level.'
+    },
+    {
+      id: 'armor', name: 'Reinforced hull', max: 2, costs: [500, 900],
+      desc: 'Adds 10 to your maximum hull each level.'
+    },
+    {
+      id: 'copper', name: 'Copper bottom', max: 2, costs: [450, 850],
+      desc: 'Makes your ship 4% faster each level.'
+    },
+    {
+      id: 'quarters', name: 'Extra crew quarters', max: 2, costs: [400, 750],
+      desc: 'Adds 5 to your maximum crew each level.'
     }
   ];
   U.LIST = LIST;
@@ -47,12 +63,18 @@
   };
   U.maxHullFor = function (ship, hullLevel) {
     if (typeof ship === 'number') { hullLevel = ship; ship = null; }
-    return U.baseMaxHull(ship) + 15 * (hullLevel || 0);
+    const armor = (ship && ship.up) ? (ship.up.armor || 0) : 0;
+    return U.baseMaxHull(ship) + 15 * (hullLevel || 0) + 10 * armor;
   };
+  U.maxCrewFor = function (ship, quartersLevel) {
+    if (typeof ship === 'number') { quartersLevel = ship; ship = null; }
+    const base = (ship && isFinite(ship.baseMaxCrew)) ? ship.baseMaxCrew : 20;
+    return base + 5 * (quartersLevel || 0);
+  };
+  U.copperFactor = function (ship) { return 1 + 0.04 * U.levelOf(ship, 'copper'); };
 
-  /* Read upgrade levels from a save and set cargo space and maximum hull */
   U.loadShip = function (ship, s) {
-    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
+    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0, cannons: 0, armor: 0, copper: 0, quarters: 0 };
     if (s && s.up && typeof s.up === 'object') {
       LIST.forEach(function (def) {
         ship.up[def.id] = W.clamp(Math.floor(+s.up[def.id] || 0), 0, def.max);
@@ -66,6 +88,7 @@
     if (s && isFinite(s.baseGuns)) ship.baseGuns = +s.baseGuns;
     ship.cap = U.capFor(ship, ship.up.hold);
     ship.maxHull = U.maxHullFor(ship, ship.up.hull);
+    ship.maxCrew = U.maxCrewFor(ship, ship.up.quarters);
     if (s && isFinite(s.maxCrew)) ship.maxCrew = +s.maxCrew;
     if (s && isFinite(s.maxSpeed)) ship.maxSpeed = +s.maxSpeed;
   };
@@ -73,7 +96,6 @@
   U.fightStrength = function (ship) { return 4 * U.levelOf(ship, 'guns'); };
   U.damageFactor = function (ship) { return Math.max(0.55, 1 - 0.08 * U.levelOf(ship, 'guns')); };
 
-  /* Buy one level of an upgrade. Returns { ok, msg }. */
   U.buy = function (ship, id) {
     const def = U.byId[id];
     if (!def) return { ok: false, msg: 'Unknown upgrade.' };
@@ -95,6 +117,17 @@
       msg = 'Bought ' + def.name + ' (level ' + n + '). Maximum hull is now ' + ship.maxHull + '.';
     } else if (id === 'guns') {
       msg = 'Bought ' + def.name + ' (level ' + n + '). Your guns now add ' + (4 * n) + ' in a fight.';
+    } else if (id === 'cannons') {
+      msg = 'Bought ' + def.name + ' (level ' + n + '). Your fight strength rises by ' + (3 * n) + '.';
+    } else if (id === 'armor') {
+      ship.maxHull = U.maxHullFor(ship, ship.up.hull);
+      ship.hull = Math.min(ship.maxHull, ship.hull + 10);
+      msg = 'Bought ' + def.name + ' (level ' + n + '). Maximum hull is now ' + ship.maxHull + '.';
+    } else if (id === 'quarters') {
+      ship.maxCrew = U.maxCrewFor(ship, n);
+      msg = 'Bought ' + def.name + ' (level ' + n + '). Maximum crew is now ' + ship.maxCrew + '.';
+    } else if (id === 'copper') {
+      msg = 'Bought ' + def.name + ' (level ' + n + '). Your ship is now ' + (4 * n) + '% faster.';
     } else {
       msg = 'Bought ' + def.name + ' (level ' + n + '). Your ship is now ' + (6 * n) + '% faster.';
     }
