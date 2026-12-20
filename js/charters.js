@@ -221,6 +221,10 @@
     st.ship.gold += ch.rewardGold;
     if (W.Company && typeof W.Company.recordCharter === 'function') W.Company.recordCharter(st, ch.rewardGold, 'Charter complete in ' + (port ? port.name : 'port') + ': +' + fmt(ch.rewardGold) + ' gold.');
     st.charters.reputation[ch.portId] = (st.charters.reputation[ch.portId] || 0) + ch.rewardRep;
+    if (W.Factions && typeof W.Factions.addRep === 'function') {
+      const fid = W.Factions.portFaction(ch.portId);
+      if (fid) W.Factions.addRep(st, fid, ch.rewardRep || 2, 'charter', true);
+    }
     st.charters.completedCounts[ch.portId] = (st.charters.completedCounts[ch.portId] || 0) + 1;
     logLine(st, 'Charter complete in ' + (port ? port.name : 'port') + ': +' + fmt(ch.rewardGold) + ' gold, +' + ch.rewardRep + ' rep.');
     toast('Charter complete: +' + fmt(ch.rewardGold) + ' gold, +' + ch.rewardRep + ' reputation.', 'ok', 4200);

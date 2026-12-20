@@ -112,6 +112,7 @@
     const loot = Math.round(60 + p.power * 9 + Math.random() * 45);
     ship.gold += loot;
     if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(ship, 40, st);
+    if (W.Factions && typeof W.Factions.addRep === 'function') W.Factions.addRep(st, 'pirates', -5, 'battle', true);
     p.dead = true; p.sinkT = 1.4; p.state = 'sunk'; p.speed = 0; p.hot = false;
     finish(st, p, 'win');
     if (B.cb.toast) B.cb.toast('You sank the ' + p.name + '! Loot: +' + W.fmt(loot) + ' gold.', 'ok', 4200);
@@ -278,7 +279,7 @@
       if (aimNow.inRange && aimNow.broadside) {
         b.helm = false;
       } else {
-        b.helm = true;
+        b.helm = false;
       }
       if (b.helm) {
         let wantH;

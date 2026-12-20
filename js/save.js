@@ -31,6 +31,7 @@
         routes: (W.Routes && W.Routes.saveRoutes) ? W.Routes.saveRoutes(st) : (st.routes || []),
         charters: (W.Charters && W.Charters.saveCharters) ? W.Charters.saveCharters(st) : (st.charters || null),
         company: (W.Company && W.Company.saveCompany) ? W.Company.saveCompany(st) : (st.company || null),
+        factions: (W.Factions && W.Factions.saveFactions) ? W.Factions.saveFactions(st) : (st.factions || null),
         day: st.day,
         clock: st.clock,
         markets: st.markets,
@@ -64,7 +65,7 @@
       if (!d || d.v !== 1 || !d.ship) return null;
       return d;
     } catch (e) {
-      return null;
+      return false;
     }
   };
 
