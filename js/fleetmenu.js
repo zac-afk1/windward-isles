@@ -136,6 +136,49 @@
         F.render();
         return;
       }
+      if (act === 'stance') {
+        sfx('click');
+        const G = game(); const st = G && G.state;
+        const ship = st && st.ships ? st.ships[idx] : null;
+        const mode = btn.getAttribute('data-mode');
+        if (!ship || !W.Autonomous) { sfx('deny'); return; }
+        if (mode === 'clear') W.Autonomous.clearStance(ship);
+        else if (mode === 'patrol') W.Autonomous.setStance(ship, 'patrol', 0);
+        else if (mode === 'hunt') W.Autonomous.setStance(ship, 'hunt', 0);
+        else if (mode === 'escort') {
+          const sel = F.els.screen.querySelector('select[data-field="estance"][data-idx="' + idx + '"]');
+          const rid = sel ? sel.value : '';
+          if (!rid) { if (W.UI && W.UI.toast) W.UI.toast('Choose a route first.', 'warn'); sfx('deny'); return; }
+          W.Autonomous.setStance(ship, 'escort', +rid);
+        }
+        saveGame();
+        F.render();
+        return;
+      }
+      if (act === 'escassign') {
+        sfx('click');
+        const G = game(); const st = G && G.state;
+        const sel = F.els.screen.querySelector('select[data-field="escortroute"][data-idx="' + idx + '"]');
+        const rid = sel ? sel.value : '';
+        if (!rid) { if (W.UI && W.UI.toast) W.UI.toast('Choose a route first.', 'warn'); sfx('deny'); return; }
+        const r = W.Routes ? W.Routes.assignEscort(st, +rid, idx) : { ok: false, msg: 'Routes unavailable.' };
+        if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
+        else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot assign.', 'warn'); sfx('deny'); }
+        saveGame();
+        F.render();
+        return;
+      }
+      if (act === 'escremove') {
+        sfx('click');
+        const G = game(); const st = G && G.state;
+        const rid = btn.getAttribute('data-rid');
+        const r = W.Routes ? W.Routes.removeEscort(st, +rid, idx) : { ok: false, msg: 'Routes unavailable.' };
+        if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
+        else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot remove.', 'warn'); sfx('deny'); }
+        saveGame();
+        F.render();
+        return;
+      }
       if (act === 'routes') {
         sfx('click');
         F.hide(true);
@@ -195,6 +238,10 @@
         h += '<p>Hold: ' + sh.holdUsed + ' / ' + sh.holdCap + '</p>';
         h += '<p>Captain: ' + sh.captain + '</p>';
         h += '<p>Status: ' + sh.status + '</p>';
+        h += '<p>Fight: ' + (sh.strength || 0) + '</p>';
+        h += '<p>Captain level ' + (sh.captainLevel || 1) + ' · ' + ((W.Captains && W.Captains.progressText) ? W.Captains.progressText(sh.xp) : (sh.xp + ' XP')) + '</p>';
+        if (sh.stance) h += '<p>Stance: ' + sh.stance + (sh.escortRouteId ? ' route ' + sh.escortRouteId : '') + '</p>';
+        if (sh.fightLog && sh.fightLog.length) h += '<p class="fleet-log">' + sh.fightLog[0] + '</p>';
         h += '</div>';
         h += '<div class="fleet-actions">';
         h += '<button class="btn small ghost" data-act="rename" data-idx="' + sh.index + '">Rename</button>';
@@ -208,6 +255,26 @@
           });
           h += '</select>';
           h += '<button class="btn small primary" data-act="assign" data-idx="' + sh.index + '"' + (routes.length ? '' : ' disabled') + '>Assign</button>';
+        }
+        if (!sh.onRoute && (sh.strength || 0) > 0) {
+          const guns = (W.Upgrades && W.Upgrades.guns) ? W.Upgrades.guns(st.ships[sh.index]) : 0;
+          if (guns > 0) {
+            h += '<div class="fleet-stance">';
+            h += '<select data-field="escortroute" data-idx="' + sh.index + '"><option value="">Escort a route…</option>';
+            routes.forEach(function (r) { h += '<option value="' + r.id + '">' + r.name + '</option>'; });
+            h += '</select>';
+            h += '<button class="btn small" data-act="escassign" data-idx="' + sh.index + '"' + (routes.length ? '' : ' disabled') + '>Escort route</button>';
+            h += '</div>';
+            h += '<div class="fleet-stance">';
+            h += '<select data-field="estance" data-idx="' + sh.index + '"><option value="">Escort route (auto)…</option>';
+            routes.forEach(function (r) { h += '<option value="' + r.id + '">' + r.name + '</option>'; });
+            h += '</select>';
+            h += '<button class="btn small" data-act="stance" data-mode="escort" data-idx="' + sh.index + '">Set</button>';
+            h += '<button class="btn small ghost" data-act="stance" data-mode="patrol" data-idx="' + sh.index + '">Patrol</button>';
+            h += '<button class="btn small ghost" data-act="stance" data-mode="hunt" data-idx="' + sh.index + '">Hunt</button>';
+            if (sh.stance) h += '<button class="btn small ghost" data-act="stance" data-mode="clear" data-idx="' + sh.index + '">Clear</button>';
+            h += '</div>';
+          }
         }
         if (!sh.active && !onRoute) {
           h += '<button class="btn small primary" data-act="switch" data-idx="' + sh.index + '">Sail this ship</button>';
@@ -224,6 +291,16 @@
       h += '<div class="fleet-actions"><button class="btn small primary" data-act="routes">Manage routes</button></div>';
     } else {
       h += '<div class="fleet-actions" style="margin-top:8px;"><button class="btn small ghost" data-act="routes">Manage routes</button></div>';
+      h += '<h3>Escorts by route</h3>';
+      routes.forEach(function (r) {
+        const escs = (r.escorts || []).map(function (idx) { return st.ships[idx]; }).filter(Boolean);
+        if (!escs.length) return;
+        h += '<p><b>' + r.name + '</b>: ' + escs.map(function (s) { return s.name; }).join(', ') + '</p>';
+        escs.forEach(function (s, i) {
+          const idx = r.escorts[i];
+          h += '<button class="btn small ghost" data-act="escremove" data-rid="' + r.id + '" data-idx="' + idx + '">Remove ' + s.name + '</button> ';
+        });
+      });
     }
 
     F.els.body.innerHTML = h;
