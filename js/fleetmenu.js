@@ -291,6 +291,10 @@
       h += '<div class="fleet-actions"><button class="btn small primary" data-act="routes">Manage routes</button></div>';
     } else {
       h += '<div class="fleet-actions" style="margin-top:8px;"><button class="btn small ghost" data-act="routes">Manage routes</button></div>';
+    }
+
+    // escorts grouped under routes
+    if (routes.length) {
       h += '<h3>Escorts by route</h3>';
       routes.forEach(function (r) {
         const escs = (r.escorts || []).map(function (idx) { return st.ships[idx]; }).filter(Boolean);
