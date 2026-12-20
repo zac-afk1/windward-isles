@@ -1,4 +1,4 @@
-/* Windward · Shipyard: unlock, buy, switch and sell ships */
+/* Windward · Shipyard */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
@@ -8,6 +8,8 @@
   function sfx(name) { try { if (W.Audio && W.Audio.play) W.Audio.play(name); } catch (e) {} }
   function saveGame() { try { if (W.Save && W.Save.save && W.game && W.game.state) W.Save.save(W.game.state); } catch (e) {} }
   function game() { return W.game || null; }
+  function fmt(n) { if (typeof W.fmt === 'function') return W.fmt(n); return String(Math.round(n)); }
+  function portName(id) { const p = W.Ports && W.Ports.byId ? W.Ports.byId[id] : null; return p ? p.name : 'port'; }
 
   function addHeaderButton() {
     const head = document.querySelector('#market-screen .m-head-btns');
@@ -17,10 +19,16 @@
     btn.id = 'btn-shipyard';
     btn.className = 'btn small ghost shipyard-open-btn';
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Open the shipyard');
-    btn.innerHTML = 'Shipyard <span id="shipyard-badge" class="shipyard-badge hidden">0</span>';
+    btn.setAttribute('aria-label', 'Open shipyard');
+    btn.innerHTML = 'Shipyard';
     btn.addEventListener('click', function () { sfx('click'); Y.show(); });
-    head.insertBefore(btn, head.firstChild);
+    const companyBtn = $('btn-company');
+    if (companyBtn && companyBtn.parentNode === head) head.insertBefore(btn, companyBtn.nextSibling);
+    else {
+      const fleetBtn = $('btn-fleet');
+      if (fleetBtn && fleetBtn.parentNode === head) head.insertBefore(btn, fleetBtn.nextSibling);
+      else head.insertBefore(btn, head.firstChild);
+    }
     return true;
   }
 
@@ -33,80 +41,47 @@
     screen.innerHTML =
       '<div class="shipyard-panel panel dark" role="dialog" aria-modal="true" aria-labelledby="shipyard-title">'
       + '<div class="shipyard-head">'
-      + '<div><h2 id="shipyard-title">Shipyard</h2><p id="shipyard-sub">Buy, switch and sell ships</p></div>'
+      + '<div><h2 id="shipyard-title">Shipyard</h2><p id="shipyard-sub">Upgrades</p></div>'
       + '<button class="icon-btn light" data-act="close" aria-label="Close shipyard" title="Close">'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
       + '</button></div>'
-      + '<div class="shipyard-strip">'
-      + '<div class="tav-stat"><span>Gold</span><b id="shipyard-gold">0</b></div>'
-      + '<div class="tav-stat"><span>Ships owned</span><b id="shipyard-owned">0</b></div>'
-      + '</div>'
+      + '<div class="shipyard-strip" id="shipyard-strip"></div>'
       + '<div class="shipyard-body" id="shipyard-body"></div>'
       + '</div>';
     app.appendChild(screen);
     Y.els.screen = screen;
+    Y.els.strip = $('shipyard-strip');
     Y.els.body = $('shipyard-body');
-    Y.els.gold = $('shipyard-gold');
-    Y.els.owned = $('shipyard-owned');
     Y.els.sub = $('shipyard-sub');
 
     screen.addEventListener('click', function (e) {
       const closeBtn = e.target.closest ? e.target.closest('[data-act="close"]') : null;
       if (closeBtn) { Y.hide(); return; }
       if (e.target === screen) { Y.hide(); return; }
-      const buyBtn = e.target.closest ? e.target.closest('button[data-ship-buy]') : null;
-      if (buyBtn && !buyBtn.disabled) {
+      const btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+      if (!btn || btn.disabled) return;
+      const act = btn.getAttribute('data-act');
+      const id = btn.getAttribute('data-id');
+      if (act === 'buy') {
         sfx('click');
         const G = game(); const st = G && G.state;
-        const r = W.Ships.buy(st, buyBtn.getAttribute('data-ship-buy'));
+        const ship = st && st.ship;
+        const r = (W.Upgrades && W.Upgrades.buy) ? W.Upgrades.buy(ship, id) : { ok: false, msg: 'Upgrades unavailable.' };
         if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
         else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot buy.', 'warn'); sfx('deny'); }
-        saveGame();
-        if (W.UI && W.UI.refreshMarket && G.mode === 'market') W.UI.refreshMarket(st);
-        Y.render();
-        return;
-      }
-      const swBtn = e.target.closest ? e.target.closest('button[data-ship-switch]') : null;
-      if (swBtn && !swBtn.disabled) {
-        sfx('click');
-        const G = game(); const st = G && G.state;
-        const r = W.Ships.switchTo(st, swBtn.getAttribute('data-ship-switch'));
-        if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
-        else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot switch.', 'warn'); sfx('deny'); }
-        saveGame();
-        if (W.UI && W.UI.refreshMarket && G.mode === 'market') W.UI.refreshMarket(st);
-        Y.render();
-        return;
-      }
-      const sellBtn = e.target.closest ? e.target.closest('button[data-ship-sell]') : null;
-      if (sellBtn && !sellBtn.disabled) {
-        sfx('click');
-        const G = game(); const st = G && G.state;
-        const r = W.Ships.sell(st, sellBtn.getAttribute('data-ship-sell'));
-        if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
-        else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot sell.', 'warn'); sfx('deny'); }
-        saveGame();
-        if (W.UI && W.UI.refreshMarket && G.mode === 'market') W.UI.refreshMarket(st);
-        Y.render();
-        return;
+        saveGame(); Y.render(); return;
       }
     });
 
     window.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && Y.open) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        Y.hide();
-      }
+      if (e.key === 'Escape' && Y.open) { e.preventDefault(); e.stopImmediatePropagation(); Y.hide(); }
     }, true);
   }
 
   Y.show = function () {
     const G = game();
     if (!G || !G.state || G.mode !== 'market' || !G.state.docked || Y.open) return;
-    Y.open = true;
-    Y.render();
-    Y.els.screen.classList.remove('hidden');
+    Y.open = true; Y.render(); Y.els.screen.classList.remove('hidden');
     if (Y.els.body) Y.els.body.scrollTop = 0;
   };
   Y.hide = function (silent) {
@@ -116,91 +91,37 @@
     if (!silent) sfx('click');
   };
 
-  function statLine(t) {
-    return 'Hold ' + t.baseCap + ' · Speed ' + t.baseSpeed + ' · Cannons ' + t.baseGuns + ' · Hull ' + t.baseMaxHull + ' · Crew ' + t.baseMaxCrew;
-  }
-
   Y.render = function () {
     const G = game(); const st = G && G.state;
     if (!st || !Y.els.body) return;
-    W.Ships.sync(st);
-    Y.els.sub.textContent = (st.docked ? W.Ports.byId[st.docked].name : 'In port') + ' · shipyard';
-    Y.els.gold.textContent = W.fmt(st.ship.gold);
-    Y.els.owned.textContent = String(st.ships.length);
-
-    const activeType = st.ship.type;
-    let html = '';
-    // comparison table
-    html += '<table class="shipyard-compare"><thead><tr><th>Ship</th><th>Hold</th><th>Speed</th><th>Cannons</th><th>Hull</th><th>Crew</th><th>Price</th></tr></thead><tbody>';
-    W.Ships.LIST.forEach(function (t) {
-      html += '<tr' + (t.id === activeType ? ' class="active"' : '') + '>'
-        + '<td>' + t.name + '</td>'
-        + '<td>' + t.baseCap + '</td>'
-        + '<td>' + t.baseSpeed + '</td>'
-        + '<td>' + t.baseGuns + '</td>'
-        + '<td>' + t.baseMaxHull + '</td>'
-        + '<td>' + t.baseMaxCrew + '</td>'
-        + '<td>' + (t.price ? W.fmt(t.price) : '—') + '</td>'
-        + '</tr>';
-    });
-    html += '</tbody></table>';
-
-    W.Ships.LIST.forEach(function (t) {
-      const owned = W.Ships.isOwned(st, t.id);
-      const unlocked = W.Ships.isUnlocked(t.id, st);
-      const active = t.id === activeType;
-      html += '<div class="ship-card' + (active ? ' active' : '') + (owned ? ' owned' : '') + (unlocked ? '' : ' locked') + '">';
-      html += '<div class="ship-card-head"><h3>' + t.name + (active ? ' <span class="ship-active-tag">Active</span>' : '') + '</h3>'
-        + '<p class="ship-card-desc">' + t.desc + '</p></div>';
-      html += '<p class="ship-card-stats">' + statLine(t) + '</p>';
-      if (!unlocked) {
-        html += '<p class="ship-card-hint">🔒 ' + W.Ships.unlockHint(t, st) + '</p>';
-      } else if (!owned && t.price > 0) {
-        html += '<p class="ship-card-hint">Unlocked. Buy for ' + W.fmt(t.price) + ' gold.</p>';
-      } else if (owned && !active) {
-        html += '<p class="ship-card-hint">Owned. Switch to sail her, or sell for ' + W.fmt(Math.round(t.price * 0.5)) + ' gold.</p>';
-      }
-      html += '<div class="ship-card-btns">';
-      if (owned) {
-        if (active) {
-          html += '<span class="ship-active-badge">Sailing now</span>';
-        } else {
-          html += '<button class="btn small primary" data-ship-switch="' + t.id + '">Switch to ' + t.name + '</button>';
-          html += '<button class="btn small ghost" data-ship-sell="' + t.id + '">Sell</button>';
-        }
-      } else if (unlocked) {
-        if (t.price <= 0) {
-          html += '<span class="ship-active-badge">Starting ship</span>';
-        } else {
-          const can = st.ship.gold >= t.price;
-          html += '<button class="btn small primary" data-ship-buy="' + t.id + '"' + (can ? '' : ' disabled') + '>Buy · ' + W.fmt(t.price) + ' gold</button>';
-        }
+    const ship = st.ship;
+    const shipName = ship ? (ship.name || 'Your ship') : 'Your ship';
+    Y.els.sub.textContent = shipName + ' · ' + portName(st.docked);
+    Y.els.strip.innerHTML = '<div class="tav-stat"><span>Gold</span><b>' + fmt(ship.gold) + '</b></div><div class="tav-stat"><span>Fight</span><b>' + ((W.Combat && W.Combat.strength) ? W.Combat.strength(ship, st) : 0) + '</b></div>';
+    const defs = (W.Upgrades && W.Upgrades.LIST) ? W.Upgrades.LIST : [];
+    let h = '';
+    defs.forEach(function (d) {
+      const lvl = (W.Upgrades && W.Upgrades.levelOf) ? W.Upgrades.levelOf(ship, d.id) : 0;
+      const cost = (W.Upgrades && W.Upgrades.cost) ? W.Upgrades.cost(ship, d.id) : null;
+      h += '<div class="shipyard-row">';
+      h += '<div class="shipyard-txt">';
+      h += '<h3>' + d.name + '</h3>';
+      h += '<p>' + d.desc + '</p>';
+      h += '<p>Fitted: ' + lvl + ' / ' + d.max + '</p>';
+      h += '</div>';
+      if (cost == null) {
+        h += '<button class="btn small ghost" disabled>Max</button>';
       } else {
-        html += '<button class="btn small" disabled>Locked</button>';
+        h += '<button class="btn small primary" data-act="buy" data-id="' + d.id + '">Buy ' + fmt(cost) + 'g</button>';
       }
-      html += '</div></div>';
+      h += '</div>';
     });
-    Y.els.body.innerHTML = html;
-  };
-
-  Y.sync = function (st) {
-    if (!st) return;
-    W.Ships.sync(st);
-    if (Y.open) Y.render();
-    const badge = $('shipyard-badge');
-    if (badge) {
-      const n = st.ships ? st.ships.length : 1;
-      badge.textContent = String(n);
-      badge.classList.remove('hidden');
-    }
+    Y.els.body.innerHTML = h;
   };
 
   function boot() {
-    if (!W.game || !W.UI || !W.Ships) { setTimeout(boot, 60); return; }
-    buildPanel();
-    addHeaderButton();
-    W.Ships.ensureState(W.game.state);
-    requestAnimationFrame(function loop() { requestAnimationFrame(loop); });
+    if (!W.game || !W.UI || !W.Upgrades) { setTimeout(boot, 60); return; }
+    buildPanel(); addHeaderButton();
   }
 
   Y.close = Y.hide;
