@@ -102,16 +102,26 @@
     });
   };
 
-  /* The best price you know for a good in any port except this one */
+  /* The best price you know for a good in any port except this one.
+     Ports with a Trade Office give a live price; others give the last known price. */
   E.bestKnown = function (st, goodId, exceptPortId) {
     const known = st.known || {};
     let best = null;
     for (let i = 0; i < W.PORTS.length; i++) {
       const pid = W.PORTS[i].id;
       if (pid === exceptPortId) continue;
-      const k = known[pid] && known[pid][goodId];
-      if (!k) continue;
-      if (!best || k.price > best.price) best = { portId: pid, price: k.price, dir: k.dir, day: k.day };
+      const hasOffice = !!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, pid, 'trade_office'));
+      let price = null, dir = 'new', day = (st && isFinite(st.day)) ? st.day : 0, live = false;
+      if (hasOffice && st && st.markets && st.markets[pid] && st.markets[pid][goodId]) {
+        price = E.priceOf(st.markets[pid][goodId], W.Goods.byId[goodId]);
+        live = true;
+      } else {
+        const k = known[pid] && known[pid][goodId];
+        if (!k) continue;
+        price = k.price; dir = k.dir; day = k.day;
+      }
+      if (price == null) continue;
+      if (!best || price > best.price) best = { portId: pid, price: price, dir: dir, day: day, live: live };
     }
     return best;
   };
