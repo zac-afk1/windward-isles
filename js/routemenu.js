@@ -169,6 +169,7 @@
         const normStops = [];
         d.stops.forEach(function (s) {
           const p = W.Ports.byId[s.portId]; if (!p) return;
+          if (!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office'))) return;
           const ops = [];
           (s.ops || []).forEach(function (o) {
             const g = W.Goods.byId[o.goodId]; if (!g) return;
@@ -306,9 +307,14 @@
       html += '<div class="route-stop">';
       html += '<label>Port</label>';
       html += '<select data-stop="' + si + '" data-sfield="port">';
-      W.PORTS.forEach(function (p) {
-        html += '<option value="' + p.id + '"' + (stop.portId === p.id ? ' selected' : '') + '>' + p.name + '</option>';
-      });
+      const officePorts = W.PORTS.filter(function (p) { return W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office'); });
+      if (!officePorts.length) {
+        html += '<option value="">No Trade Office yet</option>';
+      } else {
+        officePorts.forEach(function (p) {
+          html += '<option value="' + p.id + '"' + (stop.portId === p.id ? ' selected' : '') + '>' + p.name + '</option>';
+        });
+      }
       html += '</select>';
       html += '<div style="margin-top:6px;">';
       (stop.ops || []).forEach(function (op, oi) {
