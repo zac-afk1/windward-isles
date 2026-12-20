@@ -61,6 +61,7 @@
     return ship;
   };
 
+  /* ---------- progress helpers ---------- */
   function portsVisited(st) {
     if (st.visitedPorts && st.visitedPorts.length) return st.visitedPorts.length;
     return Object.keys(st.known || {}).length || 0;
@@ -96,6 +97,7 @@
     return conds.some(function (c) { return !!c; });
   };
 
+  /* ---------- ownership state helpers ---------- */
   S.ensureState = function (st) {
     if (!st) return;
     if (!Array.isArray(st.ships) || !st.ships.length) {
@@ -141,6 +143,7 @@
     });
   };
 
+  /* ---------- actions ---------- */
   S.buy = function (st, typeId) {
     S.ensureState(st);
     const t = S.typeOf(typeId);
@@ -175,10 +178,12 @@
 
     const port = W.Ports.byId[st.docked];
     const old = st.ships[st.activeShip];
+    // move the captain's purse with them
     const purse = old.gold;
     old.gold = 0;
     const ship = st.ships[idx];
     ship.gold = purse;
+    // park at the dock
     if (port) {
       const a = port.dockAngle;
       ship.x = port.dock.x + Math.cos(a) * 34;
@@ -252,6 +257,7 @@
     return { ok: true, msg: 'Sold the ' + (ship.name || t.name) + ' for ' + W.fmt(refund) + ' gold.' };
   };
 
+  /* ---------- save / load ---------- */
   S.saveShip = function (ship) {
     return {
       type: ship.type || 'sloop',
@@ -301,7 +307,7 @@
     ship.captainLevel = (s && isFinite(s.captainLevel)) ? Math.max(1, Math.min(5, Math.floor(+s.captainLevel))) : ((W.Captains && W.Captains.levelFromXp) ? W.Captains.levelFromXp(ship.xp) : 1);
     ship.stance = (s && typeof s.stance === 'string') ? s.stance : '';
     ship.escortRouteId = (s && isFinite(s.escortRouteId)) ? +s.escortRouteId : 0;
-    ship.fightLog = (s && Array.isArray(s.fightLog)) ? s.fightLog.slice(0, 6) : [];
+    ship.fightLog = (s && Array.isArray(s.fightLog)) ? ship.fightLog.slice(0, 6) : [];
     S.applyType(ship, type);
     if (s && typeof s.name === 'string' && s.name.trim()) ship.name = s.name.trim().slice(0, 40);
     else if (!ship.name) ship.name = S.typeOf(type).name;
