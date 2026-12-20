@@ -296,7 +296,7 @@
     els['s-hull'].textContent = Math.round(ship.hull) + ' / ' + ship.maxHull;
     els['s-crew'].textContent = ship.crew + ' / ' + ship.maxCrew;
     els['s-sail'].textContent = ship.sail >= 1 ? 'Full sail' : 'Half sail';
-    els['s-sailtab'].textContent = ship.sail >= 1 ? 'Switch to half sail' : 'Switch to full sail';
+    els['btn-sailtab'].textContent = ship.sail >= 1 ? 'Switch to half sail' : 'Switch to full sail';
     const missing = Math.ceil(ship.maxHull - ship.hull);
     els['btn-repair10'].disabled = missing <= 0 || ship.gold < W.REPAIR_COST;
     els['btn-repairfull'].disabled = missing <= 0 || ship.gold < missing * W.REPAIR_COST;
@@ -500,7 +500,7 @@
     UI.updateBattle(battle, st);
   };
 
-  /* Sea battle bar: enemy hull, enemy hull, reload state and a hint */
+  /* Sea battle bar: enemy hull, your hull, reload state and a hint */
   UI.updateBattle = function (b, st) {
     if (!els['battle-bar']) return;
     const active = !!b;
@@ -525,7 +525,6 @@
       els['bb-fire'].textContent = ready ? 'Fire!' : 'Reloading…';
     }
     const pct = b.reload > 0 ? 1 - b.reload / (b.reloadMax || W.Battle.CFG.RELOAD) : 1;
-    els['bb-fire'].style.width = els['bb-fire'].style.width; /* noop */
     els['bb-fire'].style.setProperty('--p', Math.round(W.clamp(pct, 0, 1) * 100) + '%');
     const a = W.Battle.state();
     let hint;

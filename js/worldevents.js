@@ -352,7 +352,6 @@
 
   function announce(st, ev) {
     addLog(st, 'start', ev.type, ev.title, ev.text, ev.hint);
-    if (W.UI && W.UI.toast) W.UI.toast(ev.title + ' — ' + ev.hint, 'news', 5200);
     if (W.Audio && W.Audio.play) {
       try { W.Audio.play(ev.type === 'raid' || ev.type === 'storm' ? 'alarm' : 'bell'); } catch (e) {}
     }
@@ -434,7 +433,6 @@
     addLog(st, 'reward', ev.type, ev.title, text, '');
     lastChips = lastPanel = '';
     saveStore();
-    if (W.UI && W.UI.toast) W.UI.toast(toastMsg, 'ok', 4400);
     if (W.Audio && W.Audio.play && sound) { try { W.Audio.play(sound); } catch (e) {} }
   }
 
@@ -634,11 +632,7 @@
       return;
     }
     dom.hud.classList.remove('hidden');
-    const chips = buildChips(st);
-    if (chips !== lastChips) {
-      lastChips = chips;
-      dom.active.innerHTML = chips;
-    }
+    if (dom.active) { dom.active.innerHTML = ''; dom.active.classList.add('hidden'); }
     if (unread !== lastUnread) {
       lastUnread = unread;
       dom.unread.textContent = unread > 9 ? '9+' : String(unread);
