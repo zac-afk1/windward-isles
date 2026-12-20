@@ -81,6 +81,25 @@
           }
           return;
         }
+        if (act === 'editflag') {
+          sfx('click');
+          const G = game(); const st = G && G.state;
+          if (!W.CompanyCreator) return;
+          C.hide(true);
+          W.CompanyCreator.open({
+            initial: W.Company ? W.Company.creationData(st) : null,
+            title: 'Edit Company',
+            startLabel: 'Save Changes',
+            onDone: function (data) {
+              if (W.Company) W.Company.applyCreation(st, data);
+              saveGame();
+              if (W.UI && W.UI.refreshMarket && G.mode === 'market') W.UI.refreshMarket(st);
+              C.show();
+            },
+            onCancel: function () { C.show(); }
+          });
+          return;
+        }
         if (act === 'sethome') {
           sfx('click');
           const G = game(); const st = G && G.state;
@@ -157,7 +176,8 @@
       + '<p>Total gold: ' + fmt(d.gold) + '</p>'
       + '</div>'
       + '<div class=\"company-actions\">'
-      + '<button class=\"btn small ghost\" data-act=\"rename\">Rename</button>';
+      + '<button class=\"btn small ghost\" data-act=\"rename\">Rename</button>'
+      + '<button class=\"btn small ghost\" data-act=\"editflag\">Flag &amp; Colors</button>';
     if (st.docked && st.docked !== d.homePortId) {
       h += '<button class=\"btn small primary\" data-act=\"sethome\">Set ' + portName(st.docked) + ' as home port</button>';
     }

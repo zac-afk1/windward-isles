@@ -77,11 +77,12 @@
     }
 
     g.save();
+    const mc = (st.ship && st.ship.colors && st.ship.colors.sail) ? st.ship.colors.sail : '#fff6d8';
     g.translate(st.ship.x * sx, st.ship.y * sy);
     g.rotate(st.ship.heading);
     g.beginPath();
     g.moveTo(7.5, 0); g.lineTo(-4.5, -4.6); g.lineTo(-2.2, 0); g.lineTo(-4.5, 4.6); g.closePath();
-    g.fillStyle = '#fff6d8'; g.fill();
+    g.fillStyle = mc; g.fill();
     g.strokeStyle = '#1a1108'; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke();
     g.restore();
   };
