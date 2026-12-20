@@ -35,10 +35,12 @@
     const activeIdx = st.activeShip;
     st.ships.forEach(function (ship, idx) {
       if (!ship || idx === activeIdx) return;
+      // A ship cannot be in two places at once.
       const onRoute = !!(W.Fleet && typeof W.Fleet.shipRoute === 'function' ? W.Fleet.shipRoute(st, idx) : null);
       if (onRoute) { ship.stance = ''; ship.escortRouteId = 0; return; }
       if (!ship.stance) return;
       if ((ship.autonomousCd || 0) > 0) { ship.autonomousCd -= dt; return; }
+      // Trigger a fight now and then.
       const pirate = { name: 'Sea Wolf', power: 11 + Math.floor(Math.random() * 9) };
       const res = (W.Combat && typeof W.Combat.fightShip === 'function') ? W.Combat.fightShip(ship, pirate, st, Math.random) : { msg: 'No fight.' };
       const line = (ship.stance === 'patrol' ? 'Patrol' : ship.stance === 'hunt' ? 'Hunt' : 'Escort') + ': ' + res.msg;

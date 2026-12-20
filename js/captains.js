@@ -44,6 +44,7 @@
 
   C.level = function (ship, st) {
     C.ensureShip(ship);
+    // A hired officer on the ship's route can lend their level.
     let best = ship.captainLevel || 1;
     if (st && W.Routes && Array.isArray(st.routes)) {
       for (let i = 0; i < st.routes.length; i++) {
@@ -75,7 +76,9 @@
     if (target && typeof target === 'object') {
       C.ensureShip(target);
       target.xp += amount;
-      target.captainLevel = C.levelFromXp(target.xp);
+      const nl = C.levelFromXp(target.xp);
+      const old = target.captainLevel || 1;
+      target.captainLevel = nl;
       return amount;
     }
     return 0;

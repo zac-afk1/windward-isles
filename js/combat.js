@@ -21,6 +21,7 @@
     return Math.max(1, Math.round(+p.power || 10));
   };
 
+  // Resolve a fight between one ship and one pirate. Returns a plain result object.
   C.fightShip = function (ship, pirate, st, rand) {
     rand = rand || Math.random;
     const fs = C.strength(ship, st);
@@ -43,6 +44,7 @@
     ship.gold = Math.max(0, (ship.gold || 0) - loss);
     ship.hull = Math.max(8, (ship.hull || 0) - dmg);
     ship.crew = Math.max(6, (ship.crew || 6) - crewLost);
+    // lose a little cargo
     const keys = Object.keys(ship.cargo || {});
     let cargoLost = '';
     if (keys.length) {
@@ -52,6 +54,7 @@
     return { win: false, loss: loss, dmg: dmg, crewLost: crewLost, msg: 'Lost to the ' + pname + '. Lost ' + (W.fmt ? W.fmt(loss) : loss) + ' gold, ' + dmg + ' hull' + (crewLost ? ' and ' + crewLost + ' sailor' + (crewLost > 1 ? 's' : '') : '') + '.' + cargoLost };
   };
 
+  // Resolve several ships (escorts) plus a pirate. Returns a summary.
   C.fightGroup = function (ships, pirate, st, rand) {
     rand = rand || Math.random;
     const alive = (ships || []).filter(function (s) { return s && (s.hull || 0) > 0; });
@@ -61,11 +64,13 @@
     const pname = (pirate && pirate.name) ? pirate.name : 'pirate';
     if (win) {
       const loot = Math.round(60 + ps * 9 + rand() * 45);
+      // damage spread lightly
       alive.forEach(function (s) {
         const dmg = Math.max(1, Math.round((3 + ps * 0.2 + rand() * 3) * 0.6));
         s.hull = Math.max(8, (s.hull || 0) - dmg);
         if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(s, 15, st);
       });
+      // gold to player if possible
       if (st && st.ship) st.ship.gold = (st.ship.gold || 0) + loot;
       return { win: true, loot: loot, msg: 'Escorts beat off the ' + pname + '. Loot +' + (W.fmt ? W.fmt(loot) : loot) + ' gold.' };
     }
@@ -75,6 +80,7 @@
       const dmg = Math.max(2, Math.round(6 + ps * 0.3 + rand() * 4));
       s.hull = Math.max(8, (s.hull || 0) - dmg);
     });
+    // cargo loss from first ship
     let cargoLost = '';
     if (alive.length) {
       const s = alive[0];
