@@ -35,6 +35,7 @@
       r.escorts = r.escorts.filter(function (idx) { return isFinite(idx) && idx >= 0 && idx < (st.ships || []).length; });
       if (!isFinite(r.profit)) r.profit = 0;
       if (r.status !== 'paused') r.status = 'running';
+      // gate: a route stopping at a port without a Trade Office must pause
       const needsOffice = (r.stops || []).some(function (s) { return !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')); });
       if (needsOffice) {
         r.status = 'paused';
@@ -205,12 +206,14 @@
       st.ship.gold = Math.max(0, st.ship.gold - loss);
       route.profit -= loss;
       route.log.push('Pirates waylaid the ship: lost ' + loss + ' gold.');
+      // maybe lose one cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length) {
         const g = keys[Math.floor(Math.random() * keys.length)];
         if (ship.cargo[g] > 0) { ship.cargo[g] -= 1; if (ship.cargo[g] <= 0) delete ship.cargo[g]; route.log.push('Lost 1 ' + (W.Goods.byId[g] ? W.Goods.byId[g].name : g) + ' to pirates.'); }
       }
     } else if (r < pirateChance + stormChance) {
+      // storm: lose a little cargo
       const keys = Object.keys(ship.cargo || {});
       if (keys.length && Math.random() < 0.5) {
         const g = keys[Math.floor(Math.random() * keys.length)];
@@ -286,6 +289,7 @@
     const stop = route.stops[route.currentStop];
     const port = portById(stop.portId);
     if (!port) return;
+    // wages
     const wage = Math.max(0, Math.floor(ship.crew || 0) * 1);
     if (wage > 0) {
       st.ship.gold = Math.max(0, st.ship.gold - wage);
@@ -413,6 +417,7 @@
       st.routes.push(route);
     });
     st._routeNextId = Math.max(st._routeNextId || 0, maxId);
+    // one ship one route safety
     const seen = {};
     st.routes = st.routes.filter(function (r) {
       if (seen[r.shipIndex]) return false;
@@ -431,6 +436,7 @@
     const ship = st.ships[shipIndex];
     const guns = (W.Upgrades && typeof W.Upgrades.guns === 'function') ? W.Upgrades.guns(ship) : (ship.baseGuns || 0);
     if (guns <= 0) return { ok: false, msg: 'That ship has no guns.' };
+    // not already on a route
     for (let i = 0; i < st.routes.length; i++) {
       if (st.routes[i].shipIndex === shipIndex) return { ok: false, msg: 'That ship is already on a route.' };
     }
