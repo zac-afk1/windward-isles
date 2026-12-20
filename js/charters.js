@@ -97,6 +97,16 @@
     return { gold: gold, rep: r };
   }
 
+  function hasActive(portId, goodId) {
+    const st = currentState();
+    if (!st) return false;
+    ensureState(st);
+    return st.charters.active.some(function (ch) {
+      if (ch.portId !== portId) return false;
+      return ch.goods.some(function (g) { return g.goodId === goodId; });
+    });
+  }
+
   function offerExists(portId, goodIds) {
     const st = currentState();
     if (!st) return false;
@@ -153,6 +163,7 @@
     if (idx < 0) return { ok: false, msg: 'Offer not found.' };
     const off = st.charters.offers[idx];
     const goodIds = off.goods.map(function (g) { return g.goodId; });
+    // no duplicate same town+good active
     for (let i = 0; i < st.charters.active.length; i++) {
       const ch = st.charters.active[i];
       if (ch.portId !== off.portId) continue;
@@ -208,11 +219,13 @@
     if (idx >= 0) st.charters.active.splice(idx, 1);
     const port = portById(ch.portId);
     st.ship.gold += ch.rewardGold;
+    if (W.Company && typeof W.Company.recordCharter === 'function') W.Company.recordCharter(st, ch.rewardGold, 'Charter complete in ' + (port ? port.name : 'port') + ': +' + fmt(ch.rewardGold) + ' gold.');
     st.charters.reputation[ch.portId] = (st.charters.reputation[ch.portId] || 0) + ch.rewardRep;
     st.charters.completedCounts[ch.portId] = (st.charters.completedCounts[ch.portId] || 0) + 1;
     logLine(st, 'Charter complete in ' + (port ? port.name : 'port') + ': +' + fmt(ch.rewardGold) + ' gold, +' + ch.rewardRep + ' rep.');
     toast('Charter complete: +' + fmt(ch.rewardGold) + ' gold, +' + ch.rewardRep + ' reputation.', 'ok', 4200);
     sound('sell');
+    // bonus roll
     if (Math.random() < 0.25) {
       const goods = W.GOODS || [];
       const g = goods.length ? goods[Math.floor(Math.random() * goods.length)] : null;
@@ -236,6 +249,7 @@
       logLine(st, 'Discount granted in ' + (port ? port.name : 'port') + ' for 7 days.');
       toast('Discount granted at ' + (port ? port.name : 'port') + ' for 7 days.', 'ok', 2600);
     }
+    // standing renewal
     if (ch.standing) {
       const tier = tierFor(ch.portId);
       const newCh = {
@@ -267,6 +281,7 @@
       });
     });
     if (!changed) return;
+    // complete any finished
     const done = st.charters.active.filter(isComplete).slice();
     done.forEach(function (ch) { complete(st, ch); });
   }
@@ -398,12 +413,14 @@
         c.discounts[k] = { untilDay: +d.untilDay || 0, mult: +d.mult || 1 };
       }
     }
+    // nextId safety
     let maxId = 0;
     c.offers.forEach(function (o) { if (o.id > maxId) maxId = o.id; });
     c.active.forEach(function (ch) { if (ch.id > maxId) maxId = ch.id; });
     c.nextId = Math.max(c.nextId, maxId + 1);
   }
 
+  // public API
   C.ensureState = ensureState;
   C.update = update;
   C.accept = function (id) { const st = activeState(); if (!st) return { ok: false, msg: 'Not in a voyage.' }; return accept(st, id); };
