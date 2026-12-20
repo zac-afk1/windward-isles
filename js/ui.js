@@ -468,7 +468,6 @@
     if (last.hull !== hull) {
       last.hull = hull;
       els['hull-fill'].style.width = W.clamp(hull / s.maxHull * 100, 0, 100) + '%';
-      els['hull-fill'].style.width = W.clamp(hull / s.maxHull * 100, 0, 100) + '%';
       els['hull-fill'].classList.toggle('low', hull < 35);
       els['hull-val'].textContent = hull;
     }
