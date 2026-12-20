@@ -8,6 +8,12 @@
 
   UI.init = function (handlers) {
     UI.handlers = handlers;
+    if (!document.getElementById('price-history-style')) {
+      const st = document.createElement('style');
+      st.id = 'price-history-style';
+      st.textContent = '.pk-chart{font-size:10px;padding:1px 5px;margin-left:4px;border:1px solid rgba(217,184,120,.35);border-radius:6px;background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.m-chart{margin:8px 0 4px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.12)}.m-chart small{display:block;margin-bottom:4px;font-size:10.5px;opacity:.85}.m-chart svg{width:100%;height:58px;display:block;color:#d9b878}.m-chart-meta{margin-top:2px;font-size:10px;opacity:.75}.m-chart-empty{font-size:11px;opacity:.7}';
+      document.head.appendChild(st);
+    }
 
     ['hud', 'gold-val', 'cargo-val', 'date-val', 'hull-fill', 'crew-fill', 'hull-val', 'crew-val',
       'btn-mute', 'btn-menu', 'btn-sail', 'btn-trade', 'wind-arrow', 'wind-state', 'hint-bar', 'toast',
@@ -77,6 +83,15 @@
     els['m-leave'].addEventListener('click', function () { UI.handlers.leavePort(); });
     /* Prices & Trade: tap a good row to open its trade card, then buy or sell there */
     els['price-notes'].addEventListener('click', function (e) {
+      const chartBtn = e.target.closest ? e.target.closest('button[data-chart]') : null;
+      if (chartBtn) {
+        const good = chartBtn.getAttribute('data-chart');
+        if (!good) return;
+        W.Audio.play('click');
+        UI.tradeGood = good;
+        UI.refreshMarket(UI.stateRef);
+        return;
+      }
       const row = e.target.closest ? e.target.closest('tr[data-good]') : null;
       if (!row) return;
       const good = row.getAttribute('data-good');
@@ -334,6 +349,24 @@
   };
 
   /* ---------- Prices & Trade: the trade card for the selected good ---------- */
+  function priceChartHTML(st, portId, goodId) {
+    const hist = (W.Econ && typeof W.Econ.history === 'function') ? W.Econ.history(st, portId, goodId) : [];
+    if (!hist || hist.length < 2) return '<small class="m-chart-empty">No price history yet.</small>';
+    const w = 230, h = 58, pad = 4;
+    const min = Math.min.apply(null, hist);
+    const max = Math.max.apply(null, hist);
+    const range = (max - min) || 1;
+    const pts = hist.map(function (v, i) {
+      const x = pad + (i / (hist.length - 1)) * (w - pad * 2);
+      const y = pad + (1 - (v - min) / range) * (h - pad * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    return '<svg class="m-chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-label="Price history">'
+      + '<polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '</svg>'
+      + '<small class="m-chart-meta">low ' + min + ' · high ' + max + ' · now ' + hist[hist.length - 1] + ' · ' + hist.length + ' days</small>';
+  }
+
   function tradeCardHTML(good, st, port) {
     const ship = st.ship;
     const m = st.markets[port.id];
@@ -349,6 +382,9 @@
     const canBuy = free >= 1 && ship.gold >= price && ps.stock >= 6;
     const unitTxt = UI.unit === 'max' ? 'Max' : UI.unit;
     const best = W.Econ.bestKnown(st, good.id, port.id);
+    const trendArrow = (W.Econ && typeof W.Econ.trend === 'function') ? W.Econ.trend(ps, good) : 'same';
+    const priceArrow = trendArrow === 'up' ? ' <i class="pk-arrow pk-up" aria-label="price rose">▲</i>'
+      : trendArrow === 'down' ? ' <i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '';
     let knownHtml = '';
     if (best) {
       const age = Math.max(0, Math.floor(st.day - best.day));
@@ -375,11 +411,12 @@
     return '<div class="trd-head">'
       + '<span class="m-ic">' + good.icon + '</span>'
       + '<div class="m-nm"><b>' + good.name + '</b>' + tag + '</div>'
-      + '<div class="m-pr"><b>' + price + '</b><small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
+      + '<div class="m-pr"><b>' + price + '</b>' + priceArrow + '<small class="' + verdict + '">' + (verdict === 'fair' ? 'fair price' : verdict) + '</small></div>'
       + '<button id="trade-close" class="trade-close" type="button" aria-label="Close trade card" title="Close">×</button>'
       + '</div>'
       + '<div class="m-info2 trd-meta"><span>Market stock <b' + (scarce ? ' class="stock-scarce"' : '') + '>' + Math.floor(ps.stock) + '</b></span><span>In your hold <b>' + owned + '</b></span>' + knownHtml + '</div>'
       + paidHtml
+      + '<div class="m-chart"><small>Price history, ' + port.name + '</small>' + priceChartHTML(st, port.id, good.id) + '</div>'
       + '<div class="m-trade">'
       + '<button class="tb sell" data-a="sell"' + (owned >= 1 ? '' : ' disabled') + ' aria-label="Sell ' + unitTxt + ' ' + good.name + '">◀ Sell ' + unitTxt + '</button>'
       + '<button class="tb buy" data-a="buy"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy ' + unitTxt + ' ' + good.name + '">Buy ' + unitTxt + ' ▶</button>'
@@ -418,16 +455,23 @@
       const sel = UI.tradeGood === g.id;
       const owned = (st.ship && st.ship.cargo && st.ship.cargo[g.id]) ? st.ship.cargo[g.id] : 0;
       const onBoard = '<br><small class="onboard">on board: ' + owned + '</small>';
-      body += '<tr data-good="' + g.id + '"' + (sel ? ' class="sel"' : '') + '><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '<i class="pk-cue" aria-hidden="true">' + (sel ? '▾' : '▸') + '</i>' + onBoard + '</th>';
+      const chartBtn = ' <button type="button" class="pk-chart" data-chart="' + g.id + '" aria-label="Price chart for ' + g.name + '">chart</button>';
+      body += '<tr data-good="' + g.id + '"' + (sel ? ' class="sel"' : '') + '><th class="pk-good"><span class="pk-ic">' + g.icon + '</span>' + g.name + '<i class="pk-cue" aria-hidden="true">' + (sel ? '▾' : '▸') + '</i>' + chartBtn + onBoard + '</th>';
       W.PORTS.forEach(function (p) {
         if (p.id === cur) {
-          const live = W.Econ.priceOf(st.markets[p.id][g.id], g);
-          body += '<td class="cur" data-port="' + p.id + '"><b>' + live + '</b><small>here</small></td>';
+          const ps = st.markets[p.id][g.id];
+          const live = W.Econ.priceOf(ps, g);
+          const tr = W.Econ.trend(ps, g);
+          const arrow = tr === 'up' ? '<i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : tr === 'down' ? '<i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '';
+          body += '<td class="cur" data-port="' + p.id + '"><b>' + live + '</b>' + arrow + '<small>here</small></td>';
         } else {
           const hasOffice = !!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office'));
           if (hasOffice) {
-            const live = W.Econ.priceOf(st.markets[p.id][g.id], g);
-            body += '<td data-port="' + p.id + '" class="office"><b>' + live + '</b><small>office</small></td>';
+            const ps = st.markets[p.id][g.id];
+            const live = W.Econ.priceOf(ps, g);
+            const tr = W.Econ.trend(ps, g);
+            const arrow = tr === 'up' ? '<i class="pk-arrow pk-up" aria-label="price rose">▲</i>' : tr === 'down' ? '<i class="pk-arrow pk-down" aria-label="price fell">▼</i>' : '';
+            body += '<td data-port="' + p.id + '" class="office"><b>' + live + '</b>' + arrow + '<small>office</small></td>';
             return;
           }
           const k = known[p.id] && known[p.id][g.id];
@@ -444,10 +488,10 @@
     const flash = UI.flashGood;
     UI.flashGood = null;
     if (flash) {
-      const row = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
-      if (row) {
-        row.classList.add('flash');
-        setTimeout(function () { row.classList.remove('flash'); }, 520);
+      const flashRow = els['price-notes'].querySelector('tr[data-good="' + flash + '"]');
+      if (flashRow) {
+        flashRow.classList.add('flash');
+        setTimeout(function () { flashRow.classList.remove('flash'); }, 520);
       }
     }
     UI.updateTradeCard();
@@ -507,7 +551,7 @@
     UI.updateBattle(battle, st);
   };
 
-  /* Sea battle bar: enemy hull, your hull, reload state and a hint */
+  /* Sea battle bar: enemy hull, enemy hull, reload state and a hint */
   UI.updateBattle = function (b, st) {
     if (!els['battle-bar']) return;
     const active = !!b;
