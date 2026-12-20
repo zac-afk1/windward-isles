@@ -13,11 +13,25 @@
     demand: { target: 48, mult: 1.36 },
     neutral: { target: 105, mult: 1.0 }
   };
+  const SIZE_FACTOR = { small: 0.6, mid: 1.0, major: 1.5 };
+  const HISTORY_LIMIT = 56;
 
   E.roleOf = function (port, goodId) {
     if (port.produces.indexOf(goodId) >= 0) return 'produce';
     if (port.demands.indexOf(goodId) >= 0) return 'demand';
     return 'neutral';
+  };
+
+  E.sizeFactor = function (port) {
+    return (SIZE_FACTOR && SIZE_FACTOR[port && port.size]) ? SIZE_FACTOR[port.size] : 1.0;
+  };
+
+  E.dailyNeed = function (port, goodId) {
+    const role = E.roleOf(port, goodId);
+    const f = E.sizeFactor(port);
+    if (role === 'produce') return -Math.max(1, Math.round(4 * f));
+    if (role === 'demand') return Math.max(1, Math.round(2 * f));
+    return Math.max(0, Math.round(1 * f));
   };
 
   E.create = function () {
@@ -32,7 +46,9 @@
         if (role === 'demand') stock = r.target * (0.86 + rng() * 0.24);
         else if (role === 'produce') stock = r.target * (0.96 + rng() * 0.14);
         else stock = r.target * (0.94 + rng() * 0.14);
-        markets[p.id][g.id] = { role: role, target: r.target, mult: r.mult, stock: stock };
+        const need = E.dailyNeed(p, g.id);
+        const price = Math.max(1, Math.round(g.base * r.mult * Math.pow(r.target / Math.max(4, stock), ELASTICITY)));
+        markets[p.id][g.id] = { role: role, target: r.target, mult: r.mult, stock: stock, need: need, trend: 'same', lastPrice: price, history: [price] };
       });
     });
     return markets;
@@ -45,6 +61,49 @@
   E.priceOf = function (ps, good) {
     return E.priceAt(ps, good, ps.stock);
   };
+
+  E.ensureState = function (st) {
+    if (!st || !st.markets) return;
+    if (W && W.PORTS && W.GOODS) {
+      W.PORTS.forEach(function (p) {
+        W.GOODS.forEach(function (g) {
+          if (!st.markets[p.id]) st.markets[p.id] = {};
+          let ps = st.markets[p.id][g.id];
+          if (!ps || typeof ps !== 'object') {
+            const role = E.roleOf(p, g.id);
+            const r = ROLES[role];
+            ps = { role: role, target: r.target, mult: r.mult, stock: r.target, need: E.dailyNeed(p, g.id), trend: 'same', lastPrice: g.base, history: [g.base] };
+            st.markets[p.id][g.id] = ps;
+          }
+          if (!isFinite(ps.need)) ps.need = E.dailyNeed(p, g.id);
+          if (ps.role !== 'produce' && ps.role !== 'demand' && ps.role !== 'neutral') ps.role = E.roleOf(p, g.id);
+          if (!isFinite(ps.target)) { const r = ROLES[ps.role || 'neutral']; ps.target = r.target; }
+          if (!isFinite(ps.mult)) { const r = ROLES[ps.role || 'neutral']; ps.mult = r.mult; }
+          if (!isFinite(ps.stock)) ps.stock = ps.target || 100;
+          ps.stock = W.clamp(ps.stock, 1, (ps.target || 100) * 3.2);
+          if (!Array.isArray(ps.history)) ps.history = [];
+          const curPrice = E.priceOf(ps, g);
+          if (!ps.history.length) ps.history.push(curPrice);
+          if (ps.trend !== 'up' && ps.trend !== 'down' && ps.trend !== 'same') ps.trend = 'same';
+          if (!isFinite(ps.lastPrice)) ps.lastPrice = curPrice;
+        });
+      });
+    }
+  };
+
+  E.trend = function (ps, good) {
+    if (!ps) return 'same';
+    if (ps.trend === 'up' || ps.trend === 'down' || ps.trend === 'same') return ps.trend;
+    return 'same';
+  };
+
+  E.history = function (st, portId, goodId) {
+    if (!st && typeof portId === 'string' && W && W.game && W.game.state) { st = W.game.state; }
+    if (!st || !st.markets || !st.markets[portId] || !st.markets[portId][goodId]) return [];
+    const ps = st.markets[portId][goodId];
+    return Array.isArray(ps.history) ? ps.history.slice() : [];
+  };
+  E.priceHistory = E.history;
 
   /* Buying qty units: unit k costs the price at stock - k */
   E.quoteBuy = function (ps, good, qty) {
@@ -147,25 +206,91 @@
     });
   };
 
-  /* One game day passes: stocks drift back to target, then maybe news hits */
-  E.daily = function (markets, rand) {
+  /* One game day passes: towns use up what they need and restock what they make,
+     stocks drift back to target, then maybe news hits. */
+  E.daily = function (first, second, third) {
+    let st = null, markets = null, rand = Math.random;
+    if (first && typeof first === 'object' && first.markets && !first.id) { st = first; markets = first.markets; }
+    else { markets = first; if (second && typeof second === 'object' && second.markets) st = second; }
+    if (typeof second === 'function') rand = second;
+    if (typeof third === 'function') rand = third;
+    if (!markets) return null;
+    if (st) E.ensureState(st);
+
+    const candidates = [];
     for (const pid in markets) {
+      const port = (W.PORTS && W.PORTS.byId) ? W.PORTS.byId[pid] : null;
       for (const gid in markets[pid]) {
         const ps = markets[pid][gid];
+        const good = (W.Goods && W.Goods.byId) ? W.Goods.byId[gid] : null;
+        if (!ps || !good) continue;
+        if (!isFinite(ps.need)) ps.need = port ? E.dailyNeed(port, gid) : 0;
+        const oldPrice = E.priceOf(ps, good);
+        const oldStock = ps.stock;
+        /* towns use up what they demand and restock what they produce */
+        ps.stock = ps.stock - (isFinite(ps.need) ? ps.need : 0);
+        /* drift back to the target stock over time */
+        ps.stock = ps.stock + (ps.target - ps.stock) * REVERT;
+        /* small daily wobble */
         const shock = (rand() * 2 - 1) * ps.target * NOISE;
-        ps.stock = W.clamp(ps.stock + (ps.target - ps.stock) * REVERT + shock, 6, ps.target * 2.6);
+        ps.stock = ps.stock + shock;
+        ps.stock = W.clamp(ps.stock, 1, ps.target * 3.2);
+        const newPrice = E.priceOf(ps, good);
+        /* trend for the arrow in the trade table */
+        if (newPrice > oldPrice * 1.03) ps.trend = 'up';
+        else if (newPrice < oldPrice * 0.97) ps.trend = 'down';
+        else ps.trend = 'same';
+        ps.lastPrice = newPrice;
+        /* keep a short price history for the chart */
+        if (!Array.isArray(ps.history)) ps.history = [];
+        ps.history.push(newPrice);
+        if (ps.history.length > HISTORY_LIMIT) ps.history.splice(0, ps.history.length - HISTORY_LIMIT);
+
+        const jump = oldPrice > 0 ? newPrice / oldPrice : 1;
+        const runout = ps.stock <= 6;
+        const glut = ps.stock >= ps.target * 2.4 && newPrice <= oldPrice * 0.85;
+        const spike = jump >= 1.18;
+        if (runout || spike || glut) {
+          const sev = runout ? 3 : (spike ? jump : (oldPrice / Math.max(1, newPrice)));
+          candidates.push({ port: port, good: good, ps: ps, jump: jump, runout: runout, glut: glut, spike: spike, sev: sev, oldPrice: oldPrice, newPrice: newPrice });
+        }
       }
     }
+
     let news = null;
-    if (rand() < 0.45) {
+    /* prefer the biggest move */
+    candidates.sort(function (a, b) { return (b.sev || 0) - (a.sev || 0); });
+    const top = candidates[0];
+    if (top) {
+      const p = top.port, g = top.good;
+      if (top.runout) {
+        news = { text: p.name + ': ' + g.name.toLowerCase() + ' is almost gone. Prices shoot up.', portId: p.id, goodId: g.id };
+      } else if (top.glut) {
+        news = { text: p.name + ': a glut of ' + g.name.toLowerCase() + '. Prices fall.', portId: p.id, goodId: g.id };
+      } else {
+        news = { text: p.name + ': ' + g.name.toLowerCase() + ' prices jump. Traders take note.', portId: p.id, goodId: g.id };
+      }
+    } else if (rand() < 0.35) {
       const p = W.PORTS[Math.floor(rand() * W.PORTS.length)];
       const g = W.GOODS[Math.floor(rand() * W.GOODS.length)];
       const ps = markets[p.id][g.id];
       if (rand() < 0.5) {
-        ps.stock = Math.max(6, ps.stock * 0.62);
+        ps.stock = Math.max(1, ps.stock * 0.62);
+        const np = E.priceOf(ps, g);
+        ps.trend = np > ps.lastPrice * 1.03 ? 'up' : (np < ps.lastPrice * 0.97 ? 'down' : 'same');
+        ps.lastPrice = np;
+        if (!Array.isArray(ps.history)) ps.history = [];
+        ps.history.push(np);
+        if (ps.history.length > HISTORY_LIMIT) ps.history.splice(0, ps.history.length - HISTORY_LIMIT);
         news = { text: p.name + ': poor ' + g.name.toLowerCase() + ' harvest. Stock is short and prices rise.', portId: p.id, goodId: g.id };
       } else {
         ps.stock = Math.min(ps.target * 2.6, ps.stock * 1.45);
+        const np = E.priceOf(ps, g);
+        ps.trend = np > ps.lastPrice * 1.03 ? 'up' : (np < ps.lastPrice * 0.97 ? 'down' : 'same');
+        ps.lastPrice = np;
+        if (!Array.isArray(ps.history)) ps.history = [];
+        ps.history.push(np);
+        if (ps.history.length > HISTORY_LIMIT) ps.history.splice(0, ps.history.length - HISTORY_LIMIT);
         news = { text: p.name + ': ' + g.name.toLowerCase() + ' glut. Traders are selling cheap.', portId: p.id, goodId: g.id };
       }
     }
