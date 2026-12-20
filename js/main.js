@@ -221,21 +221,8 @@
     return true;
   }
 
-  /* ---------- flow ---------- */
-  function startNew() {
-    G.state = freshState();
-    if (W.Company) {
-      let name = null;
-      try { name = window.prompt('Enter your merchant company name:', 'Your Company'); } catch (e) {}
-      if (!name || !String(name).trim()) name = 'Your Company';
-      W.Company.setName(G.state, String(name).trim().slice(0, 40));
-      const list = W.PORTS.map(function (p, i) { return (i + 1) + '. ' + p.name; }).join('\n');
-      let choice = null;
-      try { choice = window.prompt('Pick a home port number:\n' + list, '1'); } catch (e) {}
-      let idx = 0;
-      if (isFinite(choice)) idx = Math.max(0, Math.min(W.PORTS.length - 1, Math.floor(+choice) - 1));
-      W.Company.setHomePort(G.state, W.PORTS[idx].id, { force: true });
-    }
+  function finishNewVoyage(data) {
+    if (W.Company && data) W.Company.applyCreation(G.state, data);
     G.mode = 'sailing'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
     G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
     UI.showGame();
@@ -245,6 +232,24 @@
     W.Audio.init(); W.Audio.play('bell');
     UI.toast('Welcome to Port Royal, Captain! Trade here to start your fortune.', 'ok', 3800);
     saveGame(false);
+  }
+
+  function startNew() {
+    G.state = freshState();
+    if (W.Company) W.Company.ensureState(G.state);
+    G.mode = 'create'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
+    G.nearPort = null;
+    const ts = document.getElementById('title-screen');
+    if (ts) ts.classList.add('hidden');
+    if (W.CompanyCreator) {
+      W.CompanyCreator.open({
+        initial: W.Company ? W.Company.creationData(G.state) : null,
+        onDone: function (data) { finishNewVoyage(data); },
+        onCancel: function () { goTitle(); }
+      });
+    } else {
+      finishNewVoyage(W.Company ? W.Company.creationData(G.state) : null);
+    }
   }
 
   function continueGame() {
@@ -740,13 +745,13 @@
       W.Audio.setSail(0);
     }
 
-    if (st && W.Routes && typeof W.Routes.update === 'function' && !G.paused && G.mode !== 'title') {
+    if (st && W.Routes && typeof W.Routes.update === 'function' && !G.paused && G.mode !== 'title' && G.mode !== 'create') {
       try { W.Routes.update(st, dt); } catch (e) {}
     }
-    if (st && W.Autonomous && typeof W.Autonomous.update === 'function' && !G.paused && G.mode !== 'title') {
+    if (st && W.Autonomous && typeof W.Autonomous.update === 'function' && !G.paused && G.mode !== 'title' && G.mode !== 'create') {
       try { W.Autonomous.ensureState(st); W.Autonomous.update(st, dt); } catch (e) {}
     }
-    if (st && W.Charters && typeof W.Charters.update === 'function' && !G.paused && G.mode !== 'title') {
+    if (st && W.Charters && typeof W.Charters.update === 'function' && !G.paused && G.mode !== 'title' && G.mode !== 'create') {
       try { W.Charters.update(st, dt); } catch (e) {}
     }
     W.Fog.tick(st);
