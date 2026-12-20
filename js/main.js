@@ -51,6 +51,7 @@
     if (W.Charters) W.Charters.ensureState(st);
     if (W.Company) W.Company.ensureState(st);
     if (W.Factions) W.Factions.ensureState(st);
+    if (W.Econ && typeof W.Econ.ensureState === 'function') W.Econ.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
   }
@@ -88,8 +89,13 @@
       W.GOODS.forEach(function (g) {
         const src = d.markets && d.markets[p.id] && d.markets[p.id][g.id];
         const dst = st.markets[p.id][g.id];
-        if (src && isFinite(src.stock)) dst.stock = W.clamp(+src.stock, 6, dst.target * 3.2);
+        if (src && isFinite(src.stock)) dst.stock = W.clamp(+src.stock, 1, dst.target * 3.2);
+        if (src && Array.isArray(src.history)) dst.history = src.history.slice(-56);
+        if (src && (src.trend === 'up' || src.trend === 'down' || src.trend === 'same')) dst.trend = src.trend;
+        if (src && isFinite(src.lastPrice)) dst.lastPrice = +src.lastPrice;
+        if (src && isFinite(src.need)) dst.need = +src.need;
       });
+      if (W.Econ && typeof W.Econ.ensureState === 'function') W.Econ.ensureState(st);
     });
 
     const ship = st.ship;
@@ -698,7 +704,7 @@
       const before = Math.floor(st.day);
       st.day += dt / W.DAY_SECONDS;
       if (Math.floor(st.day) > before) {
-        const news = W.Econ.daily(st.markets, Math.random);
+        const news = W.Econ.daily(st, Math.random);
         if (news) {
           st.news.unshift(news);
           if (st.news.length > 6) st.news.length = 6;
