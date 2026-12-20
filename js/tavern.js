@@ -57,7 +57,7 @@
     try { if (W.Save && W.Save.save && W.game && W.game.state) W.Save.save(W.game.state); } catch (e) {}
   }
   function defaultState() {
-    return { v: 1, morale: 70, officers: [], unlocked: {}, rumor: null, rumorsHeard: 0, rounds: 0, lastDay: 0 };
+    return { v: 1, morale: 70, officers: [], unlocked: {}, rumor: null, rumorsHeard: 0, rounds: 0, lastDay: 0, officerXp: {}, officerLevel: {} };
   }
 
   /* ---------- storage ---------- */
@@ -78,6 +78,18 @@
       if (d.unlocked && typeof d.unlocked === 'object') {
         OFFICERS.forEach(function (o) { if (d.unlocked[o.id]) T.state.unlocked[o.id] = true; });
       }
+      if (d.officerXp && typeof d.officerXp === 'object') {
+        OFFICERS.forEach(function (o) { if (isFinite(d.officerXp[o.id])) T.state.officerXp[o.id] = Math.max(0, Math.floor(+d.officerXp[o.id])); });
+      }
+      if (d.officerLevel && typeof d.officerLevel === 'object') {
+        OFFICERS.forEach(function (o) { if (isFinite(d.officerLevel[o.id])) T.state.officerLevel[o.id] = Math.max(1, Math.min(5, Math.floor(+d.officerLevel[o.id]))); });
+      }
+      if (!T.state.officerXp || typeof T.state.officerXp !== 'object') T.state.officerXp = {};
+      if (!T.state.officerLevel || typeof T.state.officerLevel !== 'object') T.state.officerLevel = {};
+      OFFICERS.forEach(function (o) {
+        if (!isFinite(T.state.officerXp[o.id])) T.state.officerXp[o.id] = 0;
+        if (!isFinite(T.state.officerLevel[o.id])) T.state.officerLevel[o.id] = (W.Captains && W.Captains.levelFromXp) ? W.Captains.levelFromXp(T.state.officerXp[o.id]) : 1;
+      });
       if (d.rumor && typeof d.rumor === 'object' && W.Ports.byId[d.rumor.portId] && W.Goods.byId[d.rumor.goodId]
         && typeof d.rumor.line === 'string' && typeof d.rumor.detail === 'string') {
         T.state.rumor = { portId: d.rumor.portId, goodId: d.rumor.goodId, line: d.rumor.line.slice(0, 180), detail: d.rumor.detail.slice(0, 220) };
@@ -86,7 +98,11 @@
   };
 
   T.save = function () {
-    try { localStorage.setItem(KEY, JSON.stringify(T.state)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({
+      v: T.state.v, morale: T.state.morale, officers: T.state.officers, unlocked: T.state.unlocked,
+      rumor: T.state.rumor, rumorsHeard: T.state.rumorsHeard, rounds: T.state.rounds, lastDay: T.state.lastDay,
+      officerXp: T.state.officerXp, officerLevel: T.state.officerLevel
+    })); } catch (e) {}
   };
 
   T.reset = function () {
@@ -363,6 +379,7 @@
         + '<div class="tav-off-txt">'
         + '<h3>' + o.name + ' <span>' + o.role + '</span></h3>'
         + '<p class="tav-perk">' + o.perk + '</p>'
+        + (hired ? '<p class="tav-req">Level ' + ((T.state.officerLevel && T.state.officerLevel[o.id]) || 1) + ' · ' + ((W.Captains && W.Captains.progressText) ? W.Captains.progressText(T.state.officerXp ? T.state.officerXp[o.id] : 0) : ((T.state.officerXp && T.state.officerXp[o.id]) || 0) + ' XP') + '</p>' : '')
         + status
         + '</div>'
         + '<div class="tav-off-btn">' + btn + '</div>'
