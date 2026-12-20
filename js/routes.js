@@ -41,6 +41,7 @@
         const note = 'Paused: a stop needs a Trade Office. Buy one there or edit this route.';
         if (r.log.indexOf(note) < 0) r.log.push(note);
       }
+      (r.stops || []).forEach(function (s) { if (s) { if (typeof s.auto !== 'boolean') s.auto = !!s.auto; } });
       if (r.phase !== 'traveling') r.phase = 'processing';
       if (r.pendingProcess == null) r.pendingProcess = (r.phase === 'processing');
       if (!isFinite(r.currentStop)) r.currentStop = 0;
@@ -91,7 +92,7 @@
       if (!p) return;
       if (requireOffice && !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office'))) return;
       const ops = normOps(s.ops);
-      out.push({ portId: s.portId, ops: ops });
+      out.push({ portId: s.portId, ops: ops, auto: !!s.auto });
     });
     return out;
   }
@@ -283,6 +284,10 @@
       route.log.push('Paid crew wages of ' + wage + ' gold at ' + port.name + '.');
       trimLog(route);
     }
+    if (stop && stop.auto) {
+      if (W.AutoTrade && typeof W.AutoTrade.process === 'function') W.AutoTrade.process(route, st, ship, port);
+      return;
+    }
     (stop.ops || []).forEach(function (op) {
       if (op.type === 'buy') processBuy(route, st, ship, port, op);
       else processSell(route, st, ship, port, op);
@@ -340,7 +345,8 @@
         stops: r.stops.map(function (s) {
           return {
             portId: s.portId,
-            ops: (s.ops || []).map(function (o) { return { type: o.type, goodId: o.goodId, qty: o.qty }; })
+            ops: (s.ops || []).map(function (o) { return { type: o.type, goodId: o.goodId, qty: o.qty }; }),
+            auto: !!s.auto
           };
         }),
         shipIndex: r.shipIndex, captain: r.captain, status: r.status,
@@ -359,7 +365,7 @@
     let maxId = st._routeNextId || 0;
     raw.forEach(function (r) {
       if (!r || !Array.isArray(r.stops)) return;
-      const stops = normStops(r.stops);
+      const stops = normStops(r.stops, st, false);
       if (!stops.length) return;
       const shipIndex = isFinite(r.shipIndex) ? Math.floor(+r.shipIndex) : -1;
       if (shipIndex < 0 || shipIndex >= (st.ships || []).length) return;
