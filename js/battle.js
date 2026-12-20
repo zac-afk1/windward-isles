@@ -111,6 +111,7 @@
     const ship = st.ship;
     const loot = Math.round(60 + p.power * 9 + Math.random() * 45);
     ship.gold += loot;
+    if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(ship, 40, st);
     p.dead = true; p.sinkT = 1.4; p.state = 'sunk'; p.speed = 0; p.hot = false;
     finish(st, p, 'win');
     if (B.cb.toast) B.cb.toast('You sank the ' + p.name + '! Loot: +' + W.fmt(loot) + ' gold.', 'ok', 4200);
