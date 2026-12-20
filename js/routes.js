@@ -33,6 +33,14 @@
       if (!Array.isArray(r.log)) r.log = [];
       if (!isFinite(r.profit)) r.profit = 0;
       if (r.status !== 'paused') r.status = 'running';
+      // gate: a route stopping at a port without a Trade Office must pause
+      const needsOffice = (r.stops || []).some(function (s) { return !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')); });
+      if (needsOffice) {
+        r.status = 'paused';
+        if (!Array.isArray(r.log)) r.log = [];
+        const note = 'Paused: a stop needs a Trade Office. Buy one there or edit this route.';
+        if (r.log.indexOf(note) < 0) r.log.push(note);
+      }
       if (r.phase !== 'traveling') r.phase = 'processing';
       if (r.pendingProcess == null) r.pendingProcess = (r.phase === 'processing');
       if (!isFinite(r.currentStop)) r.currentStop = 0;
@@ -74,13 +82,14 @@
     return out;
   }
 
-  function normStops(stops) {
+  function normStops(stops, st, requireOffice) {
     const out = [];
     if (!Array.isArray(stops)) return out;
     stops.forEach(function (s) {
       if (!s) return;
       const p = portById(s.portId);
       if (!p) return;
+      if (requireOffice && !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office'))) return;
       const ops = normOps(s.ops);
       out.push({ portId: s.portId, ops: ops });
     });
@@ -90,7 +99,7 @@
   R.create = function (st, opts) {
     R.ensureState(st);
     opts = opts || {};
-    const stops = normStops(opts.stops);
+    const stops = normStops(opts.stops, st, true);
     if (!stops.length) return { ok: false, msg: 'A route needs at least one stop with a known port.' };
     const shipIndex = isFinite(opts.shipIndex) ? Math.floor(+opts.shipIndex) : -1;
     if (shipIndex < 0 || shipIndex >= (st.ships || []).length) return { ok: false, msg: 'Choose a ship for this route.' };
@@ -376,6 +385,13 @@
       if (!route.pos) {
         const p = portById(route.stops[route.currentStop].portId);
         route.pos = p ? { x: p.dock.x, y: p.dock.y } : { x: 0, y: 0 };
+      }
+      const needsOffice = stops.some(function (s) { return !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')); });
+      if (needsOffice) {
+        route.status = 'paused';
+        const note = 'Paused: a stop needs a Trade Office. Buy one there or edit this route.';
+        if (!Array.isArray(route.log)) route.log = [];
+        if (route.log.indexOf(note) < 0) route.log.push(note);
       }
       st.routes.push(route);
     });
