@@ -8,11 +8,11 @@
     { id: 'tavern', name: 'Company Agent\'s Office', cost: 0, icon: '🍺',
       desc: 'A company agent handles contracts, crew and rumors.',
       perk: 'Free. Unlocks the Tavern button.',
-      defaultSizes: ['small', 'mid', 'major'] },
+      defaultSizes: [] },
     { id: 'shipyard', name: 'Company Shipyard', cost: 0, icon: '⚓',
       desc: 'Buy, switch and sell ships.',
       perk: 'Free. Unlocks the Shipyard button.',
-      defaultSizes: ['mid', 'major'] },
+      defaultSizes: [] },
     { id: 'warehouse', name: 'Company Warehouse', cost: 800, icon: '📦',
       desc: 'Store extra cargo in this port.',
       perk: '+50 cargo hold per warehouse built.',
@@ -36,11 +36,15 @@
     { id: 'market_square', name: 'Company Store', cost: 2000, icon: '🏪',
       desc: 'A busy market with more stock and fairer prices.',
       perk: '+20% stock, -5% prices in this town.',
-      defaultSizes: ['major'] },
+      defaultSizes: [] },
     { id: 'fort', name: 'Company Fort', cost: 3000, icon: '🏰',
       desc: 'Walls and guns to keep pirates off the harbour.',
       perk: "Pirates avoid this port's waters.",
-      defaultSizes: ['major'] }
+      defaultSizes: [] },
+    { id: 'trade_office', name: 'Trade Office', cost: 1500, icon: '📋',
+      desc: 'A small office that keeps in touch with this port.',
+      perk: 'See live prices here from any port; use this port as a route stop.',
+      defaultSizes: [] }
   ];
 
   B.LIST = BUILDINGS;
@@ -72,6 +76,21 @@
     return !!(st.buildings && st.buildings[portId] && st.buildings[portId][buildingId]);
   };
 
+  // home port discount: Trade Office costs about half in the company home port
+  B.costFor = function (st, portId, buildingId) {
+    const b = B.byId[buildingId];
+    if (!b) return 0;
+    if (buildingId !== 'trade_office') return b.cost;
+    let home = null;
+    if (st && st.company && st.company.homePort) home = st.company.homePort;
+    if (home && home === portId) return Math.round(b.cost / 2);
+    return b.cost;
+  };
+
+  B.hasTradeOffice = function (st, portId) {
+    return B.has(st, portId, 'trade_office');
+  };
+
   B.build = function (st, portId, buildingId) {
     B.ensureState(st);
     const b = B.byId[buildingId];
@@ -79,8 +98,9 @@
     if (!W.Ports || !W.Ports.byId || !W.Ports.byId[portId]) return { ok: false, msg: 'Unknown port.' };
     if (B.has(st, portId, buildingId)) return { ok: false, msg: b.name + ' is already built.' };
     const ship = st.ship;
-    if (ship.gold < b.cost) return { ok: false, msg: 'Not enough gold. ' + b.name + ' costs ' + W.fmt(b.cost) + ' gold.' };
-    ship.gold -= b.cost;
+    const cost = B.costFor(st, portId, buildingId);
+    if (ship.gold < cost) return { ok: false, msg: 'Not enough gold. ' + b.name + ' costs ' + W.fmt(cost) + ' gold.' };
+    ship.gold -= cost;
     st.buildings[portId][buildingId] = true;
     // apply market square effect immediately
     if (buildingId === 'market_square') B.applyMarketSquare(st, portId);
