@@ -33,7 +33,7 @@
 
   function freshState() {
     const rep = {};
-    FACTIONS.forEach(function (f) { rep[f.id] = 0; });
+    FACTIONS.forEach(function (f) { rep[f.id] = (f.id === 'pirates') ? -5 : 0; });
     return { v: 1, rep: rep };
   }
 
