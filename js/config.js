@@ -22,7 +22,8 @@
     spain: { name: 'Spanish' },
     france: { name: 'French' },
     netherlands: { name: 'Dutch' },
-    denmark: { name: 'Danish' }
+    denmark: { name: 'Danish' },
+    pirates: { name: 'Pirate' }
   };
 
   /* Goods groups shown in the port trade window (like Port Royale 2) */
@@ -55,7 +56,7 @@
     { id: 'silver', name: 'Silver', base: 155, cat: 'import', icon: '<svg viewBox="0 0 24 24"><path d="M3 16l4-7h10l4 7-4 4H7z" fill="#cfd6de"/><path d="M7 9l2.5 4.5h9.5M9.5 13.5L7 20" stroke="#8d98a6" stroke-width="1.4" fill="none" stroke-linejoin="round"/><path d="M12 11.5l2 2-2 2-2-2z" fill="#f4f7fa"/></svg>' }
   ];
 
-  /* Ports: each produces some goods cheaply and wants others.
+  /* Ports: each produces some goods, some cheaply and wants others.
      island = the real island it stands on (see js/geo.js). The city point on that island comes from
      W.GEO.cities. World.build sets x, y, r, dockAngle, shore, dock and the town position.
      size sets how big the town looks: small, mid or major. */
