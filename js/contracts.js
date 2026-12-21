@@ -108,6 +108,13 @@
     if (ct.to !== portId) return { ok: false, msg: 'Take this cargo to ' + to.name + ' first.' };
     if (st.day >= ct.deadline) return { ok: false, msg: 'That contract has run out of time.' };
     const have = st.ship.cargo[ct.good] || 0;
+    if (ct.characterQuest) {
+      const carried = Math.max(0, Math.floor(+ct.carried || 0));
+      if (carried < ct.qty) {
+        const giverName = (W.Ports.byId[ct.giverPort] ? W.Ports.byId[ct.giverPort].name : 'the giver port');
+        return { ok: false, msg: 'You still need ' + (ct.qty - carried) + ' ' + good.name + ' bought at ' + giverName + ' for this errand.' };
+      }
+    }
     if (have < ct.qty) return { ok: false, msg: 'You still need ' + (ct.qty - have) + ' ' + good.name + ' for this contract.' };
     const left = have - ct.qty;
     if (left > 0) st.ship.cargo[ct.good] = left;
@@ -153,7 +160,8 @@
       madeDay: Math.max(0, Math.floor(+n.madeDay || 0)), deadline: null,
       characterQuest: !!n.characterQuest,
       giverPort: (n.giverPort && W.Ports.byId[n.giverPort]) ? n.giverPort : null,
-      questIndex: isFinite(n.questIndex) ? Math.max(0, Math.floor(+n.questIndex)) : 0
+      questIndex: isFinite(n.questIndex) ? Math.max(0, Math.floor(+n.questIndex)) : 0,
+      carried: Math.max(0, Math.floor(+n.carried || 0))
     };
   }
 
