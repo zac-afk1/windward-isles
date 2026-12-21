@@ -89,7 +89,12 @@
   C.deliverable = function (st, c, portId) {
     if (!c || c.to !== portId) return false;
     if (st.day >= c.deadline) return false;
-    return (st.ship.cargo[c.good] || 0) >= c.qty;
+    if ((st.ship.cargo[c.good] || 0) < c.qty) return false;
+    if (c.characterQuest) {
+      const carried = Math.max(0, Math.floor(+c.carried || 0));
+      if (carried < c.qty) return false;
+    }
+    return true;
   };
 
   C.readyAt = function (st, portId) {

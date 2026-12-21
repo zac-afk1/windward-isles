@@ -314,6 +314,9 @@
     C.offer = null;
     close();
     try { W.Save.save(st); } catch (e) {}
+    if (W.UI && W.Ports && W.Ports.byId && W.Ports.byId[C.portId]) {
+      try { W.UI.openMarket(W.Ports.byId[C.portId], st); } catch (e) {}
+    }
   }
 
   function onBuy(st, portId, goodId, qty) {
