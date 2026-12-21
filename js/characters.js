@@ -17,7 +17,7 @@
 
   const ROSTER = [
     { id: 'port_royal', faction: 'england', name: 'Sir William Beeston', title: 'Governor of Jamaica', colors: ENGLAND,
-      greeting: ['Welcome to Port Royal, Captain. I am Sir William Beeston, Governor of Jamaica.', 'Your company is a welcome sight in our harbour.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Port Royal, Captain. I am Sir William Beeston, Governor of Jamaica.', '{company} is a welcome sight in our harbour.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Port Royal stands with you. Trade well and the harbour prospers.',
       returnGreeting: ['Good to see you again, Captain.', 'Port Royal always has work for a bold trader.'],
       quests: [
@@ -27,7 +27,7 @@
       ],
       doneLine: 'You have served Port Royal well, Captain. The harbour thanks you.' },
     { id: 'havana', faction: 'spain', name: 'Don Luis Chacón y Castellón', title: 'Governor of Cuba', colors: SPAIN,
-      greeting: ['Welcome to Havana, Captain. I am Don Luis Chacón y Castellón, Governor of Cuba.', 'Your company is welcome in our harbour.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Havana, Captain. I am Don Luis Chacón y Castellón, Governor of Cuba.', '{company} is welcome in our harbour.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Havana opens its gates to you. Trade fairly and prosper.',
       returnGreeting: ['Welcome back, Captain.', 'Havana has another errand for you.'],
       quests: [
@@ -37,7 +37,7 @@
       ],
       doneLine: 'Havana is in your debt, Captain.' },
     { id: 'santo_domingo', faction: 'spain', name: 'Severino de Manzaneda', title: 'President and Governor of Santo Domingo', colors: SPAIN,
-      greeting: ['Welcome to Santo Domingo, Captain. I am Severino de Manzaneda, President and Governor.', 'Your company is welcome in our city.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Santo Domingo, Captain. I am Severino de Manzaneda, President and Governor.', '{company} is welcome in our city.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Santo Domingo, oldest city of the New World, greets you.',
       returnGreeting: ['Good to see you again, Captain.', 'Santo Domingo has more work.'],
       quests: [
@@ -47,7 +47,7 @@
       ],
       doneLine: 'Santo Domingo thanks you, Captain.' },
     { id: 'cartagena', faction: 'spain', name: 'Juan Díaz Pimienta', title: 'Governor of Cartagena', colors: SPAIN,
-      greeting: ['Welcome to Cartagena, Captain. I am Juan Díaz Pimienta, Governor of Cartagena.', 'Your company is welcome in our walled port.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Cartagena, Captain. I am Juan Díaz Pimienta, Governor of Cartagena.', '{company} is welcome in our walled port.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Cartagena greets you. Our forges never sleep.',
       returnGreeting: ['Welcome back, Captain.', 'Cartagena has another task.'],
       quests: [
@@ -57,7 +57,7 @@
       ],
       doneLine: 'Cartagena is grateful, Captain.' },
     { id: 'nassau', faction: 'england', name: 'Woodes Rogers', title: 'Governor of the Bahamas', colors: ENGLAND,
-      greeting: ['Welcome to Nassau, Captain. I am Woodes Rogers, Governor of the Bahamas.', 'This town was a pirate den. I mean to tame it.', 'Your company is welcome here. I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Nassau, Captain. I am Woodes Rogers, Governor of the Bahamas.', '{company} is welcome here. I mean to tame this pirate den.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Nassau is rough but improving. Trade here and help us civilise it.',
       returnGreeting: ['Back again, Captain?', 'Nassau still needs honest traders.'],
       quests: [
@@ -67,7 +67,7 @@
       ],
       doneLine: 'Nassau salutes you, Captain.' },
     { id: 'bridgetown', faction: 'england', name: 'Sir Bevil Granville', title: 'Governor of Barbados', colors: ENGLAND,
-      greeting: ['Welcome to Bridgetown, Captain. I am Sir Bevil Granville, Governor of Barbados.', 'Your company is welcome on our sugar island.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Bridgetown, Captain. I am Sir Bevil Granville, Governor of Barbados.', '{company} is welcome on our sugar island.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Bridgetown greets you. Sugar and molasses await.',
       returnGreeting: ['Welcome back, Captain.', 'Barbados has more work.'],
       quests: [
@@ -77,7 +77,7 @@
       ],
       doneLine: 'Barbados thanks you, Captain.' },
     { id: 'cap_francais', faction: 'france', name: 'Jean-Baptiste du Casse', title: 'Governor of Saint-Domingue', colors: FRANCE,
-      greeting: ['Welcome to Cap-Francais, Captain. I am Jean-Baptiste du Casse, Governor of Saint-Domingue.', 'Your company is welcome in our harbour.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Cap-Francais, Captain. I am Jean-Baptiste du Casse, Governor of Saint-Domingue.', '{company} is welcome in our harbour.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Cap-Francais greets you. Coffee and indigo are our pride.',
       returnGreeting: ['Back again, Captain?', 'Saint-Domingue has work for you.'],
       quests: [
@@ -87,7 +87,7 @@
       ],
       doneLine: 'Saint-Domingue salutes you, Captain.' },
     { id: 'port_au_prince', faction: 'france', name: 'Joseph d\'Honon de Gallifet', title: 'Acting Governor of Saint-Domingue', colors: FRANCE,
-      greeting: ['Welcome to Port-au-Prince, Captain. I am Joseph d\'Honon de Gallifet, Acting Governor.', 'Your company is welcome in our port.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Port-au-Prince, Captain. I am Joseph d\'Honon de Gallifet, Acting Governor.', '{company} is welcome in our port.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Port-au-Prince greets you. Rum and coffee flow here.',
       returnGreeting: ['Welcome back, Captain.', 'Port-au-Prince has more work.'],
       quests: [
@@ -97,7 +97,7 @@
       ],
       doneLine: 'Port-au-Prince thanks you, Captain.' },
     { id: 'willemstad', faction: 'netherlands', name: 'Jacob Beck', title: 'Director of the Dutch West India Company', colors: DUTCH,
-      greeting: ['Welcome to Willemstad, Captain. I am Jacob Beck, Director of the Dutch West India Company.', 'Your company is welcome in our free port.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to Willemstad, Captain. I am Jacob Beck, Director of the Dutch West India Company.', '{company} is welcome in our free port.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'Willemstad trades with all. Spices and cloth await.',
       returnGreeting: ['Good to see you, Captain.', 'The Company has work for you.'],
       quests: [
@@ -107,7 +107,7 @@
       ],
       doneLine: 'The Company is pleased, Captain.' },
     { id: 'st_thomas', faction: 'denmark', name: 'Johan Lorentz', title: 'Governor of St Thomas', colors: DANISH,
-      greeting: ['Welcome to St Thomas, Captain. I am Johan Lorentz, Governor of St Thomas.', 'Your company is welcome in our free port.', 'I hope you build a fine career based in this town.'],
+      greeting: ['Welcome to St Thomas, Captain. I am Johan Lorentz, Governor of St Thomas.', '{company} is welcome in our free port.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'St Thomas greets you. Sugar and rum leave our harbour.',
       returnGreeting: ['Welcome back, Captain.', 'St Thomas has work for you.'],
       quests: [
@@ -223,8 +223,9 @@
       C.offer = q;
       C.questIndex = prog;
       const met = !!st.characters.met[portId];
+      const companyName = (st.company && st.company.name) ? st.company.name : 'Your company';
       if (!met) {
-        C.pages = C.pages.concat(ch.greeting);
+        C.pages = C.pages.concat(ch.greeting.map(function (line) { return line.replace('{company}', companyName); }));
         if (ch.welcomeTown) C.pages.push(ch.welcomeTown);
         st.characters.met[portId] = true;
       } else {
@@ -306,7 +307,6 @@
     if (W.Factions && typeof W.Factions.addRep === 'function') W.Factions.addRep(st, ch.faction, 5);
     const prog = (contract.questIndex != null) ? (contract.questIndex + 1) : ((st.characters.progress[portId] || 0) + 1);
     st.characters.progress[portId] = prog;
-    if (W.UI) W.UI.toast('Quest complete. ' + ch.name + ' thanks you.', 'ok', 3000);
     try { W.Save.save(st); } catch (e) {}
   }
 
