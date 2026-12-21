@@ -239,6 +239,9 @@
         <div class="m-stat"><span>Cargo</span><b id="m-cargo">0 / 80</b></div>
         <div class="m-rumour"><span>Tavern talk</span><b id="m-rumour">A calm season for trade.</b></div>
       </div>
+      <div class="m-charbar">
+        <button id="m-visit" class="btn small" type="button">Visit the Governor</button>
+      </div>
       <div class="m-tabs">
         <button id="mtab-prices" class="m-tab active" data-tab="prices">Prices &amp; Trade</button>
         <button id="mtab-ship" class="m-tab" data-tab="ship">Ship &amp; Crew</button>
@@ -342,6 +345,28 @@
     </div>
     </div>
 
+  <!-- ===== CHARACTER ===== -->
+  <div id="char-screen" class="overlay hidden">
+    <div class="panel dark char-panel" role="dialog" aria-modal="true" aria-labelledby="char-name">
+      <div class="char-head">
+        <div id="char-portrait" class="char-portrait"></div>
+        <div class="char-id">
+          <h2 id="char-name">Governor</h2>
+          <p id="char-title">Title</p>
+        </div>
+        <button id="char-close" class="icon-btn light" aria-label="Close" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="char-speech" class="char-speech"></div>
+      <div class="char-foot">
+        <button id="char-next" class="btn primary" type="button">Next</button>
+        <button id="char-accept" class="btn primary hidden" type="button">Accept</button>
+        <button id="char-later" class="btn ghost hidden" type="button">Later</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== FACTIONS ===== -->
   <div id="faction-screen" class="overlay hidden">
     <div class="panel dark faction-panel" role="dialog" aria-modal="true" aria-labelledby="faction-title">
@@ -401,6 +426,7 @@
 <script src="js/companycreator.js"></script>
 <script src="js/mainmenu.js"></script>
 <script src="js/factions.js"></script>
+<script src="js/characters.js"></script>
 <script src="js/fleet.js"></script>
 <script src="js/fleetmenu.js"></script>
 <link rel="stylesheet" href="worldevents.css">
