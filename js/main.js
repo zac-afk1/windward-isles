@@ -234,6 +234,11 @@
 
   function finishNewVoyage(data) {
     if (W.Company && data) W.Company.applyCreation(G.state, data);
+    if (W.CompanyCreator && typeof W.CompanyCreator.close === 'function') W.CompanyCreator.close();
+    const ms = document.getElementById('main-menu-screen');
+    if (ms) ms.classList.add('hidden');
+    const ts = document.getElementById('title-screen');
+    if (ts) ts.classList.add('hidden');
     G.mode = 'sailing'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
     G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
     UI.showGame();
@@ -326,6 +331,11 @@
 
   function loadSlot(slot) {
     if (!loadGame(slot)) { UI.toast('Could not load that voyage.', 'warn'); return false; }
+    if (W.CompanyCreator && typeof W.CompanyCreator.close === 'function') W.CompanyCreator.close();
+    const ms = document.getElementById('main-menu-screen');
+    if (ms) ms.classList.add('hidden');
+    const ts = document.getElementById('title-screen');
+    if (ts) ts.classList.add('hidden');
     G.mode = 'sailing'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
     G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
     UI.showGame();
@@ -856,6 +866,7 @@
       if (ns) s.heading = W.normAngle(Math.atan2(ns.ny, ns.nx));
     }
     if (typeof s._stuck !== 'undefined') { s._stuck = false; s._stuckTimer = 0; }
+    G.paused = false;
     saveGame(false);
     UI.toast('Ship moved to open water.', 'ok');
   }
