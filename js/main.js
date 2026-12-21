@@ -86,8 +86,6 @@
     if (showToast) {
       UI.toast(ok ? 'Voyage saved.' : 'This browser would not let the game save.', ok ? 'ok' : 'warn');
       if (ok) W.Audio.play('save');
-    } else if (ok) {
-      UI.toast('Saved.', 'ok', 1200);
     }
     return ok;
   }
@@ -247,14 +245,32 @@
     if (ms) ms.classList.add('hidden');
     const ts = document.getElementById('title-screen');
     if (ts) ts.classList.add('hidden');
+    /* start the new voyage at the chosen home port */
+    const homeId = (G.state.company && G.state.company.homePort) ? G.state.company.homePort : null;
+    const homePort = homeId ? W.Ports.byId[homeId] : null;
+    if (homePort) {
+      const a = homePort.dockAngle;
+      const ship = G.state.ship;
+      ship.x = homePort.dock.x + Math.cos(a) * 54;
+      ship.y = homePort.dock.y + Math.sin(a) * 54;
+      ship.heading = a;
+      ship.target = null; ship.route = []; ship.speed = 0;
+      G.state.cam.x = ship.x; G.state.cam.y = ship.y;
+      if (!G.state.visitedPorts) G.state.visitedPorts = [];
+      if (G.state.visitedPorts.indexOf(homeId) < 0) G.state.visitedPorts.push(homeId);
+      G.state.visitedPorts = G.state.visitedPorts.filter(function (p) { return p === homeId; });
+      G.nearPort = homePort;
+    } else {
+      G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
+    }
     G.mode = 'sailing'; G.paused = false; G.wakeT = 0; G.autosaveT = 0;
-    G.nearPort = nearestPort(G.state.ship.x, G.state.ship.y);
     UI.showGame();
     UI.showHint(HINT_TEXT);
     clearTimeout(G.hintTimer);
     G.hintTimer = setTimeout(UI.hideHint, 12000);
     W.Audio.init(); W.Audio.play('bell');
-    UI.toast('Welcome to Port Royal, Captain! Trade here to start your fortune.', 'ok', 3800);
+    const portName = homePort ? homePort.name : 'Port Royal';
+    UI.toast('Welcome to ' + portName + ', Captain! Trade here to start your fortune.', 'ok', 3800);
     saveGame(false);
   }
 
