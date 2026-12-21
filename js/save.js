@@ -60,6 +60,7 @@
         charters: (W.Charters && W.Charters.saveCharters) ? W.Charters.saveCharters(st) : (st.charters || null),
         company: (W.Company && W.Company.saveCompany) ? W.Company.saveCompany(st) : (st.company || null),
         factions: (W.Factions && W.Factions.saveFactions) ? W.Factions.saveFactions(st) : (st.factions || null),
+        characters: (W.Characters && W.Characters.saveCharacters) ? W.Characters.saveCharacters(st) : (st.characters || null),
         day: st.day,
         clock: st.clock,
         markets: st.markets,
