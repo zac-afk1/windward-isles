@@ -20,7 +20,7 @@
     { id: 'denmark', name: 'Denmark', nation: 'denmark', ports: ['st_thomas'],
       desc: 'The Danish West India Company at St Thomas, a free port.',
       allies: [], foes: ['pirates'] },
-    { id: 'pirates', name: 'Pirates', nation: 'pirates', ports: [],
+    { id: 'pirates', name: 'Pirates', nation: 'pirates', ports: ['tortuga'],
       desc: 'The freebooters of the sea. Hostile to every crown.',
       allies: [], foes: ['spain', 'england', 'france', 'netherlands', 'denmark'] }
   ];

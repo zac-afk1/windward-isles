@@ -119,6 +119,12 @@
       produces: ['sugar', 'coffee', 'indigo'],
       demands: ['cloth', 'weapons', 'timber', 'wine', 'mahogany', 'food', 'spices'],
       blurb: 'French haven on the north coast of Hispaniola. Coffee and indigo are its pride.'
+    },
+    {
+      id: 'tortuga', name: 'Tortuga', nation: 'pirates', island: 'tortuga', size: 'small', seed: 1111,
+      produces: ['rum', 'weapons', 'timber'],
+      demands: ['food', 'sugar', 'mahogany', 'molasses', 'cloth', 'tobacco', 'coffee', 'cocoa', 'spices', 'indigo', 'wine', 'silver'],
+      blurb: "Smuggler's haven on a small island off Hispaniola. Rum, weapons and timber are cheap here."
     }
   ];
 

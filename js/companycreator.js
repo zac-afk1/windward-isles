@@ -192,7 +192,7 @@
   }
 
   function renderPorts() {
-    const ports = W.PORTS || [];
+    const ports = (W.PORTS || []).filter(function (p) { return p.id !== 'tortuga'; });
     C.els.ports.innerHTML = ports.map(function (p, i) {
       const on = (C.draft.homePort === p.id) ? ' on' : '';
       const flag = (W.Render && W.Render.flagSVG) ? W.Render.flagSVG(p.nation) : '';

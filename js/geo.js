@@ -19,7 +19,8 @@
       cartagena: [-75.51, 10.40],
       bridgetown: [-59.60, 13.10],
       st_thomas: [-64.93, 18.34],
-      cap_francais: [-72.20, 19.76]
+      cap_francais: [-72.20, 19.76],
+      tortuga: [-72.75, 20.05]
     },
 
     /* Island outlines: [longitude, latitude] points around the coast.
@@ -51,6 +52,9 @@
       ] },
       { id: 'gonave', name: 'Gonave Island', min: 70, pts: [
         [-73.3, 19.08], [-73.15, 19.24], [-72.95, 19.19], [-73.0, 18.98], [-73.2, 18.93]
+      ] },
+      { id: 'tortuga', name: 'Tortuga', min: 60, pts: [
+        [-72.92, 20.00], [-72.82, 20.12], [-72.64, 20.12], [-72.56, 20.04], [-72.62, 19.96], [-72.76, 19.94], [-72.90, 19.97]
       ] },
       { id: 'puerto_rico', name: 'Puerto Rico', pts: [
         [-67.25, 18.15], [-67.15, 18.45], [-66.7, 18.5], [-66.2, 18.5], [-65.65, 18.4],
