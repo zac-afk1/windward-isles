@@ -31,7 +31,7 @@
       welcomeTown: 'Havana opens its gates to you. Trade fairly and prosper.',
       returnGreeting: ['Welcome back, Captain.', 'Havana has another errand for you.'],
       quests: [
-        Q('sugar', 'port_royal', 10, 300, 'I need 10 sugar carried to Port Royal. It pays 300 gold. Will you take it?'),
+        Q('sugar', 'nassau', 10, 300, 'I need 10 sugar carried to Nassau. It pays 300 gold. Will you take it?'),
         Q('tobacco', 'nassau', 8, 400, 'I need 8 tobacco carried to Nassau. It pays 400 gold. Will you take it?'),
         Q('mahogany', 'willemstad', 6, 600, 'I need 6 mahogany carried to Willemstad. It pays 600 gold. Will you take it?')
       ],
@@ -41,9 +41,9 @@
       welcomeTown: 'Santo Domingo, oldest city of the New World, greets you.',
       returnGreeting: ['Good to see you again, Captain.', 'Santo Domingo has more work.'],
       quests: [
-        Q('coffee', 'port_au_prince', 8, 400, 'I need 8 coffee carried to Port-au-Prince. It pays 400 gold. Will you take it?'),
+        Q('coffee', 'havana', 8, 400, 'I need 8 coffee carried to Havana. It pays 400 gold. Will you take it?'),
         Q('cocoa', 'willemstad', 8, 400, 'I need 8 cocoa carried to Willemstad. It pays 400 gold. Will you take it?'),
-        Q('mahogany', 'havana', 6, 550, 'I need 6 mahogany carried to Havana. It pays 550 gold. Will you take it?')
+        Q('mahogany', 'nassau', 6, 550, 'I need 6 mahogany carried to Nassau. It pays 550 gold. Will you take it?')
       ],
       doneLine: 'Santo Domingo thanks you, Captain.' },
     { id: 'cartagena', faction: 'spain', name: 'Juan Díaz Pimienta', title: 'Governor of Cartagena', colors: SPAIN,
@@ -81,9 +81,9 @@
       welcomeTown: 'Cap-Francais greets you. Coffee and indigo are our pride.',
       returnGreeting: ['Back again, Captain?', 'Saint-Domingue has work for you.'],
       quests: [
-        Q('coffee', 'port_royal', 8, 450, 'I need 8 coffee carried to Port Royal. It pays 450 gold. Will you take it?'),
+        Q('coffee', 'havana', 8, 450, 'I need 8 coffee carried to Havana. It pays 450 gold. Will you take it?'),
         Q('indigo', 'willemstad', 8, 450, 'I need 8 indigo carried to Willemstad. It pays 450 gold. Will you take it?'),
-        Q('sugar', 'havana', 10, 250, 'I need 10 sugar carried to Havana. It pays 250 gold. Will you take it?')
+        Q('sugar', 'cartagena', 10, 250, 'I need 10 sugar carried to Cartagena. It pays 250 gold. Will you take it?')
       ],
       doneLine: 'Saint-Domingue salutes you, Captain.' },
     { id: 'port_au_prince', faction: 'france', name: 'Joseph d\'Honon de Gallifet', title: 'Acting Governor of Saint-Domingue', colors: FRANCE,
@@ -92,7 +92,7 @@
       returnGreeting: ['Welcome back, Captain.', 'Port-au-Prince has more work.'],
       quests: [
         Q('rum', 'havana', 10, 400, 'I need 10 rum carried to Havana. It pays 400 gold. Will you take it?'),
-        Q('coffee', 'santo_domingo', 8, 450, 'I need 8 coffee carried to Santo Domingo. It pays 450 gold. Will you take it?'),
+        Q('coffee', 'willemstad', 8, 450, 'I need 8 coffee carried to Willemstad. It pays 450 gold. Will you take it?'),
         Q('indigo', 'willemstad', 8, 450, 'I need 8 indigo carried to Willemstad. It pays 450 gold. Will you take it?')
       ],
       doneLine: 'Port-au-Prince thanks you, Captain.' },
@@ -292,7 +292,7 @@
     if (port.id === homePort && !st.characters.homeWelcomed) {
       st.characters.homeWelcomed = true;
       if (W.UI) W.UI.toast('The ' + (ch.title.split(' ')[0] || 'Governor') + ' wishes to see you.', 'ok', 3000);
-      setTimeout(function () { open(port.id, st, true); }, 400);
+      open(port.id, st, true);
     }
     updateVisitButton(port.id, ch);
   }
