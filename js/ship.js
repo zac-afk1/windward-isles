@@ -176,7 +176,8 @@
     /* stuck detection and gentle push out toward open water */
     if (!ship._lastX) { ship._lastX = ship.x; ship._lastY = ship.y; ship._stuckT = 0; }
     const moved = Math.hypot(ship.x - ship._lastX, ship.y - ship._lastY);
-          if (ship.speed > 4 && moved < 0.5) ship._stuckT = (ship._stuckT || 0) + dt;
+          const expectedMove = Math.max(0.1, ship.speed * dt);
+          if (ship.speed > 4 && moved < expectedMove * 0.25) ship._stuckT = (ship._stuckT || 0) + dt;
     else ship._stuckT = Math.max(0, (ship._stuckT || 0) - dt * 2);
     ship._lastX = ship.x; ship._lastY = ship.y;
     if ((ship._stuckT || 0) > 0.4) {
