@@ -287,7 +287,20 @@
     const have = st.ship.cargo[c.good] || 0;
     const ready = W.Contracts.deliverable(st, c, portId);
     const left = W.Contracts.daysLeft(st, c);
-    const where = c.to === portId ? 'Deliver here' : 'Deliver at ' + to.name;
+    let where;
+    if (c.to !== portId) {
+      where = 'Deliver at ' + to.name;
+    } else if (c.characterQuest) {
+      const carried = Math.max(0, Math.floor(+c.carried || 0));
+      if (carried < c.qty && have >= c.qty) {
+        const giverName = (W.Ports.byId && W.Ports.byId[c.giverPort]) ? W.Ports.byId[c.giverPort].name : 'the giver port';
+        where = 'Buy ' + (c.qty - carried) + ' ' + g.name + ' at ' + giverName + ' first.';
+      } else {
+        where = 'Deliver here';
+      }
+    } else {
+      where = 'Deliver here';
+    }
     return '<div class="contract' + (ready ? ' ready' : '') + '">'
       + '<div class="ct-txt"><h3>' + c.qty + ' ' + g.name + ' to ' + to.name + '</h3>'
       + '<p>Reward <b>' + W.fmt(c.reward) + ' gold</b> · ' + left + ' day' + (left === 1 ? '' : 's') + ' left · In hold ' + have + ' / ' + c.qty + ' · ' + where + '</p></div>'
@@ -689,6 +702,7 @@
     });
 
     window.addEventListener('keydown', function (e) {
+      if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
       if (e.key === 'Escape' && T.open) {
         e.preventDefault();
         e.stopImmediatePropagation();
