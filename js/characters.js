@@ -4,6 +4,25 @@
   const W = (window.W = window.W || {});
   const C = { open: false, st: null, portId: null, char: null, pages: [], idx: 0, offer: null, questIndex: 0 };
 
+  function errandText(q) {
+    if (!q) return null;
+    const goodName = (W.Goods && W.Goods.byId && W.Goods.byId[q.good]) ? W.Goods.byId[q.good].name : q.good;
+    const destName = (W.Ports && W.Ports.byId && W.Ports.byId[q.to]) ? W.Ports.byId[q.to].name : q.to;
+    return 'Governor\'s errand: buy ' + q.qty + ' ' + goodName + ' here, then sail to ' + destName + '.';
+  }
+
+  function errandAtPort(st, portId) {
+    if (!st || !portId) return null;
+    const active = findActiveQuest(st, portId);
+    if (!active) return null;
+    return errandText(active);
+  }
+
+  function errandGoodAtPort(st, portId, goodId) {
+    const active = findActiveQuest(st, portId);
+    return !!(active && active.good === goodId);
+  }
+
   /* ---------- roster ---------- */
   function Q(good, to, qty, reward, offer) {
     return { good: good, to: to, qty: qty, reward: reward, offer: offer };
@@ -224,14 +243,26 @@
       C.questIndex = prog;
       const met = !!st.characters.met[portId];
       const companyName = (st.company && st.company.name) ? st.company.name : 'Your company';
+      const homePort = (st.company && st.company.homePort) ? st.company.homePort : null;
+      const isHome = portId === homePort;
       if (!met) {
-        C.pages = C.pages.concat(ch.greeting.map(function (line) { return line.replace('{company}', companyName); }));
+        const lines = ch.greeting.map(function (line) { return line.replace('{company}', companyName); });
+        if (isHome) {
+          C.pages = C.pages.concat(lines);
+        } else {
+          if (lines[0]) C.pages.push(lines[0]);
+          if (lines[1]) C.pages.push(lines[1]);
+          C.pages.push('I look forward to doing business with ' + companyName + '.');
+        }
         if (ch.welcomeTown) C.pages.push(ch.welcomeTown);
         st.characters.met[portId] = true;
       } else {
         C.pages = C.pages.concat(ch.returnGreeting);
       }
       C.pages.push(q.offer);
+      const destName = (W.Ports.byId[q.to] ? W.Ports.byId[q.to].name : q.to);
+      const goodName = (W.Goods.byId[q.good] ? W.Goods.byId[q.good].name : q.good);
+      C.pages.push('Tip from an old trader: buy the ' + q.qty + ' ' + goodName + ' here in my market, then sail to ' + destName + ' and hand it to the tavern keeper there for your reward.');
     } else {
       C.pages = [ch.doneLine];
     }
@@ -275,13 +306,41 @@
       deadline: Math.floor(st.day) + 10,
       characterQuest: true,
       giverPort: C.portId,
-      questIndex: C.questIndex
+      questIndex: C.questIndex,
+      carried: 0
     };
     st.contracts.active.push(contract);
-    if (W.UI) W.UI.toast('Quest accepted: take ' + q.qty + ' ' + W.Goods.byId[q.good].name + ' to ' + W.Ports.byId[q.to].name + '. Reward ' + W.fmt(q.reward) + ' gold.', 'ok', 4200);
+    if (W.UI) W.UI.toast('Quest accepted: ' + errandText(q) + ' Reward ' + W.fmt(q.reward) + ' gold.', 'ok', 5200);
     C.offer = null;
     close();
     try { W.Save.save(st); } catch (e) {}
+  }
+
+  function onBuy(st, portId, goodId, qty) {
+    if (!st || !portId || !goodId || !(qty > 0)) return;
+    ensureState(st);
+    if (!st.contracts || !Array.isArray(st.contracts.active)) return;
+    st.contracts.active.forEach(function (ct) {
+      if (ct && ct.characterQuest && ct.giverPort === portId && ct.good === goodId) {
+        ct.carried = Math.max(0, Math.floor(+ct.carried || 0)) + Math.floor(qty);
+      }
+    });
+  }
+
+  function onSell(st, portId, goodId, qty) {
+    if (!st || !goodId || !(qty > 0)) return;
+    ensureState(st);
+    if (!st.contracts || !Array.isArray(st.contracts.active)) return;
+    let remaining = Math.floor(qty);
+    st.contracts.active.forEach(function (ct) {
+      if (remaining <= 0) return;
+      if (!ct || !ct.characterQuest || ct.good !== goodId) return;
+      const carried = Math.max(0, Math.floor(+ct.carried || 0));
+      if (carried <= 0) return;
+      const take = Math.min(remaining, carried);
+      ct.carried = carried - take;
+      remaining -= take;
+    });
   }
 
   function onDock(port, st) {
@@ -377,6 +436,11 @@
   F.portraitSVG = portraitSVG;
   F.open = open;
   F.close = close;
+  F.errandText = errandText;
+  F.errandAt = errandAtPort;
+  F.errandGoodAt = errandGoodAtPort;
+  F.onBuy = onBuy;
+  F.onSell = onSell;
   F.onDock = onDock;
   F.onQuestComplete = onQuestComplete;
   F.updateVisitButton = updateVisitButton;
