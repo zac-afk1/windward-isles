@@ -115,6 +115,9 @@
     st.ship.gold += ct.reward;
     c.active.splice(idx, 1);
     c.done = (c.done || 0) + 1;
+    if (ct.characterQuest && W.Characters && typeof W.Characters.onQuestComplete === 'function') {
+      try { W.Characters.onQuestComplete(st, ct); } catch (e) {}
+    }
     return {
       ok: true, contract: ct, reward: ct.reward,
       msg: 'Contract complete! Delivered ' + ct.qty + ' ' + good.name + ' to ' + to.name + ' and earned ' + W.fmt(ct.reward) + ' gold.'
@@ -150,7 +153,10 @@
       from: fromPort || (W.Ports.byId[n.from] ? n.from : 'port_royal'),
       to: n.to, good: n.good, qty: qty, reward: reward,
       days: Math.max(1, Math.min(30, Math.floor(+n.days || 6))),
-      madeDay: Math.max(0, Math.floor(+n.madeDay || 0)), deadline: null
+      madeDay: Math.max(0, Math.floor(+n.madeDay || 0)), deadline: null,
+      characterQuest: !!n.characterQuest,
+      giverPort: (n.giverPort && W.Ports.byId[n.giverPort]) ? n.giverPort : null,
+      questIndex: isFinite(n.questIndex) ? Math.max(0, Math.floor(+n.questIndex)) : 0
     };
   }
 
