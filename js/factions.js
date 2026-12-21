@@ -99,7 +99,15 @@
     }
   }
   function addRep(st, id, delta, reason, cascade) {
+    const f = byId(id);
+    const before = rep(st, id);
     adjust(st, id, delta, cascade !== false);
+    const after = rep(st, id);
+    if (f && isFinite(delta) && delta !== 0 && before !== after && W.UI && typeof W.UI.toast === 'function') {
+      const change = after - before;
+      const sign = change > 0 ? '+' : '';
+      W.UI.toast(f.name + ' reputation ' + sign + change + ' (now ' + after + ')', change > 0 ? 'ok' : 'warn', 1800);
+    }
   }
 
   function buyMult(st, portId) {
