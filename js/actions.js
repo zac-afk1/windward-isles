@@ -30,6 +30,9 @@
     ctx.toast(r.msg, 'ok', 4200);
     ctx.refresh(st);
     ctx.save();
+    if (r.contract && r.contract.characterQuest && W.Characters && typeof W.Characters.onQuestComplete === 'function') {
+      setTimeout(function () { try { W.Characters.onQuestComplete(st, r.contract); } catch (e) {} }, 2600);
+    }
   };
 
   A.buyUpgrade = function (id) {
@@ -42,21 +45,6 @@
     ctx.refresh(st);
     ctx.save();
   };
-
-  /* Port X button: ensure it leaves port like "Set Sail" */
-  document.addEventListener('click', function (e) {
-    const btn = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('#m-close') : null;
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (W.UI && W.UI.handlers && typeof W.UI.handlers.leavePort === 'function') W.UI.handlers.leavePort();
-  }, true);
-  document.addEventListener('touchend', function (e) {
-    const btn = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('#m-close') : null;
-    if (!btn) return;
-    e.preventDefault();
-    if (W.UI && W.UI.handlers && typeof W.UI.handlers.leavePort === 'function') W.UI.handlers.leavePort();
-  }, { capture: true, passive: false });
 
   W.Actions = A;
 })();
