@@ -115,9 +115,6 @@
     st.ship.gold += ct.reward;
     c.active.splice(idx, 1);
     c.done = (c.done || 0) + 1;
-    if (ct.characterQuest && W.Characters && typeof W.Characters.onQuestComplete === 'function') {
-      try { W.Characters.onQuestComplete(st, ct); } catch (e) {}
-    }
     return {
       ok: true, contract: ct, reward: ct.reward,
       msg: 'Contract complete! Delivered ' + ct.qty + ' ' + good.name + ' to ' + to.name + ' and earned ' + W.fmt(ct.reward) + ' gold.'
