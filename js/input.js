@@ -40,10 +40,14 @@
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     window.addEventListener('keydown', function (e) {
+      if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
       I.keys.add(e.key);
       if (handlers.onKey) handlers.onKey(e);
     });
-    window.addEventListener('keyup', function (e) { I.keys.delete(e.key); });
+    window.addEventListener('keyup', function (e) {
+      if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
+      I.keys.delete(e.key);
+    });
     window.addEventListener('blur', function () {
       I.keys.clear(); p.active = false; p.moved = false; p.id = null;
     });

@@ -3,6 +3,22 @@
   'use strict';
   const W = (window.W = window.W || {});
 
+  W.isTextEntryTarget = function (el) {
+    if (!el) return false;
+    try {
+      if (el.isContentEditable) return true;
+      let node = el;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const tag = (node.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+        if (node.isContentEditable) return true;
+        if (node.getAttribute && node.getAttribute('contenteditable') !== null && node.getAttribute('contenteditable') !== 'false') return true;
+        node = node.parentElement;
+      }
+    } catch (e) {}
+    return false;
+  };
+
   W.clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   W.lerp = function (a, b, t) { return a + (b - a) * t; };
   W.dist = function (ax, ay, bx, by) { return Math.hypot(bx - ax, by - ay); };

@@ -350,7 +350,7 @@
     if (!st.visitedPorts) st.visitedPorts = [];
     if (st.visitedPorts.indexOf(port.id) < 0) st.visitedPorts.push(port.id);
     W.Econ.notePrices(st, port.id);
-    if (W.Buildings && W.Buildings.has(st, port.id, 'hospital')) {
+    if (W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, port.id, 'hospital')) {
       if (W.Tavern && W.Tavern.state) {
         W.Tavern.state.morale = W.clamp((W.Tavern.state.morale || 0) + 5, 0, 100);
         if (typeof W.Tavern.save === 'function') W.Tavern.save();
@@ -638,6 +638,9 @@
   }
 
   function onKey(e) {
+    if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
+    const cc = document.getElementById('company-create-screen');
+    if (cc && !cc.classList.contains('hidden')) return;
     const k = e.key;
 
     if (G.encounter) {
