@@ -84,6 +84,8 @@
     if (showToast) {
       UI.toast(ok ? 'Voyage saved.' : 'This browser would not let the game save.', ok ? 'ok' : 'warn');
       if (ok) W.Audio.play('save');
+    } else if (ok) {
+      UI.toast('Saved.', 'ok', 1200);
     }
     return ok;
   }
