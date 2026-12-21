@@ -50,7 +50,8 @@
       _routeNextId: 0,
       charters: null,
       company: null,
-      factions: null
+      factions: null,
+      characters: null
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
@@ -58,6 +59,7 @@
     if (W.Charters) W.Charters.ensureState(st);
     if (W.Company) W.Company.ensureState(st);
     if (W.Factions) W.Factions.ensureState(st);
+    if (W.Characters) W.Characters.ensureState(st);
     if (W.Econ && typeof W.Econ.ensureState === 'function') W.Econ.ensureState(st);
     W.Contracts.ensureOffers(st);
     return st;
@@ -198,6 +200,10 @@
     if (W.Factions) {
       W.Factions.loadFactions(st, d.factions);
       W.Factions.ensureState(st);
+    }
+    if (W.Characters) {
+      W.Characters.loadCharacters(st, d.characters);
+      W.Characters.ensureState(st);
     }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
@@ -377,6 +383,7 @@
       const c = ready[0];
       UI.toast('Contract ready: deliver ' + c.qty + ' ' + W.Goods.byId[c.good].name + ' here for ' + W.fmt(c.reward) + ' gold. Open the Tavern and choose Contracts.', 'ok', 4200);
     }
+    if (W.Characters && typeof W.Characters.onDock === 'function') W.Characters.onDock(port, st);
     saveGame(false);
   }
 
