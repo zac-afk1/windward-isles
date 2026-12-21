@@ -474,6 +474,7 @@
       W.Econ.applyBuy(ps, qty);
       ship.gold -= total;
       ship.cargo[goodId] = (ship.cargo[goodId] || 0) + qty;
+      if (W.Characters && typeof W.Characters.onBuy === 'function') W.Characters.onBuy(st, port.id, goodId, qty);
       W.Audio.play('buy');
       const partial = qty < want;
       const avg = W.Ship.costOf(ship, goodId);
@@ -495,6 +496,7 @@
       const left = owned - qty;
       if (left > 0) ship.cargo[goodId] = left;
       else { delete ship.cargo[goodId]; W.Ship.recordSell(ship, goodId, 0); }
+      if (W.Characters && typeof W.Characters.onSell === 'function') W.Characters.onSell(st, port.id, goodId, qty);
       W.Audio.play('sell');
       let plTxt = '';
       if (avg != null) {
