@@ -6,6 +6,8 @@
   const RESERVE = 200;
   const FEE = 0.15; /* Trade Office takes 15% of every route sale */
   A.FEE = FEE;
+  const LOT = 20;   /* most units of one good auto trade will buy at one stop */
+  A.LOT = LOT;
 
   function hasOffice(st, portId) {
     return !!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, portId, 'trade_office'));
@@ -112,7 +114,7 @@
         const freeHold = (W.Ship && typeof W.Ship.cargoFree === 'function') ? W.Ship.cargoFree(ship) : 0;
         if (freeHold <= 0) { skipped.push(gid + ' (hold full)'); return; }
         const maxByStock = Math.max(0, Math.floor(ps.stock) - 5);
-        const capQty = Math.min(maxByStock, freeHold, 50);
+        const capQty = Math.min(maxByStock, freeHold, LOT);
         if (capQty <= 0) { skipped.push(gid + ' (no stock)'); return; }
 
         const held = (ship.cargo && ship.cargo[gid]) || 0;
