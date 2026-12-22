@@ -21,6 +21,7 @@ W.PORTS.byId = {};
 W.PORTS.forEach(function (p) { W.PORTS.byId[p.id] = p; });
 W.PORTS.filter = Array.prototype.filter;
 W.Ports = W.PORTS;
+W.WORLD = { w: 4000, h: 3000 };
 
 W.Factions = {
   byId: function (id) {
@@ -109,5 +110,34 @@ st.nations.spawnT = 0;
 N.update(st, 0.1, wind);
 assert(chartCalls.length >= 1, 'arrived England ship gets a course');
 assert(chartCalls.some(function (c) { return c.port !== 'port_royal'; }), 'England ship with one port sails for another port');
+
+
+/* 5. a ship pinned on a shore corner sails for open water first, then heads for its port again */
+const st2 = {
+  ship: { x: 200, y: 2000, speed: 0 },
+  ships: [],
+  nations: { list: [], spawnT: 0, grace: 9999, nextId: 0 }
+};
+W.World = {
+  islandAt: function (x, y, m) { return Math.hypot(x - 500, y - 400) < 100 + (m || 0) ? { id: 'isle' } : null; },
+  nearestShore: function (x, y) { return { nx: 1, ny: 0, dist: 5 }; }
+};
+const pin = W.Ship.create(605, 400, 0);
+pin.nation = 'spain'; pin._nationFaction = 'spain'; pin._nationFrom = 'havana'; pin._nationTo = 'cartagena';
+pin.target = { x: 500, y: 400 }; pin.route = [];
+st2.nations.list.push(pin);
+chartCalls = [];
+W.Ship.update = function () { return { hit: true, damage: 0, reachedTarget: false }; }; // stays put, like a bump each frame
+for (let i = 0; i < 20; i++) N.update(st2, 0.1, wind); // 2 seconds pinned
+assert(chartCalls.length === 0, 'pinned ship does not keep plotting straight into land');
+assert(pin.target && pin.target.x > 700, 'pinned ship heads for open water away from the shore');
+assert(pin.target.y === 400, 'the escape point lies along the outward shore normal');
+assert(pin._escape === true, 'ship marks the open-water leg as an escape leg');
+/* it reaches the open-water point: the port course is plotted again */
+pin.x = pin.target.x; pin.y = pin.target.y; pin.target = null; pin.route = [];
+chartCalls = [];
+N.update(st2, 0.1, wind);
+assert(chartCalls.length === 1 && chartCalls[0].port === 'cartagena', 'after the escape leg the ship heads for its port');
+assert(pin._escape === false, 'escape leg is done');
 
 console.log('nations-course tests passed');
