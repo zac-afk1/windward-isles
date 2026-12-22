@@ -153,11 +153,12 @@
         if (!hitX) { ship.x = nx; slid = true; }
         if (!hitY) { ship.y = ny; slid = true; }
       }
-      ship.target = null;
       if (slid) {
+        /* grazed the shore and slid along it: keep the course set */
         ship.speed *= 0.88;
       } else {
         ev.hit = true;
+        ship.target = null;
         ship.speed *= 0.3;
         const shore2 = (typeof world.nearestShore === 'function') ? world.nearestShore(ship.x, ship.y) : null;
         if (shore2) {
