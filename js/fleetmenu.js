@@ -179,6 +179,18 @@
         F.render();
         return;
       }
+      if (act === 'upgrade') {
+        sfx('click');
+        const G = game(); const st = G && G.state;
+        const up = btn.getAttribute('data-up');
+        const r = (W.Upgrades && typeof W.Upgrades.buy === 'function') ? W.Upgrades.buy(st.ships[idx], up, st.ship) : { ok: false, msg: 'Upgrades unavailable.' };
+        if (r && r.ok) { if (W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); }
+        else { if (W.UI && W.UI.toast) W.UI.toast((r && r.msg) || 'Cannot upgrade.', 'warn'); sfx('deny'); }
+        saveGame();
+        if (W.UI && W.UI.refreshMarket && G && G.mode === 'market') W.UI.refreshMarket(st);
+        F.render();
+        return;
+      }
       if (act === 'routes') {
         sfx('click');
         F.hide(true);
@@ -188,6 +200,7 @@
     });
 
     window.addEventListener('keydown', function (e) {
+      if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
       if (e.key === 'Escape' && F.open) {
         e.preventDefault(); e.stopImmediatePropagation(); F.hide();
       }
@@ -242,6 +255,21 @@
         h += '<p>Captain level ' + (sh.captainLevel || 1) + ' · ' + ((W.Captains && W.Captains.progressText) ? W.Captains.progressText(sh.xp) : (sh.xp + ' XP')) + '</p>';
         if (sh.stance) h += '<p>Stance: ' + sh.stance + (sh.escortRouteId ? ' route ' + sh.escortRouteId : '') + '</p>';
         if (sh.fightLog && sh.fightLog.length) h += '<p class="fleet-log">' + sh.fightLog[0] + '</p>';
+        if (W.Upgrades && Array.isArray(W.Upgrades.LIST)) {
+          h += '<div class="fleet-upgrades">';
+          W.Upgrades.LIST.forEach(function (def) {
+            const uship = st.ships[sh.index];
+            const lvl = W.Upgrades.levelOf(uship, def.id);
+            const cost = W.Upgrades.cost(uship, def.id);
+            const maxed = cost == null;
+            const can = !maxed && (st.ship.gold || 0) >= cost;
+            h += '<div class="fleet-upgrade-row">';
+            h += '<span>' + def.name + ' ' + lvl + ' / ' + def.max + '</span>';
+            h += '<button class="btn small primary" data-act="upgrade" data-idx="' + sh.index + '" data-up="' + def.id + '"' + (can ? '' : ' disabled') + '>' + (maxed ? 'Max level' : W.fmt(cost) + ' gold') + '</button>';
+            h += '</div>';
+          });
+          h += '</div>';
+        }
         h += '</div>';
         h += '<div class="fleet-actions">';
         h += '<button class="btn small ghost" data-act="rename" data-idx="' + sh.index + '">Rename</button>';

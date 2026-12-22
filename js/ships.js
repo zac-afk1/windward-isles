@@ -53,7 +53,7 @@
     ship.hull = t.baseMaxHull; ship.maxHull = t.baseMaxHull;
     ship.cap = t.baseCap;
     ship.cargo = {}; ship.cost = {};
-    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
+    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0, cannons: 0, armor: 0, copper: 0, quarters: 0 };
     ship.xp = 0; ship.captainLevel = 1;
     ship.stance = ''; ship.escortRouteId = 0; ship.fightLog = [];
     S.applyType(ship, t.id);
@@ -301,7 +301,7 @@
       x: ship.x, y: ship.y, heading: ship.heading, sail: ship.sail,
       gold: ship.gold, cargo: ship.cargo, cost: ship.cost || {}, cap: ship.cap,
       hull: ship.hull, maxHull: ship.maxHull, crew: ship.crew, maxCrew: ship.maxCrew,
-      up: ship.up ? { hold: ship.up.hold || 0, guns: ship.up.guns || 0, hull: ship.up.hull || 0, sails: ship.up.sails || 0 } : null,
+      up: ship.up ? { hold: ship.up.hold || 0, guns: ship.up.guns || 0, hull: ship.up.hull || 0, sails: ship.up.sails || 0, cannons: ship.up.cannons || 0, armor: ship.up.armor || 0, copper: ship.up.copper || 0, quarters: ship.up.quarters || 0 } : null,
       xp: ship.xp || 0, captainLevel: ship.captainLevel || 1,
       stance: ship.stance || '', escortRouteId: ship.escortRouteId || 0,
       colors: ship.colors ? { sail: ship.colors.sail, hull: ship.colors.hull, trim: ship.colors.trim, pennant: ship.colors.pennant } : null,
