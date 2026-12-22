@@ -1,16 +1,19 @@
-/* Windward · Company screen */
+/* Windward · Fleet screen (phone first) */
 .fleet-panel { max-width: 420px; width: min(96vw, 420px); }
 .fleet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .fleet-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
-.fleet-body { max-height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.fleet-strip .tav-stat { flex: 1 1 0; min-width: 68px; text-align: center; }
+.fleet-strip .tav-stat span { color: #d8b878; letter-spacing: .03em; }
+.fleet-strip .tav-stat b { color: #fff3d6; }
+.fleet-body { max-height: 62vh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 .fleet-h { margin: 12px 0 6px; font-size: 1rem; }
 .fleet-row { background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
-.fleet-row-main { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-.fleet-txt h3 { margin: 0 0 4px; font-size: .95rem; }
-.fleet-txt p { margin: 2px 0; font-size: .82rem; opacity: .85; }
-.fleet-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .fleet-ship-row { background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
 .fleet-ship-row.active { outline: 1px solid rgba(226,178,74,.5); }
+.fleet-row-main { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: 0; }
+.fleet-txt { min-width: 0; }
+.fleet-txt h3 { margin: 0 0 4px; font-size: .95rem; }
+.fleet-txt p { margin: 2px 0; font-size: .82rem; opacity: .85; }
 .fleet-active { color: #ffd873; font-size: .75rem; }
 .fleet-standing { color: #86dcec; font-size: .75rem; }
 .fleet-ship-details { margin-top: 6px; font-size: .8rem; opacity: .85; }
@@ -20,11 +23,21 @@
 .fleet-log-line { font-size: .82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
 .fleet-log-day { opacity: .6; margin-right: 6px; }
 .m-fleet { font-size: .78rem; opacity: .75; margin: 2px 0 0; }
-@media (max-width: 480px) {
-  .fleet-panel { width: 96vw; }
-  .fleet-actions { flex-direction: row; flex-wrap: wrap; }
-}
+
+/* Upgrades inside each ship card */
+.fleet-upgrades { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.fleet-upgrade-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.fleet-upgrade-row span { font-size: .82rem; }
+.fleet-upgrade-row .btn { width: auto; flex-shrink: 0; }
+
+/* Ship actions */
+.fleet-actions { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
 .fleet-actions select { width: 100%; max-width: 100%; box-sizing: border-box; }
 .fleet-actions button { width: 100%; box-sizing: border-box; }
+.fleet-stance { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.fleet-stance select { flex: 1 1 100%; }
+.fleet-stance button { flex: 1 1 auto; width: auto; }
 .fleet-summary { font-size: .82rem; opacity: .85; margin: 4px 0 8px; }
-.fleet-empty { opacity: .7; font-size: .85rem; margin: 6px 0; }
+@media (max-width: 480px) {
+  .fleet-panel { width: 96vw; }
+}
