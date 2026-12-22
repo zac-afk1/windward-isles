@@ -169,8 +169,8 @@
           }
           if (toId) setCourse(s, toId);
         }
-        s._navT = 0; s._navX = s.x; s._navY = s.y;
-      } else if ((s._navT || 0) > 1.5) {
+      }
+      if (s.target && (s._navT || 0) > 1.5) {
         /* Pinned on a shore corner: sail for open water first, then the port course resumes. */
         const esc = escapePoint(s, s._nationTo);
         if (esc) {
