@@ -301,3 +301,54 @@
 .ship-active-tag { font-size: 11px; color: #e2b24a; }
 .ship-active-badge { font-size: 12px; color: #7fd87f; }
 .shipyard-badge, .shipyard-open-btn { }
+
+/* ---------- Port: collapsible port description ---------- */
+.m-about { margin: 0 0 4px; font-size: 12px; }
+.m-about summary { cursor: pointer; font-weight: 800; color: #7a4a12; padding: 2px 0; }
+.m-about p { margin: 4px 0 6px; font-weight: 600; color: #5a3d1e; line-height: 1.4; }
+.m-hint-line { margin: 0; }
+
+/* ---------- Prices & Trade on a phone: one card per good ---------- */
+.pk-wrap.pk-cards-mode { overflow-x: visible; border: 0; background: none; }
+.pk-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+.pk-bar-t { font-size: 12px; font-weight: 700; color: #6b4d26; }
+.pk-bar-t b { color: #3a2210; }
+.pk-toggle { flex: none; min-height: 34px; padding: 4px 12px; border-radius: 99px; border: 1.5px solid #b98a3a; background: rgba(255, 251, 238, .9); color: #3a2210; font-weight: 800; font-size: 12px; cursor: pointer; touch-action: manipulation; }
+.pk-toggle:active { transform: scale(.96); }
+.pk-cards { display: flex; flex-direction: column; gap: 6px; }
+.pk-card { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 11px; border: 1.5px solid #d2b57e; background: rgba(255, 251, 238, .88); color: #2a1a0c; font: inherit; cursor: pointer; touch-action: manipulation; }
+.pk-card .pk-ic { width: 22px; height: 22px; margin: 0; flex: none; }
+.pk-card .pk-ic svg { width: 22px; height: 22px; }
+.pkc-nm { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.pkc-nm b { font-size: 14px; }
+.pkc-nm small { font-size: 10.5px; font-weight: 700; color: #7a4a12; }
+.pkc-pr { flex: none; display: flex; align-items: baseline; gap: 2px; }
+.pkc-pr b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.pkc-pr small { margin-left: 4px; font-size: 10.5px; font-weight: 800; }
+.pkc-pr small.cheap { color: #2c7a45; }
+.pkc-pr small.dear { color: #a33a2a; }
+.pkc-pr small.fair { color: #7a6242; }
+.pkc-best { flex: 1 1 100%; padding-left: 30px; font-size: 11px; font-weight: 600; color: #6b533a; }
+.pkc-best b { color: #2c6e3f; }
+.pk-card.sel { border-color: #b98a3a; background: #ffe9b0; box-shadow: inset 3px 0 0 var(--gold); }
+.pk-card.owned { background: rgba(246, 233, 203, .95); }
+.pk-card.flash { animation: pkFlashCard .5s; }
+@keyframes pkFlashCard { 0% { background: #ffe9a8; } 100% { background: rgba(255, 251, 238, .88); } }
+
+/* ---------- Sailing screen: contract strip ---------- */
+.contract-strip { display: flex; flex-wrap: wrap; gap: 5px 6px; pointer-events: none; }
+.cs-item { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: rgba(26, 16, 9, .82); border: 1.5px solid rgba(226, 178, 74, .6); color: #f8ebc8; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cs-item b { color: #ffe08a; }
+.cs-item.ready { border-color: #9be48f; color: #d9ffd2; }
+.cs-item.ready b { color: #d9ffd2; }
+
+/* ---------- Shipyard on a phone ---------- */
+@media (max-width: 480px) {
+  .shipyard-panel { max-width: 100%; overflow-x: hidden; }
+  .shipyard-body { max-width: 100%; overflow-x: hidden; }
+  .shipyard-compare { font-size: 10.5px; table-layout: fixed; }
+  .shipyard-compare th, .shipyard-compare td { padding: 3px 2px; }
+  .shipyard-compare th { font-size: 9.5px; line-height: 1.1; overflow-wrap: anywhere; }
+  .shipyard-panel .ship-card-stats, .shipyard-panel .ship-card-desc, .shipyard-panel .ship-card-hint { overflow-wrap: anywhere; }
+  .shipyard-strip { flex-wrap: wrap; }
+}
