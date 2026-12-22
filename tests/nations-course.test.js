@@ -97,7 +97,7 @@ s.route = [];
 N.update(st, 0.1, wind);
 assert(chartCalls.length === 1, 'arrived ship gets a new course');
 assert.notStrictEqual(chartCalls[0].port, 'havana', 'arrived ship chooses a new port');
-assert(['santo_domingo', 'cartagena'].indexOf(s._nationTo) >= 0, 'spain ship picks another spain port');
+assert.strictEqual(s._nationTo, 'cartagena', 'spain ship picks a spain port other than the one it left and the one it reached');
 
 /* 4. a faction with one port sends its ships elsewhere */
 const e = W.Ship.create(1500, 120, 0);
