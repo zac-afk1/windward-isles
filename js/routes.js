@@ -3,6 +3,8 @@
   'use strict';
   const W = (window.W = window.W || {});
   const R = {};
+  const ROUTE_FEE = 0.15; /* Trade Office takes 15% of every route sale */
+  R.ROUTE_FEE = ROUTE_FEE;
 
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
   function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
@@ -114,6 +116,7 @@
       if (!Array.isArray(r.escorts)) r.escorts = [];
       r.escorts = r.escorts.filter(function (idx) { return isFinite(idx) && idx >= 0 && idx < (st.ships || []).length; });
       if (!isFinite(r.profit)) r.profit = 0;
+      if (!isFinite(r.wageDue)) r.wageDue = 0;
       if (r.status !== 'paused') r.status = 'running';
       // gate: a route stopping at a port without a Trade Office must pause
       const needsOffice = (r.stops || []).some(function (s) { return !(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')); });
@@ -212,7 +215,7 @@
       destPort: stops[stops.length > 1 ? 1 : 0].portId,
       destStopIndex: stops.length > 1 ? 1 : 0,
       pos: { x: ship.x, y: ship.y },
-      log: ['Docked at ' + (firstPort ? firstPort.name : 'port') + ' for a day.'], profit: 0, escorts: []
+      log: ['Docked at ' + (firstPort ? firstPort.name : 'port') + ' for a day.'], profit: 0, wageDue: 0, escorts: []
     };
     st.routes.push(route);
     return { ok: true, route: route, msg: 'Route \"' + name + '\" created.' };
@@ -394,15 +397,17 @@
     if (route.captain === 'quartermaster' && hasOfficer('quartermaster') && good.cat === 'colonial') {
       total = Math.round(total * 1.10);
     }
+    const fee = Math.round(total * ROUTE_FEE);
+    const net = total - fee;
     W.Econ.applySell(ps, qty);
-    st.ship.gold += total;
+    st.ship.gold += net;
     if (W.Charters && typeof W.Charters.onSell === 'function') W.Charters.onSell(st, port.id, good.id, qty);
-    if (W.Company && typeof W.Company.recordRoute === 'function') W.Company.recordRoute(st, total, 'Route sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
+    if (W.Company && typeof W.Company.recordRoute === 'function') W.Company.recordRoute(st, net, 'Route sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + net + ' gold after ' + fee + ' gold Trade Office fee.');
     const left = owned - qty;
     if (left > 0) ship.cargo[good.id] = left;
     else { delete ship.cargo[good.id]; W.Ship.recordSell(ship, good.id, 0); }
-    route.profit += total;
-    route.log.push('Sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + total + ' gold.');
+    route.profit += net;
+    route.log.push('Sold ' + qty + ' ' + good.name + ' at ' + port.name + ' for ' + net + ' gold after ' + fee + ' gold Trade Office fee.');
     trimLog(route);
   }
 
@@ -411,8 +416,9 @@
     const stop = route.stops[route.currentStop];
     const port = portById(stop.portId);
     if (!port) return;
-    // wages
-    const wage = Math.max(0, Math.floor(ship.crew || 0) * 1);
+    // wages for the days at sea since the last port
+    const wage = Math.max(0, Math.round(route.wageDue || 0));
+    route.wageDue = 0;
     if (wage > 0) {
       st.ship.gold = Math.max(0, st.ship.gold - wage);
       route.profit -= wage;
@@ -438,6 +444,7 @@
       if (!ship) { route.status = 'paused'; return; }
       if (route.phase === 'traveling') {
         route.legElapsed += dt;
+        route.wageDue = (route.wageDue || 0) + Math.max(0, ship.crew || 0) * (dt / (W.DAY_SECONDS || 9));
         const from = portById(route.originPort);
         const to = portById(route.destPort);
         const dur = Math.max(1, route.legDuration);
@@ -555,7 +562,7 @@
         currentStop: r.currentStop, phase: r.phase, pendingProcess: !!r.pendingProcess,
         legElapsed: r.legElapsed, legDuration: r.legDuration,
         originPort: r.originPort, destPort: r.destPort, destStopIndex: r.destStopIndex,
-        pos: r.pos, log: (r.log || []).slice(-8), profit: r.profit, stayLeft: r.stayLeft
+        pos: r.pos, log: (r.log || []).slice(-8), profit: r.profit, stayLeft: r.stayLeft, wageDue: r.wageDue || 0
       };
     });
   };
@@ -586,12 +593,12 @@
         legDuration: isFinite(r.legDuration) && r.legDuration > 0 ? +r.legDuration : R.travelTime(stops[0].portId, stops[stops.length > 1 ? 1 : 0].portId),
         originPort: (typeof r.originPort === 'string' && portById(r.originPort)) ? r.originPort : stops[0].portId,
         destPort: (typeof r.destPort === 'string' && portById(r.destPort)) ? r.destPort : stops[stops.length > 1 ? 1 : 0].portId,
-        legStopIndex: undefined,
         destStopIndex: isFinite(r.destStopIndex) ? W.clamp(Math.floor(+r.destStopIndex), 0, stops.length - 1) : (stops.length > 1 ? 1 : 0),
         pos: (r.pos && isFinite(r.pos.x) && isFinite(r.pos.y)) ? { x: +r.pos.x, y: +r.pos.y } : null,
         log: Array.isArray(r.log) ? r.log.slice(-8) : [],
         profit: isFinite(r.profit) ? +r.profit : 0,
-        stayLeft: isFinite(r.stayLeft) ? +r.stayLeft : 0
+        stayLeft: isFinite(r.stayLeft) ? +r.stayLeft : 0,
+        wageDue: isFinite(r.wageDue) ? +r.wageDue : 0
       };
       if (!route.pos) {
         const p = portById(route.stops[route.currentStop].portId);
