@@ -152,9 +152,15 @@
          A ship that comes in sight of its port sets out for a fresh one. */
       if (!s.target) {
         if (s._escape) {
-          /* reached the open-water escape point: now plot the course to the port */
-          s._escape = false;
-          if (s._nationTo) setCourse(s, s._nationTo);
+          /* Still on the way out: a bump off the shore must not cancel the open-water leg. */
+          if (isFinite(s._escapeX) && Math.hypot(s.x - s._escapeX, s.y - s._escapeY) > 60) {
+            s.target = { x: s._escapeX, y: s._escapeY };
+            s.route = [];
+          } else {
+            /* reached the open-water escape point: now plot the course to the port */
+            s._escape = false;
+            if (s._nationTo) setCourse(s, s._nationTo);
+          }
         } else {
           const f = factionById(s._nationFaction);
           let toId = s._nationTo;
@@ -177,6 +183,7 @@
           s.target = { x: esc.x, y: esc.y };
           s.route = [];
           s._escape = true;
+          s._escapeX = esc.x; s._escapeY = esc.y;
           s._navT = 0; s._navX = s.x; s._navY = s.y;
         }
       }
