@@ -1,0 +1,113 @@
+/* Node checks for nation ships plotting a fresh course after a bump or an arrival.
+   Run: node tests/nations-course.test.js */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+global.window = global;
+const W = {};
+window.W = W;
+
+W.PORTS = [
+  { id: 'havana', name: 'Havana', dock: { x: 100, y: 100 }, dockAngle: 0 },
+  { id: 'santo_domingo', name: 'Santo Domingo', dock: { x: 900, y: 700 }, dockAngle: 0 },
+  { id: 'cartagena', name: 'Cartagena', dock: { x: 500, y: 1200 }, dockAngle: 0 },
+  { id: 'port_royal', name: 'Port Royal', dock: { x: 1500, y: 100 }, dockAngle: 0 },
+  { id: 'tortuga', name: "Skull's Bay", dock: { x: 700, y: 300 }, dockAngle: 0 }
+];
+W.PORTS.byId = {};
+W.PORTS.forEach(function (p) { W.PORTS.byId[p.id] = p; });
+W.PORTS.filter = Array.prototype.filter;
+W.Ports = W.PORTS;
+
+W.Factions = {
+  byId: function (id) {
+    const f = {
+      spain: { id: 'spain', name: 'Spain', ports: ['havana', 'santo_domingo', 'cartagena'] },
+      england: { id: 'england', name: 'England', ports: ['port_royal'] }
+    };
+    return f[id] || null;
+  }
+};
+
+let chartCalls = [];
+W.Chart = {
+  courseTo: function (port, ship) {
+    chartCalls.push({ port: port.id, x: ship.x, y: ship.y });
+    return { target: { x: port.dock.x + 30, y: port.dock.y }, route: [{ x: port.dock.x + 60, y: port.dock.y + 60 }] };
+  }
+};
+
+/* Ship.update stub: sails straight at its target; when it reaches the target the
+   target is cleared, and a shore bump clears the target too (like ship.js does). */
+W.Ship = {
+  create: function (x, y, heading) {
+    return { x: x, y: y, heading: heading || 0, speed: 0, target: null, route: [], maxSpeed: 150 };
+  },
+  update: function (s, dt) { return { hit: false, damage: 0, reachedTarget: false }; }
+};
+W.Ships = {
+  createShip: function (type, x, y, heading) { return W.Ship.create(x, y, heading); },
+  applyColors: function () {}
+};
+W.World = { islandAt: function () { return null; } };
+W.Routes = { pathBetween: function () { throw new Error('nation ships must not plot from port to port'); } };
+
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'nations.js'), 'utf8'), { filename: 'nations.js' });
+const N = W.Nations;
+assert(N, 'nations.js must export W.Nations');
+
+const st = {
+  ship: { x: 0, y: 0, speed: 0 },
+  ships: [],
+  nations: { list: [], spawnT: 0, grace: 9999, nextId: 0 }
+};
+const wind = { dir: 0, str: 1, point: null };
+
+/* 1. a ship with no course gets one from where it is */
+const s = W.Ship.create(300, 200, 0);
+s.nation = 'spain'; s._nationFaction = 'spain'; s._nationFrom = 'santo_domingo'; s._nationTo = 'havana';
+st.nations.list.push(s);
+N.update(st, 0.1, wind);
+assert(chartCalls.length === 1, 'Nations.update plots a course for a ship with no target');
+assert.strictEqual(chartCalls[0].port, 'havana');
+assert.strictEqual(chartCalls[0].x, 300, 'course starts from the ship position, not the old port');
+assert(s.target && s.target.x === 130 && s.target.y === 100, 'fresh target comes from the chart course');
+assert(Array.isArray(s.route) && s.route.length === 1, 'fresh route comes from the chart course');
+
+/* 2. a shore bump clears the target but leaves a leftover route waypoint:
+      the ship must get a fresh course, not sit dead in the water */
+chartCalls = [];
+s.target = null;
+s.route = [{ x: 800, y: 600 }];
+s.x = 721; s.y = 737;
+N.update(st, 0.1, wind);
+assert(chartCalls.length === 1, 'bumped ship gets a fresh course');
+assert.strictEqual(chartCalls[0].port, 'havana', 'it keeps sailing for the same port');
+assert.strictEqual(chartCalls[0].x, 721, 'the new course starts at the spot where it bumped');
+assert(s.target && s.target.x === 130, 'target is set again');
+
+/* 3. arriving near the port sends the ship to a new port, and that port differs */
+chartCalls = [];
+s.x = 105; s.y = 100; // right by Havana dock
+s.target = null;
+s.route = [];
+N.update(st, 0.1, wind);
+assert(chartCalls.length === 1, 'arrived ship gets a new course');
+assert.notStrictEqual(chartCalls[0].port, 'havana', 'arrived ship chooses a new port');
+assert(['santo_domingo', 'cartagena'].indexOf(s._nationTo) >= 0, 'spain ship picks another spain port');
+
+/* 4. a faction with one port sends its ships elsewhere */
+const e = W.Ship.create(1500, 120, 0);
+e.nation = 'england'; e._nationFaction = 'england'; e._nationFrom = 'port_royal'; e._nationTo = 'port_royal';
+chartCalls = [];
+st.nations.list = [e];
+st.nations.grace = 0;
+st.nations.spawnT = 0;
+N.update(st, 0.1, wind);
+assert(chartCalls.length >= 1, 'arrived England ship gets a course');
+assert(chartCalls.some(function (c) { return c.port !== 'port_royal'; }), 'England ship with one port sails for another port');
+
+console.log('nations-course tests passed');
