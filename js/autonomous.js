@@ -38,6 +38,8 @@
       // A ship cannot be in two places at once.
       const onRoute = !!(W.Fleet && typeof W.Fleet.shipRoute === 'function' ? W.Fleet.shipRoute(st, idx) : null);
       if (onRoute) { ship.stance = ''; ship.escortRouteId = 0; return; }
+      const isEscort = !!(W.Routes && typeof W.Routes.isEscort === 'function' && W.Routes.isEscort(st, idx));
+      if (isEscort) return;
       if (!ship.stance) return;
       if ((ship.autonomousCd || 0) > 0) { ship.autonomousCd -= dt; return; }
       // Trigger a fight now and then.

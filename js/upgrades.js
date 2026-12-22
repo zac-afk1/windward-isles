@@ -97,16 +97,18 @@
   U.fightStrength = function (ship) { return 4 * U.levelOf(ship, 'guns'); };
   U.damageFactor = function (ship) { return Math.max(0.55, 1 - 0.08 * U.levelOf(ship, 'guns')); };
 
-  /* Buy one level of an upgrade. Returns { ok, msg }. */
-  U.buy = function (ship, id) {
+  /* Buy one level of an upgrade. Returns { ok, msg }. payer defaults to ship. */
+  U.buy = function (ship, id, payer) {
+    if (!payer) payer = ship;
     const def = U.byId[id];
     if (!def) return { ok: false, msg: 'Unknown upgrade.' };
     const lvl = U.levelOf(ship, id);
     if (lvl >= def.max) return { ok: false, msg: def.name + ' is already at its best.' };
     const cost = def.costs[lvl];
-    if (ship.gold < cost) return { ok: false, msg: 'Not enough gold. ' + def.name + ' costs ' + W.fmt(cost) + ' gold.' };
-    if (!ship.up) ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
-    ship.gold -= cost;
+    if ((payer.gold || 0) < cost) return { ok: false, msg: 'Not enough gold. ' + def.name + ' costs ' + W.fmt(cost) + ' gold.' };
+    if (!ship.up) ship.up = { hold: 0, guns: 0, hull: 0, sails: 0, cannons: 0, armor: 0, copper: 0, quarters: 0 };
+    U.LIST.forEach(function (d) { if (!isFinite(ship.up[d.id])) ship.up[d.id] = 0; });
+    payer.gold -= cost;
     ship.up[id] = lvl + 1;
     const n = lvl + 1;
     let msg;
@@ -136,5 +138,6 @@
     return { ok: true, level: n, cost: cost, msg: msg };
   };
 
+  U.buyFor = U.buy;
   W.Upgrades = U;
 })();
