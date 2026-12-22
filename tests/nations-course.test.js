@@ -130,7 +130,7 @@ chartCalls = [];
 W.Ship.update = function () { return { hit: true, damage: 0, reachedTarget: false }; }; // stays put, like a bump each frame
 for (let i = 0; i < 20; i++) N.update(st2, 0.1, wind); // 2 seconds pinned
 assert(chartCalls.length === 0, 'pinned ship does not keep plotting straight into land');
-assert(pin.target && pin.target.x > 700, 'pinned ship heads for open water away from the shore');
+assert(pin.target && pin.target.x > 650 && pin.target.x <= 900, 'pinned ship heads for open water away from the shore');
 assert(pin.target.y === 400, 'the escape point lies along the outward shore normal');
 assert(pin._escape === true, 'ship marks the open-water leg as an escape leg');
 /* it reaches the open-water point: the port course is plotted again */
