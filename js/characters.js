@@ -142,16 +142,16 @@
         Q('molasses', 'santo_domingo', 10, 300, 'I need 10 molasses carried to Santo Domingo. It pays 300 gold. Will you take it?')
       ],
       doneLine: 'St Thomas thanks you, Captain.' },
-    { id: 'tortuga', faction: 'pirates', name: 'Laurens de Graaf', title: 'Pirate Lord of Tortuga', colors: PIRATE, errandLabel: 'Pirate Lord', visitLabel: 'Pirate Lord',
-      greeting: ['Welcome to Tortuga, Captain. I am Laurens de Graaf, Pirate Lord of Tortuga.', '{company} is welcome on free ground.'],
-      welcomeTown: 'Tortuga is free ground for every flag.',
+    { id: 'tortuga', faction: 'pirates', name: 'Captain Rolfe', title: "Pirate Lord of Skull's Bay", colors: PIRATE, errandLabel: 'Pirate Lord', visitLabel: 'Captain Rolfe',
+      greeting: ["Welcome to Skull's Bay, Captain. I am Captain Rolfe, Pirate Lord of Skull's Bay.", '{company} is welcome on free ground.'],
+      welcomeTown: "Skull's Bay is free ground for every flag.",
       returnGreeting: ['Back again, Captain?', 'Free ground has work for you too.'],
       quests: [
         Q('rum', 'havana', 10, 450, 'I need 10 rum carried to Havana in plain casks. It pays 450 gold. Will you take it?'),
         Q('weapons', 'port_au_prince', 8, 600, 'I need 8 weapons carried to Port-au-Prince. It pays 600 gold. Will you take it?'),
         Q('timber', 'willemstad', 8, 400, 'I need 8 timber carried to Willemstad. It pays 400 gold. Will you take it?')
       ],
-      doneLine: 'Tortuga has no more errands for you, Captain. The harbour stays open.' }
+      doneLine: "Skull's Bay has no more errands for you, Captain. The harbour stays open." }
   ];
 
   function byPort(portId) {
@@ -191,7 +191,6 @@
       return '<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" aria-label="' + ch.name + '">'
         + '<rect width="120" height="160" fill="#1a1208"/>'
         + '<path d="M18 160 L18 112 Q60 96 102 112 L102 160 Z" fill="' + (col.coat || '#1a1a1a') + '"/>'
-        + '<path d="M26 124 L84 114 L88 134 L32 142 Z" fill="' + (col.trim || '#b5222a') + '" opacity="0.92"/>'
         + '<path d="M26 124 L94 114 L88 134 L32 142 Z" fill="' + (col.trim || '#b5222a') + '" opacity="0.92"/>'
         + '<rect x="52" y="88" width="16" height="24" fill="' + (col.skin || '#d9a87a') + '"/>'
         + '<ellipse cx="60" cy="70" rx="22" ry="26" fill="' + (col.skin || '#d9a87a') + '"/>'
@@ -232,7 +231,11 @@
     if (!ch) { btn.classList.add('hidden'); return; }
     btn.classList.remove('hidden');
     const first = (ch.title || '').split(' ')[0] || 'Governor';
-    btn.textContent = 'Visit the ' + (ch.visitLabel || first);
+    if (ch.visitLabel) {
+      btn.textContent = 'Visit ' + ch.visitLabel;
+    } else {
+      btn.textContent = 'Visit the ' + first;
+    }
   }
 
   function renderPage() {
@@ -265,8 +268,8 @@
     const active = findActiveQuest(st, portId);
 
     if (active) {
-      const dest = (W.Ports.byId[active.to] ? W.Ports.byId[active.to].name : active.to);
-      const good = (W.Goods.byId[active.good] ? W.Goods.byId[active.good].name : active.good);
+      const dest = W.Ports.byId[active.to] ? W.Ports.byId[active.to].name : active.to;
+      const good = W.Goods.byId[active.good] ? W.Goods.byId[active.good].name : active.good;
       C.pages.push('You still carry my errand: bring ' + active.qty + ' ' + good + ' to ' + dest + '.');
       C.pages.push('The reward is ' + W.fmt(active.reward) + ' gold. I trust you will not delay.');
     } else if (prog < ch.quests.length) {
@@ -357,7 +360,7 @@
     if (!st.contracts || !Array.isArray(st.contracts.active)) return;
     st.contracts.active.forEach(function (ct) {
       if (ct && ct.characterQuest && ct.giverPort === portId && ct.good === goodId) {
-        ct.carried = Math.max(0, Math.floor(+ct.carried || 0)) + Math.floor(qty);
+        ct.carried = Math.max(0, Math.max(+ct.carried || 0)) + Math.floor(qty);
       }
     });
   }
@@ -370,7 +373,7 @@
     st.contracts.active.forEach(function (ct) {
       if (remaining <= 0) return;
       if (!ct || !ct.characterQuest || ct.good !== goodId) return;
-      const carried = Math.max(0, Math.floor(+ct.carried || 0));
+      const carried = Math.max(0, Math.floor(kct.carried || 0));
       if (carried <= 0) return;
       const take = Math.min(remaining, carried);
       ct.carried = carried - take;
@@ -388,9 +391,8 @@
       st.characters.homeWelcomed = true;
       if (W.UI) W.UI.toast('The ' + (ch.title.split(' ')[0] || 'Governor') + ' wishes to see you.', 'ok', 3000);
       open(port.id, st, true);
-    } else {
-      updateVisitButton(port.id, ch);
     }
+    updateVisitButton(port.id, ch);
   }
 
   function onQuestComplete(st, contract) {
@@ -400,7 +402,7 @@
     const ch = byPort(portId);
     if (!ch) return;
     if (W.Factions && typeof W.Factions.addRep === 'function') W.Factions.addRep(st, ch.faction, 5);
-    const prog = (contract.questIndex != null) ? (contract.questIndex + 1) : ((st.characters.progress[portId] || 0) + 1);
+    const prog = (contract.questIndex !== null) ? (contract.questIndex + 1) : ((st.characters.progress[portId] || 0) + 1);
     st.characters.progress[portId] = prog;
     try { W.Save.save(st); } catch (e) {}
   }
@@ -408,8 +410,7 @@
   /* ---------- wire ---------- */
   function wire() {
     const next = document.getElementById('char-next');
-    if (next) next.addEventListener('click', function () {
-      if (W.Audio) W.Audio.play('click');
+    if (next) next.addEventListener('click', function () {      if (W.Audio) W.Audio.play('click');
       if (C.idx < C.pages.length - 1) { C.idx++; renderPage(); }
     });
     const acc = document.getElementById('char-accept');
@@ -441,19 +442,7 @@
     if (!document.getElementById('char-styles')) {
       const st = document.createElement('style');
       st.id = 'char-styles';
-      st.textContent = `
-        .m-charbar{padding:6px 10px;display:flex;justify-content:flex-end}
-        .m-charbar .btn{min-height:36px}
-        .char-panel{max-width:420px;width:92vw}
-        .char-head{display:flex;align-items:center;gap:10px;padding:10px 12px}
-        .char-portrait{width:72px;height:96px;border-radius:8px;overflow:hidden;background:#0a0604;border:1px solid rgba(226,178,74,.4);flex-shrink:0}
-        .char-portrait svg{width:100%;height:100%;display:block}
-        .char-id{flex:1;min-width:0}
-        .char-id h2{margin:0;font-size:1rem}
-        .char-id p{margin:2px 0 0;font-size:.8rem;opacity:.8}
-        .char-speech{padding:12px 14px;font-size:.95rem;line-height:1.4;min-height:60px}
-        .char-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px}
-      `;
+      st.textContent = ``.char-panel{max-width:420px;width:92vw}.char-head{display:flex;align-items:center;gap:10px;padding:10px 12px}.char-portrait{width:72px;height:96px;border-radius:8px;overflow:hidden;background:#0a0604;border:1px solid rgba(226,178,74,.4);flex-shrink:0}.char-portrait svg{width:100%;height:100%;display:block}.char-id{flex:1;min-width:0}.char-id h2{margin:0;font-size:1rem}.char-id p{margin:2px 0 0;font-size:.8rem;opacity:.8}.char-speech{padding:12px 14px;font-size:.95rem;line-height:1.4;min-height:60px}.char-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px}`;
       document.head.appendChild(st);
     }
   }
@@ -467,7 +456,7 @@
   F.byPort = byPort;
   F.ensureState = ensureState;
   F.freshState = freshState;
-  F.saveCharacters = saveCharacters;
+  F.saveCharacters4 = saveCharacters;
   F.loadCharacters = loadCharacters;
   F.portraitSVG = portraitSVG;
   F.open = open;
