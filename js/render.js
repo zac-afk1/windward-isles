@@ -732,10 +732,12 @@
 
     /* route ships (player-owned ships sailing on their own) */
     const routes = (st.routes && Array.isArray(st.routes)) ? st.routes : [];
+    const drawnShips = {};
     for (let ri = 0; ri < routes.length; ri++) {
       const rr = routes[ri];
       const rsh = st.ships && st.ships[rr.shipIndex];
       if (!rsh) continue;
+      drawnShips[rr.shipIndex] = true;
       drawShip(ctx, rsh, t);
       ctx.save();
       ctx.fillStyle = 'rgba(255,230,180,0.95)';
@@ -743,6 +745,28 @@
       ctx.textAlign = 'center';
       ctx.fillText(rr.name || 'Route ship', rsh.x, rsh.y - 36);
       ctx.restore();
+    }
+
+    /* escort ships following those routes */
+    const escortSeen = {};
+    for (let ri = 0; ri < routes.length; ri++) {
+      const rr = routes[ri];
+      const eIdxs = (W.Routes && typeof W.Routes.escortIndices === 'function') ? W.Routes.escortIndices(st, rr) : (rr.escorts || []);
+      for (let ei = 0; ei < eIdxs.length; ei++) {
+        const idx = eIdxs[ei];
+        if (escortSeen[idx] || drawnShips[idx]) continue;
+        if (idx === st.activeShip) continue;
+        const esh = st.ships && st.ships[idx];
+        if (!esh) continue;
+        escortSeen[idx] = true;
+        drawShip(ctx, esh, t);
+        ctx.save();
+        ctx.fillStyle = 'rgba(200,230,255,0.95)';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Escort', esh.x, esh.y - 36);
+        ctx.restore();
+      }
     }
 
     if (ship) drawShip(ctx, ship, t);
