@@ -4,7 +4,7 @@
   const W = (window.W = window.W || {});
   const S = {};
   const WW = W.WORLD.w, WH = W.WORLD.h;
-  const HINT = 'Clouds cover water you have not sailed yet. Tap clear water to set a mark.';
+  const HINT = 'Clouds cover water you have not sailed yet. Tap clear water to set a mark. A green ring marks a contract port.';
   const ZMIN = 1, ZMAX = 8;
   let open = false, dpr = 1, cw = 0, ch = 0, els = null, fit = 1;
   const view = { cx: WW / 2, cy: WH / 2, z: 1 };
@@ -356,18 +356,22 @@
     const fog = W.Fog.layer(st);
     if (fog) ctx.drawImage(fog, 0, 0, WW, WH);
 
-    /* known ports, the mark and the ship, in screen pixels */
+    /* known ports, contract ports, the mark and the ship, in screen pixels */
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const names = view.z >= 1.75 || cw >= 640;
+    const act = (st.contracts && Array.isArray(st.contracts.active)) ? st.contracts.active : [];
     for (let i = 0; i < W.PORTS.length; i++) {
       const p = W.PORTS[i];
-      if (!W.Fog.isKnown(st, p.dock.x, p.dock.y)) continue;
+      let ctN = 0;
+      for (let j = 0; j < act.length; j++) if (act[j].to === p.id) ctN++;
+      const knownPort = W.Fog.isKnown(st, p.dock.x, p.dock.y);
+      if (!knownPort && !ctN) continue;
       const x = (p.dock.x - view.cx) * s + cw / 2, y = (p.dock.y - view.cy) * s + ch / 2;
       if (x < -120 || y < -40 || x > cw + 120 || y > ch + 40) continue;
       ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = '#ffe08a'; ctx.fill();
       ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 1.8; ctx.stroke();
-      if (names) {
+      if (names || ctN) {
         const right = x < cw - 120;
         ctx.font = '700 13px Georgia, "Times New Roman", serif';
         ctx.textAlign = right ? 'left' : 'right'; ctx.textBaseline = 'middle';
@@ -375,6 +379,19 @@
         ctx.strokeText(p.name, x + (right ? 8 : -8), y);
         ctx.fillStyle = '#ffe9b8';
         ctx.fillText(p.name, x + (right ? 8 : -8), y);
+      }
+      if (ctN) {
+        /* a green ring and a short label: a contract is waiting at this port */
+        ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.strokeStyle = '#8bffbf'; ctx.lineWidth = 2.6; ctx.stroke();
+        const right = x < cw - 120;
+        ctx.font = '700 10px Georgia, "Times New Roman", serif';
+        ctx.textAlign = right ? 'left' : 'right'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,26,38,0.85)';
+        const lbl = 'Contract' + (ctN > 1 ? ' ×' + ctN : '');
+        ctx.strokeText(lbl, x + (right ? 8 : -8), y + 15);
+        ctx.fillStyle = '#8bffbf';
+        ctx.fillText(lbl, x + (right ? 8 : -8), y + 15);
       }
     }
 
