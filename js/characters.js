@@ -181,7 +181,7 @@
     const c = st.characters;
     if (raw.progress && typeof raw.progress === 'object') c.progress = JSON.parse(JSON.stringify(raw.progress));
     if (typeof raw.homeWelcomed === 'boolean') c.homeWelcomed = raw.homeWelcomed;
-    if (raw.met && typeof raw.met !== 'object') c.met = JSON.parse(JSON.stringify(raw.met));
+    if (raw.met && typeof raw.met === 'object') c.met = JSON.parse(JSON.stringify(raw.met));
   }
 
   /* ---------- portrait ---------- */
@@ -391,9 +391,8 @@
       st.characters.homeWelcomed = true;
       if (W.UI) W.UI.toast('The ' + (ch.title.split(' ')[0] || 'Governor') + ' wishes to see you.', 'ok', 3000);
       open(port.id, st, true);
-    } else {
-      updateVisitButton(port.id, ch);
     }
+    updateVisitButton(port.id, ch);
   }
 
   function onQuestComplete(st, contract) {
