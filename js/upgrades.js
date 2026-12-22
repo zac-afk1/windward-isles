@@ -6,35 +6,35 @@
 
   const LIST = [
     {
-      id: 'hold', name: 'Bigger hold', max: 2, costs: [450, 800],
+      id: 'hold', name: 'Bigger hold', max: 2, costs: [450, 1100],
       desc: 'Adds 20 cargo space each level, so you can carry more goods per trip.'
     },
     {
-      id: 'guns', name: 'More guns', max: 3, costs: [350, 550, 800],
+      id: 'guns', name: 'More guns', max: 3, costs: [350, 800, 1400],
       desc: 'Adds 4 to your strength in a sea fight each level, and cuts the damage you take by 8%.'
     },
     {
-      id: 'hull', name: 'Stronger hull', max: 2, costs: [400, 700],
+      id: 'hull', name: 'Stronger hull', max: 2, costs: [400, 1000],
       desc: 'Adds 15 to your maximum hull each level. The new planks are patched at once.'
     },
     {
-      id: 'sails', name: 'Better sails', max: 2, costs: [400, 650],
+      id: 'sails', name: 'Better sails', max: 2, costs: [400, 950],
       desc: 'Makes your ship 6% faster each level, in any wind.'
     },
     {
-      id: 'cannons', name: 'Better cannons', max: 2, costs: [600, 1100],
+      id: 'cannons', name: 'Better cannons', max: 2, costs: [600, 1600],
       desc: 'Adds 3 to your fight strength each level.'
     },
     {
-      id: 'armor', name: 'Reinforced hull', max: 2, costs: [500, 900],
+      id: 'armor', name: 'Reinforced hull', max: 2, costs: [500, 1300],
       desc: 'Adds 10 to your maximum hull each level.'
     },
     {
-      id: 'copper', name: 'Copper bottom', max: 2, costs: [450, 850],
+      id: 'copper', name: 'Copper bottom', max: 2, costs: [450, 1250],
       desc: 'Makes your ship 4% faster each level.'
     },
     {
-      id: 'quarters', name: 'Extra crew quarters', max: 2, costs: [400, 750],
+      id: 'quarters', name: 'Extra crew quarters', max: 2, costs: [400, 1100],
       desc: 'Adds 5 to your maximum crew each level.'
     }
   ];
