@@ -26,3 +26,7 @@
 .route-locked { background: rgba(226, 178, 74, 0.12); border: 1px solid rgba(226, 178, 74, 0.45); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
 .route-locked h3 { margin: 0 0 6px 0; font-size: 1rem; color: #ffe6a6; }
 .route-locked p { margin: 0 0 8px 0; font-size: 0.9rem; line-height: 1.4; opacity: 0.95; }
+
+/* City, shipyard and route panels: light numbers in dark stat boxes */
+.city-strip .tav-stat span, .shipyard-strip .tav-stat span { color: #e0bf82; opacity: .9; }
+.city-strip .tav-stat b, .shipyard-strip .tav-stat b { color: #fff3d6; }
