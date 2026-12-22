@@ -145,8 +145,28 @@
 
       /* Watch for a ship that pushes against a shore corner and cannot move. */
       if (!isFinite(s._navX) || !isFinite(s._navY)) { s._navX = s.x; s._navY = s.y; s._navT = 0; }
-      if (Math.hypot(s.x - s._navX, s.y - s._navY) > 3) { s._navX = s.x; s._navY = s.y; s._navT = 0; }
-      else s._navT = (s._navT || 0) + dt;
+      if (Math.hypot(s.x - s._navX, s.y - s._navY) > 3) { s._navX = s.x; s._navY = s.y; s._navT = 0; s._pinT = 0; }
+      else { s._navT = (s._navT || 0) + dt; s._pinT = (s._pinT || 0) + dt; }
+
+      /* Still pinned after several escape tries: a pocket the chart cannot path out of.
+         Set the ship down in open water off its port and let it sail on from there. */
+      if ((s._pinT || 0) > 8) {
+        const ptp = s._nationTo && W.Ports && W.Ports.byId ? W.Ports.byId[s._nationTo] : null;
+        if (ptp && ptp.dock) {
+          const a = ptp.dockAngle || 0;
+          for (let di = 0; di < 4; di++) {
+            const d = 80 + di * 50;
+            const ax = ptp.dock.x + Math.cos(a) * d, ay = ptp.dock.y + Math.sin(a) * d;
+            if (ax < 60 || ay < 60 || ax > W.WORLD.w - 60 || ay > W.WORLD.h - 60) continue;
+            if (W.World.islandAt(ax, ay, 24)) continue;
+            s.x = ax; s.y = ay;
+            s._navX = ax; s._navY = ay; s._navT = 0; s._pinT = 0;
+            s._escape = false;
+            setCourse(s, s._nationTo);
+            break;
+          }
+        } else { s._pinT = 0; }
+      }
 
       /* No course left: the ship reached its port or bumped a shore. Plot a new course from here.
          A ship that comes in sight of its port sets out for a fresh one. */
