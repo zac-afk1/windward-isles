@@ -1,179 +1,226 @@
-/* Windward · pirates: roamers, groups, encounters, sea battles */
+/* Windward · pirates: roaming ships, chase logic, encounter rolls */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
   const P = {};
 
-  const NAMES = ['Black Vane', 'Sea Wolf', 'Red Hook', 'Iron Mary', 'Storm Jack', 'Cutlass Kate', 'Old Bess', 'One-Eye', 'Mad Dog', 'Salt Pete'];
-
-  P.ensureState = function (st) {
-    if (!st) return;
-    if (!st.pirates) st.pirates = {};
-    if (!Array.isArray(st.pirates.list)) st.pirates.list = [];
-    if (!isFinite(st.pirates.nextId)) st.pirates.nextId = 1;
-    if (!isFinite(st.pirates.timer)) st.pirates.timer = 0;
+  const CFG = {
+    GRACE: 27,          /* seconds of sailing before the first pirate appears (3 game days) */
+    MAX: 3,             /* pirates on the chart at once */
+    SPAWN_EVERY: 9,     /* seconds between spawn checks */
+    SPAWN_MIN: 950,     /* a new pirate appears this far from the player ... */
+    SPAWN_MAX: 1900,    /* ... or this far */
+    SAFE_PORT: 560,     /* pirates never chase inside this radius of a port dock */
+    SIGHT: 620,         /* distance at which a pirate starts a chase */
+    LOSE: 1150,         /* chase ends if the player gets this far away */
+    CATCH: 78,          /* distance that starts an encounter */
+    CHASE_MAX: 42,      /* a chase gives up after this many seconds */
+    GIVEUP_CD: 8,       /* short rest after a chase ends without a fight */
+    COOLDOWN: 34,       /* seconds a pirate keeps away after an encounter */
+    SPEED: 124,         /* base pirate speed; the player's base is 155 */
+    CREW_F: 0.95,       /* pirate crew factor */
+    TURN: 1.9,          /* pirate turn rate, radians per second */
+    INTERCEPT_CD: 10,   /* quiet seconds after an encounter before another can start */
+    NAMES: ['Black Gull', 'Sea Wolf', 'Night Raven', 'Iron Shark', 'Red Tide', 'Dread Corsair', 'Salt Ghost', 'Broken Oar']
   };
+  P.CFG = CFG;
 
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function randomPort() { if (!W.PORTS || !W.PORTS.length) return null; return pick(W.PORTS); }
-  function randomOtherPort(p) { if (!W.PORTS || W.PORTS.length < 2) return p; let q = p; while (q === p) q = pick(W.PORTS); return q; }
+  /* ---------- helpers ---------- */
 
-  function makePirate(st, type) {
-    type = type || 'brig';
-    const ship = W.Ships.createShip(type, 0, 0, 0);
-    ship.isPirate = true;
-    ship.id = 'p' + (++st.pirates.nextId);
-    ship.name = pick(NAMES);
-    ship.state = 'sailing';
-    ship.target = null;
-    ship.route = [];
-    ship.speed = 0;
-    ship.fightLog = [];
-    ship.hull = ship.maxHull;
-    ship.dead = false;
-    ship.sinkT = 0;
-    ship.type = type;
-    ship.hot = false;
-    return ship;
+  function portWater(st) {
+    const s = st.ship;
+    for (let i = 0; i < W.PORTS.length; i++) {
+      const dk = W.PORTS[i].dock;
+      if (W.dist(s.x, s.y, dk.x, dk.y) < CFG.SAFE_PORT) return true;
+    }
+    return false;
+  }
+  P.inPortWater = portWater;
+
+  function openSea(x, y, margin) {
+    if (x < 130 || y < 130 || x > W.WORLD.w - 130 || y > W.WORLD.h - 130) return false;
+    if (W.World.islandAt(x, y, margin)) return false;
+    const st = (W.game && W.game.state) ? W.game.state : null;
+    for (let k = 0; k < W.PORTS.length; k++) {
+      const dk = W.PORTS[k].dock;
+      const rad = (st && W.Buildings && W.Buildings.isFortified && W.Buildings.isFortified(st, W.PORTS[k].id)) ? (CFG.SAFE_PORT * 1.6) : (CFG.SAFE_PORT * 0.9);
+      if (W.dist(x, y, dk.x, dk.y) < rad) return false;
+    }
+    return true;
   }
 
-  function spawnGroup(st, size) {
-    size = size || 1;
-    const group = [];
-    const from = randomPort();
-    const to = randomOtherPort(from);
-    if (!from || !to) return group;
-    for (let i = 0; i < size; i++) {
-      const type = (i === 0 && size > 1) ? (Math.random() < 0.5 ? 'brig' : 'frigate') : (Math.random() < 0.4 ? 'sloop' : 'brig');
-      const ship = makePirate(st, type);
-      ship.x = from.dock.x + (Math.random() - 0.5) * 40;
-      ship.y = from.dock.y + (Math.random() - 0.5) * 40;
-      ship.heading = from.dockAngle || 0;
-      ship.originPort = from.id;
-      ship.destPort = to.id;
-      ship.groupId = st.pirates.nextId;
-      group.push(ship);
+  /* A patrol point, or (with fromX/fromY) a point away from the player */
+  function waypoint(p, rand, fromX, fromY) {
+    const away = typeof fromX === 'number';
+    for (let i = 0; i < 18; i++) {
+      const a = away ? Math.atan2(p.y - fromY, p.x - fromX) + (rand() - 0.5) * 1.4 : rand() * Math.PI * 2;
+      const d = away ? 560 + rand() * 420 : 300 + rand() * 460;
+      const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+      if (openSea(x, y, 70)) return { x: x, y: y };
     }
-    return group;
+    return {
+      x: W.clamp(p.x + (rand() - 0.5) * 400, 130, W.WORLD.w - 130),
+      y: W.clamp(p.y + (rand() - 0.5) * 400, 130, W.WORLD.h - 130)
+    };
   }
 
-  P.update = function (st, dt) {
-    P.ensureState(st);
-    const list = st.pirates.list;
-    // remove dead sunk ships after fade
-    for (let i = list.length - 1; i >= 0; i--) {
-      const p = list[i];
-      if (p.dead) {
-        p.sinkT = (p.sinkT || 0) + dt;
-        if (p.sinkT > 1.6) list.splice(i, 1);
-      }
-    }
-    // move sailing pirates along water paths
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (p.dead) continue;
-      if (p.state !== 'sailing') continue;
-      if (!p.path) {
-        const from = (W.PORTS || []).find(function (q) { return q.id === p.originPort; });
-        const to = (W.PORTS || []).find(function (q) { return q.id === p.destPort; });
-        if (from && to && W.Routes && typeof W.Routes.pathBetween === 'function') {
-          const info = W.Routes.pathBetween(from.id, to.id);
-          if (info) { p.path = info.pts; p.pathCum = info.cum; p.pathLen = info.len; }
-        }
-        if (!Array.isArray(p.path) || p.path.length < 2) {
-          if (from && to) p.path = [{ x: from.dock.x, y: from.dock.y }, { x: to.dock.x, y: to.dock.y }];
-        }
-        p.t = 0;
-        p.dur = (W.Routes && typeof W.Routes.travelTime === 'function') ? W.Routes.travelTime(p.originPort, p.destPort) : 14;
-      }
-      p.t += dt;
-      const dur = Math.max(1, p.dur || 14);
-      const tt = Math.min(1, p.t / dur);
-      const path = p.path, cum = p.pathCum;
-      if (Array.isArray(path) && path.length >= 2 && Array.isArray(cum) && cum.length === path.length) {
-        const len = p.pathLen || cum[cum.length - 1] || 1;
-        const distAlong = tt * len;
-        let i2 = 0;
-        while (i2 < cum.length - 2 && distAlong >= cum[i2 + 1]) i2++;
-        const segLen = (cum[i2 + 1] - cum[i2]) || 1;
-        const local = W.clamp((distAlong - cum[i2]) / segLen, 0, 1);
-        p.x = path[i2].x + (path[i2 + 1].x - path[i2].x) * local;
-        p.y = path[i2].y + (path[i2 + 1].y - path[i2].y) * local;
-        let hx = path[i2 + 1].x - path[i2].x;
-        let hy = path[i2 + 1].y - path[i2].y;
-        const ahead = Math.min(len, distAlong + 34);
-        let j = 0;
-        while (j < cum.length - 2 && ahead >= cum[j + 1]) j++;
-        const seg2 = (cum[j + 1] - cum[j]) || 1;
-        const lc2 = W.clamp((ahead - cum[j]) / seg2, 0, 1);
-        const ax = path[j].x + (path[j + 1].x - path[j].x) * lc2;
-        const ay = path[j].y + (path[j + 1].y - path[j].y) * lc2;
-        if (Math.hypot(ax - p.x, ay - p.y) > 4) { hx = ax - p.x; hy = ay - p.y; }
-        const wantH = Math.atan2(hy, hx);
-        const tr = (W.Ships && W.Ships.typeOf) ? W.Ships.typeOf(p.type).turnRate : 2.0;
-        const turnStep = tr * dt;
-        const curH = isFinite(p.heading) ? p.heading : wantH;
-        p.heading = W.normAngle(curH + W.clamp(W.angleDiff(curH, wantH), -turnStep, turnStep));
-        p.speed = 0;
-      }
-      if (tt >= 1) {
-        p.state = 'arrived';
-        p.arrivedT = 0;
-      }
-    }
-    // arrived pirates pick new route
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (p.dead) continue;
-      if (p.state === 'arrived') {
-        p.arrivedT = (p.arrivedT || 0) + dt;
-        if (p.arrivedT > 5) {
-          p.originPort = p.destPort;
-          const to = randomOtherPort((W.PORTS || []).find(function (q) { return q.id === p.originPort; }));
-          p.destPort = to ? to.id : p.destPort;
-          p.path = null; p.t = 0; p.state = 'sailing';
-        }
-      }
-    }
-    // spawn timer
-    st.pirates.timer -= dt;
-    if (st.pirates.timer <= 0) {
-      st.pirates.timer = 25 + Math.random() * 20;
-      const size = (Math.random() < 0.45) ? (Math.random() < 0.5 ? 2 : 3) : 1;
-      if (list.filter(function (x) { return !x.dead; }).length < 12) {
-        const grp = spawnGroup(st, size);
-        grp.forEach(function (s) { st.pirates.list.push(s); });
-      }
-    }
-  };
-
-  P.checkEncounter = function (st) {
+  function spawn(st, rand, weak) {
     const ship = st.ship;
-    if (!ship || st.mode !== 'sailing') return;
-    for (let i = 0; i < st.pirates.list.length; i++) {
-      const p = st.pirates.list[i];
-      if (p.dead) continue;
-      if (p.state === 'battle') continue;
-      if (W.dist(ship.x, ship.y, p.x, p.y) < 90) {
-        // gather group mates
-        const mates = st.pirates.list.filter(function (q) { return !q.dead && q.groupId === p.groupId && q !== p; });
-        const enemies = [p].concat(mates);
-        enemies.forEach(function (e) { e.state = 'battle'; e.hot = true; });
-        if (W.Battle && typeof W.Battle.begin === 'function') {
-          W.Battle.begin(st, enemies, { group: enemies.length > 1, reward: { gold: 120 * enemies.length, msg: 'Pirates defeated.' } });
-        }
-        st.mode = 'battle';
+    let loc = null;
+    for (let i = 0; i < 60 && !loc; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = CFG.SPAWN_MIN + rand() * (CFG.SPAWN_MAX - CFG.SPAWN_MIN);
+      const x = ship.x + Math.cos(a) * d, y = ship.y + Math.sin(a) * d;
+      if (x < 160 || y < 160 || x > W.WORLD.w - 160 || y > W.WORLD.h - 160) continue;
+      if (W.World.islandAt(x, y, 80)) continue;
+      let clear = true;
+      for (let k = 0; k < W.PORTS.length; k++) {
+        const dk = W.PORTS[k].dock;
+        const rad = (W.Buildings && W.Buildings.isFortified && W.Buildings.isFortified(st, W.PORTS[k].id)) ? (CFG.SAFE_PORT + 500) : (CFG.SAFE_PORT + 100);
+        if (W.dist(x, y, dk.x, dk.y) < rad) { clear = false; break; }
+      }
+      if (clear) loc = { x: x, y: y };
+    }
+    if (!loc) return null;
+
+    const p = {
+      id: ++st.pirates.nextId,
+      name: CFG.NAMES[Math.floor(rand() * CFG.NAMES.length)],
+      x: loc.x, y: loc.y, heading: rand() * Math.PI * 2, speed: 40,
+      type: (Math.random() < 0.5 ? 'sloop' : 'brig'),
+      /* the first pirate a new player meets is always the weakest kind */
+      power: weak ? 10 + Math.floor(rand() * 3) : 11 + Math.floor(rand() * 9),
+      state: 'patrol', cooldown: 0, chaseT: 0, stuckT: 0, wp: null, hot: false
+    };
+    p.wp = waypoint(p, rand);
+    return p;
+  }
+
+  /* ---------- one pirate ---------- */
+
+  function updateOne(p, st, dt, wind, rand, ev) {
+    const ship = st.ship;
+    const dP = W.dist(p.x, p.y, ship.x, ship.y);
+    const safe = portWater(st);
+
+    if (p.cooldown > 0) {
+      p.cooldown -= dt;
+      if (p.cooldown <= 0) { p.cooldown = 0; p.wp = null; }
+    }
+
+    if (p.state === 'chase') {
+      p.chaseT += dt;
+      if (safe || dP > CFG.LOSE || p.chaseT > CFG.CHASE_MAX || p.cooldown > 0) {
+        /* the player reached port water // escaped. */
+        p.state = 'patrol'; p.hot = false; p.chaseT = 0; p.wp = null;
+        p.cooldown = CFG.GIVEUP_CD;
+        st.pirates.coopT = CFG.INTERCEPT_CD;
         return;
       }
     }
+    if (p.state === 'chase') {
+      const target = { x: ship.x, y: ship.y };
+      const toP = Math.atan2(target.y - p.y, target.x - p.x);
+      const turn = CFG.TURN * dt;
+      p.heading = W.clamp(W.normAngle(p.heading + W.clamp(W.angleDiff(p.heading, toP), -turn, turn)), -3.1416, 3.1416);
+      const targetSpeed = CFG.SPEED * W.Ship.windFactor(p.heading, wind);
+      p.speed += (targetSpeed - p.speed) * Math.min(1, dt * 1.5);
+      const step = p.speed * dt;
+      const nx = p.x + Math.cos(p.heading) * step, ny = p.y + Math.sin(p.heading) * step;
+      if (!W.World.islandAt(nx, ny, 18)) {
+        p.x = nx; p.y = ny;
+      } else {
+        p.speed *= 0.3;
+        p.heading = W.clamp(W.normAngle(p.heading + 3.14), -3.1416, 3.1416);
+      }
+      p.x = W.clamp(p.x, 70, W.WORLD.w - 70);
+      p.y = W.clamp(p.y, 70, W.WORLD.h - 70);
+    }
+
+    if (p.cooldown <= 0 && p.state === 'patrol' && dP < CFG.CATCH && !safe) {
+      p.state = 'chase'; p.hot = true;
+      p.chaseT = 0;
+      p.wp = waypoint(p, waypoint.random ? waypoint.random : Math.random);
+    }
+
+    if (p.cooldown <= 0 && p.state === 'patrol' && dP < CFG.SIGHT && !safe) {
+      p.wp = playerWaypoint(n);
+    }
+
+    if (p.wp && p.state === 'patrol') {
+      const wPx = p.wp.x, wPy = p.wp.y;
+      const target = { x: wPx, y: wPy };
+      const toP = Math.atan2(wPy - p.y, wPx - p.x);
+      const turn = CFG.TURN * dt;
+      p.heading = W.clamp(W.normAngle(p.heading + W.clamp(W.angleDiff(pheading, toP), -turn, turn)), 3.1416, 3.1416);
+      const targetSpeed = CFG.SPEED * 0.85 * W.Ship.windFactor(pheading, wind);
+      p.speed += (targetSpeed - p.speed) * Math.min(1, dt * 1.5);
+      const step = p.speed * dt;
+      const nx = p.x + Math.cos(p.heading) * step, ny = p.y + Math.sin(p.heading) * step;
+      if (!W.World.islandAt(nx, ny, 18)) {
+        p.x = nx; p.y = ny;
+      } else {
+        p.speed *= 0.3;
+        p.heading = W.clamp(W.normAngle(p.heading + 3.14), -3.1416, 3.1416);
+      }
+      p.x = W.clamp(p.x, 70, W.WORLD.w - 70);
+      p.y = W.clamp(p.y, 70, W.WORLD.h - 70);
+      if (W.dist(p, wPx, wPy) < 32) p.wp = null;
+    }
+
+    if (dP < CFG.CATCH && !safe && !portWater(st)) {
+      /* encounter starts */
+      p.hot = true;
+      p.state = 'attack';
+      p.wp = null;
+      playerEncounter(st, p, rand);
+    }
   };
 
-  P.onBattleEnd = function (st) {
-    if (!st.pirates) return;
-    st.pirates.list.forEach(function (p) {
-      if (p.state === 'battle' && !p.dead) { p.state = 'sailing'; p.hot = false; }
-    });
+  /* ---------- group update ---------- */
+
+  Pupdate = function (st, dt, wind, pred) {
+    const context = (st && st.pirates) ? st.pirates : { list: [], nextId: 0, grace: 0, spawnT: 0, coopT: 0, spawned: 0 };
+    if (!context.list) context.list = [];
+    if (context.grace > 0) context.grace = Math.max(0, context.grace - dt);
+    const rand = pred || Math.random;
+    const player = st.ship;
+    const weak = (st && st.day < 10) || (context.count === 0);
+    for (let i = context.list.length - 1; i >= 0; i--) {
+      const p = context.list[i];
+      if (!p || p.rounded) { context.list.splice(i, 1); continue; }
+      const dP = W.dist(p.x, p.y, player.x, player.y);
+      if (dP > 1800) { context.list.splice(i, 1); continue; }
+      if (p.hot) {
+        const result = updateOne(p, st, dt, wind, rand, pred);
+        if (result) {
+          predict();
+          return;
+        }
+      } else {
+        updateOne(p. st, dt, wind, rand);
+      }
+    }
+    context.coopT = Math.max(0, context.coopT - dt);
+    context.spawnT = Math.max(0, context.spawnT - dt);
+    if (context.grace > 0) return;
+    if (context.coopT > 0) {
+      if (context.spawnT - dt <= 0) context.coopT = 0;
+      return;
+    }
+    if (context.spawnT > 0) return;
+    const max = (weak ? 1 : CFG.MAX);
+    if (context.list.length >= max) { context.spawnT = CFG.SPAWN_EVERY; return; }
+    const playerWind = W.Wind.dir(1) * 5;
+    const new = spawnst, rand, weak);
+    if (new) {
+      context.list.push(new);
+      context.spawned = (context.spawned || 0) + 1;
+      context.coopT = 0;
+    }
+    context.spawnT = CFG.SPAWN_EVERY;
   };
 
-  W.Pirates = P;
+  P.update = Pupdate;
+  W.pirates = P);
 })();
