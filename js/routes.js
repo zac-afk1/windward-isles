@@ -84,6 +84,7 @@
       (r.stops || []).forEach(function (s) { if (s) { if (typeof s.auto !== 'boolean') s.auto = !!s.auto; } });
       if (r.phase !== 'traveling') r.phase = 'processing';
       if (r.pendingProcess == null) r.pendingProcess = (r.phase === 'processing');
+      if (!isFinite(r.stayLeft)) r.stayLeft = 0;
       if (!isFinite(r.currentStop)) r.currentStop = 0;
       r.currentStop = W.clamp(Math.floor(r.currentStop), 0, r.stops.length - 1);
       if (!isFinite(r.legElapsed)) r.legElapsed = 0;
@@ -163,13 +164,13 @@
     ship.x = firstPort.dock.x; ship.y = firstPort.dock.y; ship.speed = 0; ship.target = null; ship.route = [];
     const route = {
       id: id, name: name, stops: stops, shipIndex: shipIndex, captain: captain,
-      status: 'running', currentStop: 0, phase: 'processing', pendingProcess: true,
+      status: 'running', currentStop: 0, phase: 'processing', pendingProcess: true, stayLeft: W.DAY_SECONDS,
       legElapsed: 0, legDuration: R.travelTime(stops[0].portId, stops[stops.length > 1 ? 1 : 0].portId),
       originPort: stops[0].portId,
       destPort: stops[stops.length > 1 ? 1 : 0].portId,
       destStopIndex: stops.length > 1 ? 1 : 0,
       pos: { x: ship.x, y: ship.y },
-      log: [], profit: 0, escorts: []
+      log: ['Docked at ' + (firstPort ? firstPort.name : 'port') + ' for a day.'], profit: 0, escorts: []
     };
     st.routes.push(route);
     return { ok: true, route: route, msg: 'Route "' + name + '" created.' };
@@ -391,10 +392,23 @@
           R.rollEvent(route, st, ship, route.originPort, route.destPort);
           route.phase = 'processing';
           route.pendingProcess = true;
+          route.stayLeft = W.DAY_SECONDS;
+          const pname = p ? p.name : 'port';
+          route.log.push('Docked at ' + pname + ' for a day.');
+          trimLog(route);
         }
       }
       if (route.phase === 'processing' && route.pendingProcess) {
+        if (!isFinite(route.stayLeft)) route.stayLeft = W.DAY_SECONDS;
+        if (route.stayLeft > 0) {
+          route.stayLeft = Math.max(0, route.stayLeft - dt);
+          const pp = portById(route.stops[route.currentStop].portId);
+          if (pp) { ship.x = pp.dock.x; ship.y = pp.dock.y; route.pos = { x: ship.x, y: ship.y }; }
+          ship.speed = 0; ship.target = null; ship.route = [];
+          if (route.stayLeft > 0) return;
+        }
         route.pendingProcess = false;
+        route.stayLeft = 0;
         R.processStop(route, st, ship);
         const n = route.stops.length;
         const nextIdx = (route.currentStop + 1) % n;
@@ -427,7 +441,7 @@
         currentStop: r.currentStop, phase: r.phase, pendingProcess: !!r.pendingProcess,
         legElapsed: r.legElapsed, legDuration: r.legDuration,
         originPort: r.originPort, destPort: r.destPort, destStopIndex: r.destStopIndex,
-        pos: r.pos, log: (r.log || []).slice(-8), profit: r.profit
+        pos: r.pos, log: (r.log || []).slice(-8), profit: r.profit, stayLeft: r.stayLeft
       };
     });
   };
@@ -461,7 +475,8 @@
         destStopIndex: isFinite(r.destStopIndex) ? W.clamp(Math.floor(+r.destStopIndex), 0, stops.length - 1) : (stops.length > 1 ? 1 : 0),
         pos: (r.pos && isFinite(r.pos.x) && isFinite(r.pos.y)) ? { x: +r.pos.x, y: +r.pos.y } : null,
         log: Array.isArray(r.log) ? r.log.slice(-8) : [],
-        profit: isFinite(r.profit) ? +r.profit : 0
+        profit: isFinite(r.profit) ? +r.profit : 0,
+        stayLeft: isFinite(r.stayLeft) ? +r.stayLeft : 0
       };
       if (!route.pos) {
         const p = portById(route.stops[route.currentStop].portId);
