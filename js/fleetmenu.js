@@ -253,7 +253,6 @@
         h += '<p>Status: ' + sh.status + '</p>';
         h += '<p>Fight: ' + (sh.strength || 0) + '</p>';
         h += '<p>Captain level ' + (sh.captainLevel || 1) + ' · ' + ((W.Captains && W.Captains.progressText) ? W.Captains.progressText(sh.xp) : (sh.xp + ' XP')) + '</p>';
-        if (sh.stance) h += '<p>Stance: ' + sh.stance + (sh.escortRouteId ? ' route ' + sh.escortRouteId : '') + '</p>';
         if (sh.fightLog && sh.fightLog.length) h += '<p class="fleet-log">' + sh.fightLog[0] + '</p>';
         if (W.Upgrades && Array.isArray(W.Upgrades.LIST)) {
           h += '<div class="fleet-upgrades">';
