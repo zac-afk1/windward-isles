@@ -133,6 +133,10 @@ assert(chartCalls.length >= 1 && chartCalls[0].port === 'cartagena', 'while pinn
 assert(pin.target && pin.target.x > 650 && pin.target.x <= 900, 'pinned ship heads for open water away from the shore');
 assert(pin.target.y === 400, 'the escape point lies along the outward shore normal');
 assert(pin._escape === true, 'ship marks the open-water leg as an escape leg');
+/* a bump right after starting the escape leg must not cancel it */
+pin.target = null; // as if the shore bump cleared the escape target
+N.update(st2, 0.1, wind);
+assert(pin._escape === true && pin.target && pin.target.x > 650, 'a bump keeps the ship heading for the open-water point');
 /* it reaches the open-water point: the port course is plotted again */
 pin.x = pin.target.x; pin.y = pin.target.y; pin.target = null; pin.route = [];
 chartCalls = [];
