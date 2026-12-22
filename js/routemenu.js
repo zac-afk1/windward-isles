@@ -70,7 +70,8 @@
       if (actBtn && !actBtn.disabled) {
         const act = actBtn.getAttribute('data-act');
         const id = +actBtn.getAttribute('data-id');
-        if (act === 'new') { sfx('click'); M.startCreate(); M.render(); return; }
+        if (act === 'new') { sfx('click'); if (M.startCreate() !== false) M.render(); return; }
+        if (act === 'to-city') { sfx('click'); M.hide(true); if (W.CityMenu) W.CityMenu.show(); return; }
         if (act === 'cancel') { sfx('click'); M.view = 'list'; M.editingId = null; M.draft = null; M.render(); return; }
         if (act === 'save') { sfx('click'); M.saveDraft(); return; }
         if (act === 'pause') { sfx('click'); const r = W.Routes.pause(game().state, id); if (r && r.ok && W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); saveGame(); M.render(); return; }
@@ -139,6 +140,11 @@
   };
 
   M.startCreate = function () {
+    if (!firstOfficePortId()) {
+      if (W.UI && W.UI.toast) W.UI.toast('Build a Trade Office first (City menu, 1,500 gold).', 'warn');
+      sfx('deny');
+      return false;
+    }
     M.view = 'create'; M.editingId = null;
     M.draft = { name: '', shipIndex: -1, captain: '', stops: [{ portId: firstOfficePortId(), ops: [], auto: false }] };
   };
@@ -236,10 +242,27 @@
   };
 
   M.renderList = function (st) {
-    let html = '<div style="margin-bottom:10px;"><button class="btn small primary" data-act="new">+ New route</button></div>';
+    const offices = (W.PORTS || []).filter(function (p) {
+      return W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office');
+    });
+    let html = '';
+    if (!offices.length) {
+      /* no Trade Office yet: say what is missing and how to fix it */
+      const cost = (W.Buildings && typeof W.Buildings.costFor === 'function' && st.docked) ? W.Buildings.costFor(st, st.docked, 'trade_office') : 1500;
+      html += '<div class="route-locked">'
+        + '<h3>Trade routes need a Trade Office</h3>'
+        + '<p>A route stop must be a port where your company has a <b>Trade Office</b>.</p>'
+        + '<p>The office costs <b>' + W.fmt(cost) + ' gold</b>'
+        + (cost < 1500 ? ' here in your home port.' : ' (half price in your home port).')
+        + ' Open <b>City</b> in port and build the Trade Office to start.</p>'
+        + '<button class="btn small primary" data-act="to-city" type="button">Open City</button>'
+        + '</div>';
+    } else {
+      html += '<div style="margin-bottom:10px;"><button class="btn small primary" data-act="new">+ New route</button></div>';
+    }
     const routes = st.routes || [];
     if (!routes.length) {
-      html += '<p class="tav-empty">No routes yet. Create one to send a ship trading on its own.</p>';
+      html += '<p class="tav-empty">' + (offices.length ? 'No routes yet. Create one to send a ship trading on its own.' : 'No routes yet.') + '</p>';
       return html;
     }
     const groups = {};
@@ -337,7 +360,7 @@
       }
       html += '</select>';
       const isOffice = W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, stop.portId, 'trade_office');
-      html += '<label style="display:block;margin:6px 0;"><input type="checkbox" data-stop="' + si + '" data-sfield="auto"' + (stop.auto && isOffice ? ' checked' : '') + (isOffice ? '' : ' disabled') + '> Auto trade at this stop' + (isOffice ? '' : ' (needs Trade Office)') + '</label>';
+      html += '<label class="route-auto"><input type="checkbox" data-stop="' + si + '" data-sfield="auto"' + (stop.auto && isOffice ? ' checked' : '') + (isOffice ? '' : ' disabled') + '><span>Auto trade at this stop' + (isOffice ? '' : ' (needs Trade Office)') + '</span></label>';
       html += '<div style="margin-top:6px;">';
       (stop.ops || []).forEach(function (op, oi) {
         html += '<div class="route-op">';
