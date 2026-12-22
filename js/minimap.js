@@ -69,6 +69,15 @@
     g.strokeStyle = 'rgba(255,244,214,0.6)'; g.lineWidth = 1;
     g.strokeRect(cam.x * sx - hw, cam.y * sy - hh, hw * 2, hh * 2);
 
+    /* a green ring on every port that a contract is waiting at */
+    const act = (st.contracts && Array.isArray(st.contracts.active)) ? st.contracts.active : [];
+    for (let i = 0; i < act.length; i++) {
+      const p = W.Ports.byId[act[i].to];
+      if (!p) continue;
+      g.beginPath(); g.arc(p.dock.x * sx, p.dock.y * sy, 4.4, 0, Math.PI * 2);
+      g.strokeStyle = '#8bffbf'; g.lineWidth = 1.6; g.stroke();
+    }
+
     if (st.mark) {
       const mx = st.mark.x * sx, my = st.mark.y * sy;
       g.beginPath(); g.arc(mx, my, 3.4, 0, Math.PI * 2);
