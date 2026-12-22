@@ -258,7 +258,9 @@
         + '<button class="btn small primary" data-act="to-city" type="button">Open City</button>'
         + '</div>';
     } else {
+      const feePct = Math.round(((W.Routes && W.Routes.ROUTE_FEE) || 0.15) * 100);
       html += '<div style="margin-bottom:10px;"><button class="btn small primary" data-act="new">+ New route</button></div>';
+      html += '<p style="margin:0 0 8px 0;font-size:.8rem;opacity:.8;">Trade Offices take ' + feePct + '% of route sales. Route ships pay crew wages for each day at sea.</p>';
     }
     const routes = st.routes || [];
     if (!routes.length) {
