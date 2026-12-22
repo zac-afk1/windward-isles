@@ -38,8 +38,8 @@
     if (!lead || ship === lead) return;
     const side = (slot % 2 === 0) ? 1 : -1;
     const row = Math.floor(slot / 2);
-    const lateral = 32 + row * 26;
-    const behind = 44 + row * 22;
+    const lateral = 52 + row * 34;
+    const behind = 62 + row * 28;
     const tx = lead.x - Math.cos(lead.heading) * behind + Math.cos(lead.heading + Math.PI / 2) * lateral * side;
     const ty = lead.y - Math.sin(lead.heading) * behind + Math.sin(lead.heading + Math.PI / 2) * lateral * side;
 

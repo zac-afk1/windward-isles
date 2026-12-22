@@ -40,8 +40,8 @@
       if (!es) return;
       const side = (n % 2 === 0) ? -1 : 1;
       const row = Math.floor(n / 2);
-      const lateral = (docked ? 30 : 24) + row * 18;
-      const behind = docked ? -8 : (26 + row * 18);
+      const lateral = (docked ? 44 : 40) + row * 26;
+      const behind = docked ? -12 : (44 + row * 26);
       es.x = sx + backX * behind + sideX * lateral * side;
       es.y = sy + backY * behind + sideY * lateral * side;
       es.heading = h;
@@ -586,6 +586,7 @@
         legDuration: isFinite(r.legDuration) && r.legDuration > 0 ? +r.legDuration : R.travelTime(stops[0].portId, stops[stops.length > 1 ? 1 : 0].portId),
         originPort: (typeof r.originPort === 'string' && portById(r.originPort)) ? r.originPort : stops[0].portId,
         destPort: (typeof r.destPort === 'string' && portById(r.destPort)) ? r.destPort : stops[stops.length > 1 ? 1 : 0].portId,
+        legStopIndex: undefined,
         destStopIndex: isFinite(r.destStopIndex) ? W.clamp(Math.floor(+r.destStopIndex), 0, stops.length - 1) : (stops.length > 1 ? 1 : 0),
         pos: (r.pos && isFinite(r.pos.x) && isFinite(r.pos.y)) ? { x: +r.pos.x, y: +r.pos.y } : null,
         log: Array.isArray(r.log) ? r.log.slice(-8) : [],
