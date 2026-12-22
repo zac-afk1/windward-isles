@@ -399,6 +399,7 @@
   };
 
   function drawVessel(g, ship, t, pal) {
+    if (R.vesselDrawer) { R.vesselDrawer(g, ship, t, pal); return; }
     const _type = (ship && (ship.type || ship.typeId)) || 'sloop';
     const _scale = ({ sloop: 0.82, schooner: 0.92, brig: 1.0, frigate: 1.15, galleon: 1.35 })[_type] || 1;
     const _masts = ({ sloop: 1, schooner: 2, brig: 2, frigate: 3, galleon: 3 })[_type] || 2;
@@ -834,6 +835,11 @@
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, cssW, cssH);
   };
+
+  /* detailed ship art lives in js/shipdraw.js: it registers R.vesselDrawer, used by drawVessel above */
+  if (!R.vesselDrawer && typeof document !== 'undefined' && typeof document.write === 'function') {
+    document.write('<script src="js/shipdraw.js"><\/script>');
+  }
 
   W.Render = R;
 })();
