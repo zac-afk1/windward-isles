@@ -215,7 +215,7 @@
       log: ['Docked at ' + (firstPort ? firstPort.name : 'port') + ' for a day.'], profit: 0, escorts: []
     };
     st.routes.push(route);
-    return { ok: true, route: route, msg: 'Route "' + name + '" created.' };
+    return { ok: true, route: route, msg: 'Route \"' + name + '\" created.' };
   };
 
   R.byId = function (st, id) {
@@ -445,6 +445,7 @@
         if (from && to) {
           if (!Array.isArray(route.path) || !Array.isArray(route.pathCum)) R.buildLegPath(route);
           const path = route.path, cum = route.pathCum;
+          let hx = to.dock.x - from.dock.x, hy = to.dock.y - from.dock.y;
           if (path && path.length >= 2 && cum) {
             const len = route.pathLen || cum[cum.length - 1] || 1;
             const distAlong = t * len;
@@ -454,12 +455,32 @@
             const local = W.clamp((distAlong - cum[i]) / segLen, 0, 1);
             ship.x = path[i].x + (path[i + 1].x - path[i].x) * local;
             ship.y = path[i].y + (path[i + 1].y - path[i].y) * local;
+            /* face the way the water path goes, not the straight line between the ports */
+            hx = path[i + 1].x - path[i].x;
+            hy = path[i + 1].y - path[i].y;
           } else {
             ship.x = from.dock.x + (to.dock.x - from.dock.x) * t;
             ship.y = from.dock.y + (to.dock.y - from.dock.y) * t;
           }
-          const heading = Math.atan2(to.dock.y - from.dock.y, to.dock.x - from.dock.x);
-          ship.heading = heading;
+          /* look a short way ahead on the water path so the ship starts turning before a corner */
+          let wantH = Math.atan2(hy, hx);
+          if (path && path.length >= 2 && cum) {
+            const len = route.pathLen || cum[cum.length - 1] || 1;
+            const ahead = Math.min(len, t * len + 34);
+            let j = 0;
+            while (j < cum.length - 2 && ahead >= cum[j + 1]) j++;
+            const seg = (cum[j + 1] - cum[j]) || 1;
+            const lc = W.clamp((ahead - cum[j]) / seg, 0, 1);
+            const ax = path[j].x + (path[j + 1].x - path[j].x) * lc;
+            const ay = path[j].y + (path[j + 1].y - path[j].y) * lc;
+            if (Math.hypot(ax - ship.x, ay - ship.y) > 4) wantH = Math.atan2(ay - ship.y, ax - ship.x);
+          }
+          /* turn at the helm like the player ship does */
+          const tr = ship.turnRate || (W.Ship && W.Ship.TURN_RATE) || 2.5;
+          const turnStep = tr * dt;
+          const curH = isFinite(ship.heading) ? ship.heading : wantH;
+          ship.heading = W.normAngle(curH + W.clamp(W.angleDiff(curH, wantH), -turnStep, turnStep));
+          const heading = ship.heading;
           ship.speed = 0; ship.target = null; ship.route = [];
           route.pos = { x: ship.x, y: ship.y };
           placeEscorts(route, st, ship.x, ship.y, heading, false);
@@ -470,8 +491,8 @@
           if (p) { ship.x = p.dock.x; ship.y = p.dock.y; route.pos = { x: ship.x, y: ship.y }; }
           const arrPort = portById(route.stops[route.currentStop].portId);
           const dockH = arrPort ? (arrPort.dockAngle || 0) : (ship.heading || 0);
-          ship.heading = dockH;
-          placeEscorts(route, st, ship.x, ship.y, dockH, true);
+          route.dockTurn = dockH;
+          placeEscorts(route, st, ship.x, ship.y, ship.heading, true);
           R.rollEvent(route, st, ship, route.originPort, route.destPort);
           route.phase = 'processing';
           route.pendingProcess = true;
@@ -488,7 +509,12 @@
           const pp = portById(route.stops[route.currentStop].portId);
           if (pp) { ship.x = pp.dock.x; ship.y = pp.dock.y; route.pos = { x: ship.x, y: ship.y }; }
           ship.speed = 0; ship.target = null; ship.route = [];
-          placeEscorts(route, st, ship.x, ship.y, pp ? (pp.dockAngle || 0) : (ship.heading || 0), true);
+          /* swing round to the dock angle smoothly instead of snapping */
+          const dH = pp ? (pp.dockAngle || 0) : (ship.heading || 0);
+          const tr2 = ship.turnRate || (W.Ship && W.Ship.TURN_RATE) || 2.5;
+          const cur2 = isFinite(ship.heading) ? ship.heading : dH;
+          ship.heading = W.normAngle(cur2 + W.clamp(W.angleDiff(cur2, dH), -tr2 * dt, tr2 * dt));
+          placeEscorts(route, st, ship.x, ship.y, ship.heading, true);
           if (route.stayLeft > 0) return;
         }
         route.pendingProcess = false;
@@ -503,6 +529,10 @@
         R.buildLegPath(route);
         route.legDuration = R.travelTime(route.originPort, route.destPort);
         route.legElapsed = 0;
+        /* leave the dock already pointed along the water path */
+        if (Array.isArray(route.path) && route.path.length >= 2) {
+          ship.heading = W.normAngle(Math.atan2(route.path[1].y - route.path[0].y, route.path[1].x - route.path[0].x));
+        }
         route.phase = 'traveling';
       }
     });
