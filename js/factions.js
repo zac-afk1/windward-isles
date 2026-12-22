@@ -100,6 +100,15 @@
     }
   }
   function addRep(st, id, delta, reason, cascade) {
+    /* trading reputation: at most one point per port per game day, so buy-and-sell loops cannot farm it */
+    if (reason === 'trade' && isFinite(delta) && delta > 0) {
+      ensureState(st);
+      if (!st.factions.tradeDay || typeof st.factions.tradeDay !== 'object') st.factions.tradeDay = {};
+      const key = st.docked || id;
+      const day = Math.floor(st.day || 0);
+      if (st.factions.tradeDay[key] === day) return;
+      st.factions.tradeDay[key] = day;
+    }
     const f = byId(id);
     const before = rep(st, id);
     adjust(st, id, delta, cascade !== false);
