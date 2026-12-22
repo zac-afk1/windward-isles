@@ -6,7 +6,9 @@
 
   const CFG = {
     GRACE: 27,          /* seconds of sailing before the first pirate appears (3 game days) */
-    MAX: 3,             /* pirates on the chart at once */
+    MAX: 6,             /* pirate ships on the chart at once */
+    MAX_GROUPS: 3,      /* pirate bands on the chart at once */
+    GROUP_MAX: 3,       /* most ships in one band */
     SPAWN_EVERY: 9,     /* seconds between spawn checks */
     SPAWN_MIN: 950,     /* a new pirate appears this far from the player ... */
     SPAWN_MAX: 1900,    /* ... or this far */
@@ -64,7 +66,8 @@
     };
   }
 
-  function spawn(st, rand, weak) {
+  /* A band of 1 to 3 ships: one leader and escorts sailing close beside her */
+  function spawnGroup(st, rand, weak, size) {
     const ship = st.ship;
     let loc = null;
     for (let i = 0; i < 60 && !loc; i++) {
@@ -81,48 +84,55 @@
       }
       if (clear) loc = { x: x, y: y };
     }
-    if (!loc) return null;
+    if (!loc) return [];
 
-    const p = {
-      id: ++st.pirates.nextId,
-      name: CFG.NAMES[Math.floor(rand() * CFG.NAMES.length)],
-      x: loc.x, y: loc.y, heading: rand() * Math.PI * 2, speed: 40,
-      /* the first pirate a new player meets is always the weakest kind */
-      power: weak ? 10 + Math.floor(rand() * 3) : 11 + Math.floor(rand() * 9),
-      state: 'patrol', cooldown: 0, chaseT: 0, stuckT: 0, wp: null, hot: false
-    };
-    p.wp = waypoint(p, rand);
-    return p;
+    const ps = st.pirates;
+    ps.groupSeq = (ps.groupSeq || 0) + 1;
+    const groupId = ps.groupSeq;
+    const groupSize = Math.max(1, Math.min(size || 1, CFG.GROUP_MAX));
+    const out = [];
+    for (let i = 0; i < groupSize; i++) {
+      let x = loc.x, y = loc.y;
+      if (i > 0) {
+        /* escorts take a slot beside the leader, in open water */
+        const offsets = [90, 130, 170];
+        for (let k = 0; k < 12; k++) {
+          const a = rand() * Math.PI * 2;
+          const d = offsets[i - 1] || 90;
+          const cx = loc.x + Math.cos(a) * d, cy = loc.y + Math.sin(a) * d;
+          if (cx < 160 || cy < 160 || cx > W.WORLD.w - 160 || cy > W.WORLD.h - 160) continue;
+          if (W.World.islandAt(cx, cy, 70)) continue;
+          x = cx; y = cy; break;
+        }
+      }
+      /* pick a name that no other ship on the chart is using right now */
+      let name = CFG.NAMES[Math.floor(rand() * CFG.NAMES.length)];
+      for (let k = 0; k < CFG.NAMES.length; k++) {
+        const tryName = CFG.NAMES[(Math.floor(rand() * CFG.NAMES.length) + k) % CFG.NAMES.length];
+        const used = ps.list.some(function (q) { return q && !q.dead && q.name === tryName; })
+          || out.some(function (q) { return q.name === tryName; });
+        if (!used) { name = tryName; break; }
+      }
+      const p = {
+        id: ++ps.nextId,
+        name: name,
+        groupId: groupId, groupSize: groupSize, slot: i,
+        x: x, y: y, heading: rand() * Math.PI * 2, speed: 40,
+        /* the first pirate a new player meets is always the weakest kind */
+        power: weak ? 10 + Math.floor(rand() * 3) : 11 + Math.floor(rand() * 9),
+        state: 'patrol', cooldown: 0, chaseT: 0, stuckT: 0, wp: null, hot: false
+      };
+      p.wp = i > 0 ? { x: loc.x, y: loc.y } : waypoint(p, rand);
+      out.push(p);
+    }
+    return out;
   }
 
-  /* ---------- one pirate ---------- */
+  /* ---------- one pirate: steering and sailing ---------- */
 
-  function updateOne(p, st, dt, wind, rand, ev) {
+  function steer(p, st, dt, wind, rand) {
     const ship = st.ship;
     const dP = W.dist(p.x, p.y, ship.x, ship.y);
-    const safe = portWater(st);
-
-    if (p.cooldown > 0) {
-      p.cooldown -= dt;
-      if (p.cooldown <= 0) { p.cooldown = 0; p.wp = null; }
-    }
-
-    if (p.state === 'chase') {
-      p.chaseT += dt;
-      if (safe || dP > CFG.LOSE || p.chaseT > CFG.CHASE_MAX || p.cooldown > 0) {
-        /* the player reached port waters, got too far, or the pirate gave up */
-        p.state = 'patrol'; p.chaseT = 0; p.wp = null; p.hot = false;
-        p.cooldown = Math.max(p.cooldown, CFG.GIVEUP_CD);
-      } else if (dP < CFG.CATCH) {
-        p.hot = true;
-        ev.caught = p;
-        return;
-      }
-    } else if (p.cooldown <= 0 && !safe && st.pirates.coopT <= 0 && dP < CFG.SIGHT) {
-      p.state = 'chase'; p.chaseT = 0; p.stuckT = 0;
-      ev.sighted.push(p);
-    }
-    p.hot = p.state === 'chase';
 
     /* where to steer */
     let tx, ty, sailMul;
@@ -130,6 +140,13 @@
       const lead = Math.min(1.1, dP / CFG.SPEED);
       tx = ship.x + Math.cos(ship.heading) * ship.speed * lead;
       ty = ship.y + Math.sin(ship.heading) * ship.speed * lead;
+      /* escorts fan out to either side of the leader so the band does not stack up */
+      const n = p.groupSize || 1;
+      if (n > 1) {
+        const lateral = ((p.slot || 0) - (n - 1) / 2) * 70;
+        tx += Math.cos(ship.heading + Math.PI / 2) * lateral;
+        ty += Math.sin(ship.heading + Math.PI / 2) * lateral;
+      }
       sailMul = 1;
     } else if (p.cooldown > 0) {
       if (!p.wp) p.wp = waypoint(p, rand, ship.x, ship.y);
@@ -179,6 +196,20 @@
 
   /* ---------- per-frame update (sailing only) ---------- */
 
+  /* group the live ships by band id; old saves have no band, so each is her own band */
+  function bands(ps) {
+    const map = {};
+    const out = [];
+    for (let i = 0; i < ps.list.length; i++) {
+      const q = ps.list[i];
+      if (!q || q.dead) continue;
+      const key = q.groupId ? 'g' + q.groupId : 's' + q.id;
+      if (!map[key]) { map[key] = []; out.push(map[key]); }
+      map[key].push(q);
+    }
+    return out;
+  }
+
   P.update = function (st, dt, wind) {
     const ev = { sighted: [], caught: null };
     const ps = st.pirates;
@@ -187,6 +218,8 @@
     if (ps.grace > 0) { ps.grace = Math.max(0, ps.grace - dt); return ev; }
 
     const rand = Math.random;
+    const ship = st.ship;
+    const safe = portWater(st);
 
     /* sunken ships fade out, then leave the chart */
     for (let i = ps.list.length - 1; i >= 0; i--) {
@@ -196,18 +229,79 @@
       if (q.sinkT <= 0) ps.list.splice(i, 1);
     }
 
+    /* spawn a new band (1 to 3 ships) while there is room on the chart */
     ps.spawnT -= dt;
-    if (ps.spawnT <= 0 && ps.list.length < CFG.MAX) {
+    const live = bands(ps);
+    if (ps.spawnT <= 0 && ps.list.length < CFG.MAX && live.length < CFG.MAX_GROUPS) {
       ps.spawnT = CFG.SPAWN_EVERY;
-      const p = spawn(st, rand, ps.spawned === 0);
-      if (p) { ps.list.push(p); ps.spawned++; }
+      const room = CFG.MAX - ps.list.length;
+      const first = ps.spawned === 0;
+      const size = first ? 1 : Math.min(room, 1 + Math.floor(rand() * CFG.GROUP_MAX));
+      const grp = spawnGroup(st, rand, first, size);
+      if (grp.length) {
+        for (let i = 0; i < grp.length; i++) ps.list.push(grp[i]);
+        ps.spawned++;
+      }
     }
+
+    /* every band makes one decision together: all chase, or all give up */
+    const all = bands(ps);
+    for (let b = 0; b < all.length; b++) {
+      const grp = all[b];
+      let chasing = false, giveUp = false, canStart = false;
+      for (let i = 0; i < grp.length; i++) {
+        const q = grp[i];
+        if (q.cooldown > 0) {
+          q.cooldown -= dt;
+          if (q.cooldown <= 0) { q.cooldown = 0; q.wp = null; }
+        }
+        if (q.state === 'battle') continue;
+        const dP = W.dist(q.x, q.y, ship.x, ship.y);
+        if (q.state === 'chase') {
+          q.chaseT += dt;
+          chasing = true;
+          if (safe || dP > CFG.LOSE || q.chaseT > CFG.CHASE_MAX || q.cooldown > 0) giveUp = true;
+        } else if (q.cooldown <= 0 && !safe && ps.coopT <= 0 && dP < CFG.SIGHT) {
+          canStart = true;
+        }
+      }
+      if (chasing && giveUp) {
+        for (let i = 0; i < grp.length; i++) {
+          const q = grp[i];
+          if (q.state !== 'chase') continue;
+          q.state = 'patrol'; q.chaseT = 0; q.wp = null; q.hot = false;
+          q.cooldown = Math.max(q.cooldown, CFG.GIVEUP_CD);
+        }
+        chasing = false; giveUp = false;
+      }
+      if (!chasing && canStart) {
+        for (let i = 0; i < grp.length; i++) {
+          const q = grp[i];
+          if (q.state === 'battle' || q.cooldown > 0) continue;
+          q.state = 'chase'; q.chaseT = 0; q.stuckT = 0;
+          ev.sighted.push(q);
+        }
+        chasing = true;
+      }
+      for (let i = 0; i < grp.length; i++) grp[i].hot = grp[i].state === 'chase';
+      /* the catch: the closest chasing ship reaches the player */
+      if (chasing) {
+        let best = null, bestD = Infinity;
+        for (let i = 0; i < grp.length; i++) {
+          const q = grp[i];
+          if (q.state !== 'chase') continue;
+          const dP = W.dist(q.x, q.y, ship.x, ship.y);
+          if (dP < CFG.CATCH && dP < bestD) { bestD = dP; best = q; }
+        }
+        if (best && !ev.caught) { best.hot = true; ev.caught = best; }
+      }
+    }
+    if (ev.caught) return ev;
 
     for (let i = 0; i < ps.list.length; i++) {
       const q = ps.list[i];
       if (q.dead || q.state === 'battle') continue;
-      updateOne(q, st, dt, wind, rand, ev);
-      if (ev.caught) break;
+      steer(q, st, dt, wind, rand);
     }
     return ev;
   };
@@ -271,11 +365,24 @@
     };
   };
 
-  /* After any result: the pirate leaves for a while and no new encounter starts at once */
+  /* After any result: the pirate band leaves for a while and no new encounter starts at once */
   P.letGo = function (st, p) {
-    p.state = 'patrol'; p.hot = false; p.chaseT = 0; p.stuckT = 0; p.wp = null;
-    p.cooldown = CFG.COOLDOWN;
-    p.speed *= 0.4;
+    const list = (p.groupId && st.pirates && Array.isArray(st.pirates.list)) ? st.pirates.list : [p];
+    let done = 0;
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i];
+      if (!q || q.dead) continue;
+      if (q !== p && q.groupId !== p.groupId) continue;
+      q.state = 'patrol'; q.hot = false; q.chaseT = 0; q.stuckT = 0; q.wp = null;
+      q.cooldown = CFG.COOLDOWN;
+      q.speed *= 0.4;
+      done++;
+    }
+    if (!done) {
+      p.state = 'patrol'; p.hot = false; p.chaseT = 0; p.stuckT = 0; p.wp = null;
+      p.cooldown = CFG.COOLDOWN;
+      p.speed *= 0.4;
+    }
     st.pirates.coopT = CFG.INTERCEPT_CD;
   };
 
