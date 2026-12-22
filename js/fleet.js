@@ -9,6 +9,8 @@
   function portName(id) { const p = W.Ports && W.Ports.byId ? W.Ports.byId[id] : null; return p ? p.name : 'port'; }
   function cargoUsed(ship) { return (W.Ship && typeof W.Ship.cargoUsed === 'function') ? W.Ship.cargoUsed(ship) : Object.keys(ship.cargo || {}).reduce(function (a, k) { return a + (ship.cargo[k] || 0); }, 0); }
   function shipRoute(st, idx) { const rs = st.routes || []; for (let i = 0; i < rs.length; i++) if (rs[i].shipIndex === idx) return rs[i]; return null; }
+  function routeById(st, id) { const rs = st.routes || []; for (let i = 0; i < rs.length; i++) if (+rs[i].id === +id) return rs[i]; return null; }
+  function escortRoute(st, idx) { const rs = st.routes || []; for (let i = 0; i < rs.length; i++) if (Array.isArray(rs[i].escorts) && rs[i].escorts.indexOf(idx) >= 0) return rs[i]; return null; }
   function ensure(st) { if (W.Ships && W.Ships.ensureState) W.Ships.ensureState(st); if (W.Routes && W.Routes.ensureState) W.Routes.ensureState(st); }
 
   F.ensureState = ensure;
@@ -19,6 +21,18 @@
     const route = shipRoute(st, idx);
     if (route) return 'On route: ' + route.name;
     if (idx === st.activeShip) return st.docked ? ('Docked at ' + portName(st.docked)) : 'Sailing';
+    const ship = (st.ships || [])[idx];
+    const ers = escortRoute(st, idx);
+    if (ers) return 'Escorting: ' + ers.name;
+    if (ship) {
+      if (ship.stance === 'escort') {
+        const er = routeById(st, ship.escortRouteId);
+        return er ? ('Escorting: ' + er.name) : 'Escorting';
+      }
+      if (ship.stance === 'follow') return 'Sailing with you';
+      if (ship.stance === 'patrol') return 'On patrol';
+      if (ship.stance === 'hunt') return 'Hunting pirates';
+    }
     return 'Idle';
   };
 
@@ -67,7 +81,7 @@
     ensure(st);
     const list = F.list(st);
     let sailing = 0, totalHold = 0;
-    list.forEach(function (s) { if (s.status === 'Sailing') sailing++; totalHold += s.holdCap || 0; });
+    list.forEach(function (s) { if (s.status === 'Sailing' || s.status === 'Sailing with you') sailing++; totalHold += s.holdCap || 0; });
     return { ships: list.length, sailing: sailing, onRoutes: (st.routes || []).length, totalHold: totalHold };
   };
 
