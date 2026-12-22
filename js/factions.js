@@ -135,7 +135,7 @@
     ensureState(st);
     return JSON.parse(JSON.stringify(st.factions));
   }
-  function loadFactions(t, raw) {
+  function loadFactions(st, raw) {
     if (!st) return;
     ensureState(st);
     if (!raw || typeof raw !== 'object') return;
@@ -148,7 +148,7 @@
   }
 
   /* ---------- UI panel ---------- */
-  function escapeHtml(s) { return String(s).replace(/`&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   function renderPanel(st) {
     ensureState(st);
