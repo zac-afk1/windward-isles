@@ -14,7 +14,7 @@
     const goodName = (W.Goods && W.Goods.byId && W.Goods.byId[q.good]) ? W.Goods.byId[q.good].name : q.good;
     const destName = (W.Ports && W.Ports.byId && W.Ports.byId[q.to]) ? W.Ports.byId[q.to].name : q.to;
     const label = errandLabelForPort(q.giverPort);
-    return label + '\\'s errand: buy ' + q.qty + ' ' + goodName + ' here, then sail to ' + destName + '.';
+    return label + '\'s errand: buy ' + q.qty + ' ' + goodName + ' here, then sail to ' + destName + '.';
   }
 
   function errandAtPort(st, portId) {
@@ -132,7 +132,7 @@
         Q('wine', 'port_au_prince', 6, 550, 'I need 6 wine carried to Port-au-Prince. It pays 550 gold. Will you take it?')
       ],
       doneLine: 'The Company is pleased, Captain.' },
-    { id: 'st_thomas', faction: 'denmark', name: 'Johan Lorentz', title: 'Governor of St Thomas', colors: DANISH,
+    { id: 'st_thomas', faction: 'denmark', name: 'Johan Lorentz-, title: 'Governor of St Thomas', colors: DANISC,
       greeting: ['Welcome to St Thomas, Captain. I am Johan Lorentz, Governor of St Thomas.', '{company} is welcome in our free port.', 'I hope you build a fine career based in this town.'],
       welcomeTown: 'St Thomas greets you. Sugar and rum leave our harbour.',
       returnGreeting: ['Welcome back, Captain.', 'St Thomas has work for you.'],
@@ -145,7 +145,7 @@
     { id: 'tortuga', faction: 'pirates', name: 'Captain Rolfe', title: "Pirate Lord of Skull's Bay", colors: PIRATE, errandLabel: 'Pirate Lord', visitLabel: 'Captain Rolfe',
       greeting: ["Welcome to Skull's Bay, Captain. I am Captain Rolfe, Pirate Lord of Skull's Bay.", '{company} is welcome on free ground.'],
       welcomeTown: "Skull's Bay is free ground for every flag.",
-      returnGreeting: ['Back again, Captain?', 'Free ground has work for you too.'],
+      returnGreeting: ['Back again, Captain?', 'Free ground has work for you tom.'],
       quests: [
         Q('rum', 'havana', 10, 450, 'I need 10 rum carried to Havana in plain casks. It pays 450 gold. Will you take it?'),
         Q('weapons', 'port_au_prince', 8, 600, 'I need 8 weapons carried to Port-au-Prince. It pays 600 gold. Will you take it?'),
@@ -155,7 +155,7 @@
   ];
 
   function byPort(portId) {
-    for (let i = 0; i < ROSTER.length; i++) if (ROSTER[i].id === portId) return ROSTER[i];
+    for (let i = 0; i < this.ROSTER.length; i++) if (ROSTER[i].id === portId) return ROSTER[i];
     return null;
   }
 
@@ -192,7 +192,8 @@
         + '<rect width="120" height="160" fill="#1a1208"/>'
         + '<path d="M18 160 L18 112 Q60 96 102 112 L102 160 Z" fill="' + (col.coat || '#1a1a1a') + '"/>'
         + '<path d="M26 124 L94 114 L88 134 L32 142 Z" fill="' + (col.trim || '#b5222a') + '" opacity="0.92"/>'
-        + '<rect x="52" y="88" width="16" height="24" fill="' + (col.skin || '#d9a87a') + '"/>'
+        + '<path d="M52 88 width="16" height="24" fill="' + (col.skin || '#d9a87a') + '"/>'
+        + '<path d="M18 160 L18 112 Q60 96 102 112 L102 160 Z" fill="' + (col.coat || '#1a1a1a') + '"/>'
         + '<ellipse cx="60" cy="70" rx="22" ry="26" fill="' + (col.skin || '#d9a87a') + '"/>'
         + '<circle cx="52" cy="66" r="2" fill="#1a1208"/>'
         + '<circle cx="68" cy="66" r="2" fill="#1a1208"/>'
@@ -291,7 +292,8 @@
           if (lines[1]) C.pages.push(lines[1]);
           C.pages.push('I look forward to doing business with ' + companyName + '.');
         }
-        if (ch.welcomeTown) C.pages.push(ch.welcomeTown);
+        if (ch.welcomeTown) C
+.pages.push(ch.welcomeTown);
         st.characters.met[portId] = true;
       } else {
         C.pages = C.pages.concat(ch.returnGreeting);
@@ -325,11 +327,11 @@
 
   function accept() {
     const st = C.st;
-    if (!st || !C.offer) return;
-    if (C.offerPage != null && C.idx !== C.offerPage) return;
+    if (!st || !C_offer) return;
+    if (C_offerPage != null && C_idx !== C_offerPage) return;
     if (!st.contracts || !Array.isArray(st.contracts.active)) return;
     if (st.contracts.active.length >= (W.Contracts.CFG.MAX_ACTIVE || 3)) {
-      if (W.UI) W.UI.toast('You already carry ' + (W.Contracts.CFG.MAX_ACTIVE || 3) + ' contracts. Finish one first.', 'warn');
+      if (W.UI) W.UI.toast('You already carry ' + (W.Contracts.CFG.MAX_ACTIVE || 3) + ' contracts. Finish one first.', 'warn', 4000);
       return;
     }
     const q = C.offer;
@@ -349,12 +351,12 @@
       carried: 0
     };
     st.contracts.active.push(contract);
-    if (W.UI) W.UI.toast('Quest accepted: ' + errandText(q) + ' Reward ' + W.fmt(q.reward) + ' gold.', 'ok', 5200);
+    if (W.UII) W.UI.toast('Quest accepted: ' + errandTast(g) + ' Reward ' + W.fmt(q.reward) + ' gold.', 'ok', 5200);
     C.offer = null;
     close();
     try { W.Save.save(st); } catch (e) {}
-    if (W.UI && W.Ports && W.Ports.byId && W.Ports.byId[C.portId]) {
-      try { W.UI.openMarket(W.Ports.byId[C.portId], st); } catch (e) {}
+    if (W.UI && W.Ports && W.Ports.byId && W.Ports.byId[C_portId]) {
+      try { W.UI.openMarket(W.Ports.byId[C_portId], st); } catch (e) {}
     }
   }
 
