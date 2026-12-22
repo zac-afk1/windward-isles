@@ -126,5 +126,15 @@
     return st.nations.list || [];
   };
 
+  /* sail the nation ships from the game loop without changing main.js */
+  if (W.Pirates && typeof W.Pirates.update === 'function' && !W.Pirates._nationsHook) {
+    const origUpdate = W.Pirates.update;
+    W.Pirates.update = function (st, dt, wind) {
+      try { N.update(st, dt, wind); } catch (e) {}
+      return origUpdate.apply(this, arguments);
+    };
+    W.Pirates._nationsHook = true;
+  }
+
   W.Nations = N;
 })();
