@@ -129,6 +129,26 @@
     return ship;
   }
 
+  /* Set a ship down in open water off its destination port's dock. Returns true on success. */
+  function resetOffPort(s) {
+    const ptp = s._nationTo && W.Ports && W.Ports.byId ? W.Ports.byId[s._nationTo] : null;
+    if (!ptp || !ptp.dock) return false;
+    const a = ptp.dockAngle || 0;
+    for (let di = 0; di < 4; di++) {
+      const d = 80 + di * 50;
+      const ax = ptp.dock.x + Math.cos(a) * d, ay = ptp.dock.y + Math.sin(a) * d;
+      if (ax < 60 || ay < 60 || ax > W.WORLD.w - 60 || ay > W.WORLD.h - 60) continue;
+      if (W.World.islandAt(ax, ay, 24)) continue;
+      s.x = ax; s.y = ay;
+      s._navX = ax; s._navY = ay; s._navT = 0; s._pinT = 0;
+      s._escape = false;
+      s._escN = 0; s._lastEsc = -999;
+      setCourse(s, s._nationTo);
+      return true;
+    }
+    return false;
+  }
+
   N.update = function (st, dt, wind) {
     if (!st) return;
     N.ensureState(st);
@@ -151,21 +171,7 @@
       /* Still pinned after several escape tries: a pocket the chart cannot path out of.
          Set the ship down in open water off its port and let it sail on from there. */
       if ((s._pinT || 0) > 8) {
-        const ptp = s._nationTo && W.Ports && W.Ports.byId ? W.Ports.byId[s._nationTo] : null;
-        if (ptp && ptp.dock) {
-          const a = ptp.dockAngle || 0;
-          for (let di = 0; di < 4; di++) {
-            const d = 80 + di * 50;
-            const ax = ptp.dock.x + Math.cos(a) * d, ay = ptp.dock.y + Math.sin(a) * d;
-            if (ax < 60 || ay < 60 || ax > W.WORLD.w - 60 || ay > W.WORLD.h - 60) continue;
-            if (W.World.islandAt(ax, ay, 24)) continue;
-            s.x = ax; s.y = ay;
-            s._navX = ax; s._navY = ay; s._navT = 0; s._pinT = 0;
-            s._escape = false;
-            setCourse(s, s._nationTo);
-            break;
-          }
-        } else { s._pinT = 0; }
+        if (!resetOffPort(s)) s._pinT = 0;
       }
 
       /* No course left: the ship reached its port or bumped a shore. Plot a new course from here.
@@ -197,14 +203,23 @@
         }
       }
       if (s.target && (s._navT || 0) > 1.5) {
-        /* Pinned on a shore corner: sail for open water first, then the port course resumes. */
-        const esc = escapePoint(s, s._nationTo);
-        if (esc) {
-          s.target = { x: esc.x, y: esc.y };
-          s.route = [];
-          s._escape = true;
-          s._escapeX = esc.x; s._escapeY = esc.y;
-          s._navT = 0; s._navX = s.x; s._navY = s.y;
+        s._navT = 0; s._navX = s.x; s._navY = s.y;
+        /* Repeat escapes close together mean it keeps falling back into the same trap. */
+        s._t = (s._t || 0) + dt;
+        if (isFinite(s._lastEsc) && s._t - s._lastEsc < 25) s._escN = (s._escN || 0) + 1;
+        else s._escN = 1;
+        s._lastEsc = s._t;
+        if (s._escN >= 4) {
+          if (!resetOffPort(s)) s._escN = 2;
+        } else {
+          /* Pinned on a shore corner: sail for open water first, then the port course resumes. */
+          const esc = escapePoint(s, s._nationTo);
+          if (esc) {
+            s.target = { x: esc.x, y: esc.y };
+            s.route = [];
+            s._escape = true;
+            s._escapeX = esc.x; s._escapeY = esc.y;
+          }
         }
       }
     }
