@@ -6,23 +6,23 @@
 
   const TYPES = [
     { id: 'sloop', name: 'Sloop', price: 0,
-      baseCap: 80, baseMaxHull: 100, baseMaxCrew: 40, baseSpeed: 155, turnRate: 2.5, baseGuns: 0, minCrew: 4,
+      baseCap: 80, baseMaxHull: 100, baseMaxCrew: 40, baseSpeed: 155, turnRate: 2.5, baseGuns: 0, accel: 2.0, minCrew: 4,
       desc: 'Your starting ship. Small, quick and easy to sail.',
       unlock: {} },
     { id: 'schooner', name: 'Schooner', price: 2500,
-      baseCap: 100, baseMaxHull: 110, baseMaxCrew: 36, baseSpeed: 175, turnRate: 2.8, baseGuns: 1, minCrew: 6,
+      baseCap: 100, baseMaxHull: 110, baseMaxCrew: 36, baseSpeed: 175, turnRate: 2.8, baseGuns: 1, accel: 2.2, minCrew: 6,
       desc: 'Light and fast, with a small gun and a tidy hold.',
       unlock: { ports: 2 } },
     { id: 'brig', name: 'Brig', price: 4500,
-      baseCap: 130, baseMaxHull: 130, baseMaxCrew: 45, baseSpeed: 160, turnRate: 2.2, baseGuns: 2, minCrew: 10,
+      baseCap: 130, baseMaxHull: 130, baseMaxCrew: 45, baseSpeed: 160, turnRate: 2.2, baseGuns: 2, accel: 1.8, minCrew: 10,
       desc: 'A balanced trader with more guns and a bigger hold.',
       unlock: { contracts: 2 } },
     { id: 'frigate', name: 'Frigate', price: 8000,
-      baseCap: 160, baseMaxHull: 150, baseMaxCrew: 55, baseSpeed: 145, turnRate: 1.9, baseGuns: 3, minCrew: 14,
+      baseCap: 160, baseMaxHull: 150, baseMaxCrew: 55, baseSpeed: 145, turnRate: 1.9, baseGuns: 3, accel: 1.5, minCrew: 14,
       desc: 'Heavy hull and a strong broadside; slower to turn.',
       unlock: { contracts: 4, rep: 6 } },
     { id: 'galleon', name: 'Flag Galleon', price: 15000,
-      baseCap: 220, baseMaxHull: 200, baseMaxCrew: 70, baseSpeed: 120, turnRate: 1.5, baseGuns: 4, minCrew: 18,
+      baseCap: 220, baseMaxHull: 200, baseMaxCrew: 70, baseSpeed: 120, turnRate: 1.5, baseGuns: 4, accel: 1.1, minCrew: 18,
       desc: 'Huge hold and many guns, but slow and heavy.',
       unlock: { contracts: 8, rep: 12 } }
   ];
@@ -38,7 +38,7 @@
     const t = S.typeOf(typeId);
     ship.type = t.id; ship.typeId = t.id;
     ship.baseCap = t.baseCap; ship.baseMaxHull = t.baseMaxHull; ship.baseMaxCrew = t.baseMaxCrew;
-    ship.baseSpeed = t.baseSpeed; ship.maxSpeed = t.baseSpeed; ship.turnRate = t.turnRate; ship.baseGuns = t.baseGuns;
+    ship.baseSpeed = t.baseSpeed; ship.maxSpeed = t.baseSpeed; ship.turnRate = t.turnRate; ship.baseGuns = t.baseGuns; ship.accel = t.accel;
     if (!isFinite(ship.maxCrew)) ship.maxCrew = t.baseMaxCrew;
     if (!isFinite(ship.maxHull)) ship.maxHull = t.baseMaxHull;
     if (!isFinite(ship.cap)) ship.cap = t.baseCap;
@@ -53,7 +53,7 @@
     ship.hull = t.baseMaxHull; ship.maxHull = t.baseMaxHull;
     ship.cap = t.baseCap;
     ship.cargo = {}; ship.cost = {};
-    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0, cannons: 0, armor: 0, copper: 0, quarters: 0 };
+    ship.up = { hold: 0, guns: 0, hull: 0, sails: 0 };
     ship.xp = 0; ship.captainLevel = 1;
     ship.stance = ''; ship.escortRouteId = 0; ship.fightLog = [];
     S.applyType(ship, t.id);
