@@ -7,6 +7,27 @@
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
   function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
 
+  /* Collect every escort on a route: the route.escorts list plus ships whose stance is 'escort'
+     for this route. Duplicates are removed. */
+  function escortIndices(route, st) {
+    const out = [];
+    const seen = {};
+    function add(idx) {
+      idx = Math.floor(+idx);
+      if (!isFinite(idx) || idx < 0 || idx >= ((st && st.ships) || []).length) return;
+      if (seen[idx]) return;
+      seen[idx] = true;
+      out.push(idx);
+    }
+    if (route && Array.isArray(route.escorts)) route.escorts.forEach(add);
+    if (st && Array.isArray(st.ships)) {
+      st.ships.forEach(function (ship, idx) {
+        if (ship && ship.stance === 'escort' && isFinite(ship.escortRouteId) && route && +ship.escortRouteId === +route.id) add(idx);
+      });
+    }
+    return out;
+  }
+
   /* Water path between two ports, using the same chart route finder as the player ship */
   R.pathBetween = function (fromId, toId) {
     const from = portById(fromId), to = portById(toId);
@@ -185,6 +206,12 @@
   R.pause = function (st, id) {
     const r = R.byId(st, id);
     if (!r) return { ok: false, msg: 'Route not found.' };
+    // release escorts so they go idle again
+    escortIndices(r, st).forEach(function (idx) {
+      const sh = st.ships && st.ships[idx];
+      if (sh && W.Autonomous && typeof W.Autonomous.clearStance === 'function') W.Autonomous.clearStance(sh);
+    });
+    r.escorts = [];
     r.status = 'paused';
     return { ok: true, msg: 'Route paused.' };
   };
@@ -200,6 +227,12 @@
     R.ensureState(st);
     const r = R.byId(st, id);
     if (!r) return { ok: false, msg: 'Route not found.' };
+    // release escorts so they go idle again
+    escortIndices(r, st).forEach(function (idx) {
+      const sh = st.ships && st.ships[idx];
+      if (sh && W.Autonomous && typeof W.Autonomous.clearStance === 'function') W.Autonomous.clearStance(sh);
+    });
+    r.escorts = [];
     const ship = st.ships[r.shipIndex];
     const pid = r.stops[r.currentStop].portId;
     const port = portById(pid);
@@ -212,10 +245,31 @@
 
   R.onShipSold = function (st, soldIdx) {
     R.ensureState(st);
+    soldIdx = Math.floor(+soldIdx);
     const out = [];
     st.routes.forEach(function (r) {
-      if (r.shipIndex === soldIdx) return;
+      if (r.shipIndex === soldIdx) {
+        // release this route's escorts before dropping the route
+        escortIndices(r, st).forEach(function (idx) {
+          const sh = st.ships && st.ships[idx];
+          if (sh && W.Autonomous && typeof W.Autonomous.clearStance === 'function') W.Autonomous.clearStance(sh);
+        });
+        r.escorts = [];
+        return;
+      }
       if (r.shipIndex > soldIdx) r.shipIndex -= 1;
+      // drop the sold ship from escorts and shift later indices
+      const newEscorts = [];
+      const seen = {};
+      (r.escorts || []).forEach(function (idx) {
+        if (idx === soldIdx) return;
+        let ni = idx;
+        if (ni > soldIdx) ni -= 1;
+        if (seen[ni]) return;
+        seen[ni] = true;
+        newEscorts.push(ni);
+      });
+      r.escorts = newEscorts;
       out.push(r);
     });
     st.routes = out;
@@ -240,8 +294,9 @@
     const pirateChance = nav ? 0.04 : 0.10;
     const stormChance = 0.08;
     const r = Math.random();
-    if (r < pirateChance && Array.isArray(route.escorts) && route.escorts.length) {
-      const ships = route.escorts.map(function (idx) { return st.ships[idx]; }).filter(Boolean);
+    const escIdxs = escortIndices(route, st);
+    if (r < pirateChance && escIdxs.length) {
+      const ships = escIdxs.map(function (idx) { return st.ships[idx]; }).filter(Boolean);
       const res = (W.Combat && typeof W.Combat.fightGroup === 'function') ? W.Combat.fightGroup(ships, { name: 'Sea Wolf', power: 12 + Math.floor(Math.random() * 9) }, st, Math.random) : { msg: 'Escorts fought off the pirates.' };
       route.log.push(res.msg);
       if (res.win && W.Captains) {
@@ -384,11 +439,26 @@
           }
           ship.speed = 0; ship.target = null; ship.route = [];
           route.pos = { x: ship.x, y: ship.y };
+          escortIndices(route, st).forEach(function (ei) {
+            const es = st.ships[ei];
+            if (!es) return;
+            es.x = ship.x; es.y = ship.y; es.heading = ship.heading;
+            es.speed = 0; es.target = null; es.route = [];
+          });
         }
         if (route.legElapsed >= dur) {
           route.currentStop = route.destStopIndex;
           const p = portById(route.stops[route.currentStop].portId);
           if (p) { ship.x = p.dock.x; ship.y = p.dock.y; route.pos = { x: ship.x, y: ship.y }; }
+          escortIndices(route, st).forEach(function (ei) {
+            const es = st.ships[ei];
+            if (!es) return;
+            const pp2 = portById(route.stops[route.currentStop].portId);
+            if (pp2) { es.x = pp2.dock.x; es.y = pp2.dock.y; }
+            else { es.x = ship.x; es.y = ship.y; }
+            es.heading = ship.heading;
+            es.speed = 0; es.target = null; es.route = [];
+          });
           R.rollEvent(route, st, ship, route.originPort, route.destPort);
           route.phase = 'processing';
           route.pendingProcess = true;
@@ -405,6 +475,14 @@
           const pp = portById(route.stops[route.currentStop].portId);
           if (pp) { ship.x = pp.dock.x; ship.y = pp.dock.y; route.pos = { x: ship.x, y: ship.y }; }
           ship.speed = 0; ship.target = null; ship.route = [];
+          escortIndices(route, st).forEach(function (ei) {
+            const es = st.ships[ei];
+            if (!es) return;
+            if (pp) { es.x = pp.dock.x; es.y = pp.dock.y; }
+            else { es.x = ship.x; es.y = ship.y; }
+            es.heading = ship.heading;
+            es.speed = 0; es.target = null; es.route = [];
+          });
           if (route.stayLeft > 0) return;
         }
         route.pendingProcess = false;
@@ -535,5 +613,13 @@
     return (route.escorts || []).map(function (idx) { return st.ships[idx]; }).filter(Boolean);
   };
 
+  R.escortIndices = function (st, route) { return escortIndices(route, st); };
+  R.isEscort = function (st, idx) {
+    if (!st || !Array.isArray(st.routes)) return false;
+    for (let i = 0; i < st.routes.length; i++) {
+      if (escortIndices(st.routes[i], st).indexOf(Math.floor(+idx)) >= 0) return true;
+    }
+    return false;
+  };
   W.Routes = R;
 })();
