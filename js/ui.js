@@ -627,6 +627,8 @@
     if (last.contracts === sig) return;
     last.contracts = sig;
     el.innerHTML = html;
+    const weHud = document.getElementById('we-hud');
+    if (weHud && el.parentElement !== weHud) weHud.appendChild(el);
     el.classList.remove('hidden');
   };
 
