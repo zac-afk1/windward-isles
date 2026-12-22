@@ -17,3 +17,12 @@
 @media (max-width: 480px) {
   .route-op { flex-direction: column; align-items: stretch; }
 }
+
+/* checkbox in the route form: normal size, in line with its label */
+.route-create input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; flex: none; accent-color: #d9a441; margin: 0; }
+.route-auto { display: flex !important; align-items: center; gap: 8px; margin: 8px 0 !important; cursor: pointer; }
+.route-auto span { flex: 1 1 auto; font-size: 0.9rem; }
+/* no Trade Office yet: explain the lock and how to open it */
+.route-locked { background: rgba(226, 178, 74, 0.12); border: 1px solid rgba(226, 178, 74, 0.45); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.route-locked h3 { margin: 0 0 6px 0; font-size: 1rem; color: #ffe6a6; }
+.route-locked p { margin: 0 0 8px 0; font-size: 0.9rem; line-height: 1.4; opacity: 0.95; }
