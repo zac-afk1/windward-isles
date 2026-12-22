@@ -5,7 +5,7 @@
   const E = {};
 
   const ELASTICITY = 0.75;   /* how strongly price reacts to stock */
-  const REVERT = 0.06;       /* daily pull of stock back to its target */
+  const REVERT = 0.25;       /* daily pull of stock back to its target */
   const NOISE = 0.03;        /* daily random wobble */
 
   const ROLES = {
