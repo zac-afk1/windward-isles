@@ -87,16 +87,16 @@
     if (sh) base = Math.atan2(sh.ny, sh.nx);
     else if (tp) base = Math.atan2(tp.dock.y - ship.y, tp.dock.x - ship.x);
     else base = 0;
-    const offsets = [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.8, -2.8];
-    const dists = [170, 240];
+    const offsets = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, 2.8, -2.8, 3.14];
+    const dists = [90, 130, 180, 240];
     for (let di = 0; di < dists.length; di++) {
       const dist = dists[di];
       for (let i = 0; i < offsets.length; i++) {
         const a = base + offsets[i];
         const tx = ship.x + Math.cos(a) * dist, ty = ship.y + Math.sin(a) * dist;
         if (tx < 60 || ty < 60 || tx > W.WORLD.w - 60 || ty > W.WORLD.h - 60) continue;
-        if (W.World.islandAt(tx, ty, 30)) continue;
-        if (!clearLine(ship.x, ship.y, tx, ty, 22)) continue;
+        if (W.World.islandAt(tx, ty, 24)) continue;
+        if (!clearLine(ship.x, ship.y, tx, ty, 20)) continue;
         return { x: tx, y: ty };
       }
     }
