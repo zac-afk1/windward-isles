@@ -157,4 +157,19 @@ const lastC = chartCalls[chartCalls.length - 1];
 assert(lastC && Math.abs(lastC.y - 1200) < 1 && Math.abs(lastC.x - 580) < 1, 'it is charted fresh from the open-water spot off the dock');
 assert(pin2.target, 'it has a course to sail on');
 
+/* 7. a ship that keeps falling back into a trap after escapes is set down off its port */
+const pin3 = W.Ship.create(605, 400, 0);
+pin3.nation = 'spain'; pin3._nationFaction = 'spain'; pin3._nationFrom = 'havana'; pin3._nationTo = 'cartagena';
+pin3.target = { x: 500, y: 400 }; pin3.route = [];
+st2.nations.list = [pin3];
+chartCalls = [];
+let reset = false;
+for (let i = 0; i < 400 && !reset; i++) {
+  N.update(st2, 0.1, wind);
+  if (Math.abs(pin3.x - 580) < 1 && Math.abs(pin3.y - 1200) < 1) reset = true;
+  // as if the escape leg moves the ship a little, then it gets bumped back
+  if (!reset && pin3._escape) { pin3.x = 680; pin3.y = 404; pin3._navX = 680; pin3._navY = 404; pin3.target = null; }
+}
+assert(reset, 'ship that keeps getting pinned is set down off its dock after a few escapes');
+
 console.log('nations-course tests passed');
