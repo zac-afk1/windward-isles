@@ -115,6 +115,21 @@
     return null;
   }
 
+  /* the nearest open grid cell, even when no straight line from (x, y) reaches it.
+     Used for a ship that sits right beside a shore, where the connected search finds nothing. */
+  function nearestFreeAny(x, y) {
+    let best = null, bd = Infinity;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r * COLS + c]) continue;
+        const cx = (c + 0.5) * CELL, cy = (r + 0.5) * CELL;
+        const d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+        if (d < bd) { bd = d; best = { c: c, r: r, x: cx, y: cy }; }
+      }
+    }
+    return best;
+  }
+
   /* pull the grid path tight: keep only the corners that still need a turn */
   function smooth(pts) {
     const out = [pts[0]];
@@ -133,8 +148,8 @@
   /* points from (sx, sy) to (gx, gy) in open water, or null when there is no way through */
   function findPath(sx, sy, gx, gy) {
     ensureGrid();
-    const s = nearestFree(sx, sy, 14);
-    const g = nearestFree(gx, gy, 10);
+    const s = nearestFree(sx, sy, 14) || nearestFreeAny(sx, sy);
+    const g = nearestFree(gx, gy, 10) || nearestFreeAny(gx, gy);
     if (!s || !g) return null;
     const si = s.r * COLS + s.c, gi = g.r * COLS + g.c;
     if (si === gi) return smooth([{ x: sx, y: sy }, { x: s.x, y: s.y }, { x: gx, y: gy }]);
