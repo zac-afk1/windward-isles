@@ -1,175 +1,130 @@
-/* Windward · roaming nation ships: peaceful traders and warships on the sea */
+/* Windward . other nations sailing the seas */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
   const N = {};
 
-  const NATIONS = ['spain', 'england', 'france', 'netherlands', 'denmark'];
-  const MAX_SHIPS = 18;
+  const FACTION_COLORS = {
+    spain: '#b5222a', england: '#c0282d', france: '#1f4fa0',
+    netherlands: '#e8722a', denmark: '#c60c30'
+  };
+  const FACTION_HULL = {
+    spain: '#6b2a22', england: '#2f3a4a', france: '#2a3a6a',
+    netherlands: '#7a4a22', denmark: '#7a2028'
+  };
+  const TYPES = ['sloop', 'brig', 'frigate'];
+
+  function factionById(id) {
+    return (W.Factions && typeof W.Factions.byId === 'function') ? W.Factions.byId(id) : null;
+  }
 
   N.ensureState = function (st) {
     if (!st) return;
-    if (!st.nations) st.nations = {};
-    if (!Array.isArray(st.nations.list)) st.nations.list = [];
-    if (!isFinite(st.nations.nextId)) st.nations.nextId = 1;
-    if (!isFinite(st.nations.timer)) st.nations.timer = 0;
+    if (!st.nations || typeof st.nations !== 'object') {
+      st.nations = { list: [], spawnT: 8, grace: 12, nextId: 0 };
+    }
+    const ns = st.nations;
+    if (!Array.isArray(ns.list)) ns.list = [];
+    if (!isFinite(ns.spawnT)) ns.spawnT = 6;
+    if (!isFinite(ns.grace)) ns.grace = 10;
+    if (!isFinite(ns.nextId)) ns.nextId = 0;
   };
 
-  function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function pickType() { return TYPES[Math.floor(Math.random() * TYPES.length)]; }
 
-  function makeShip(nation) {
-    const type = Math.random() < 0.45 ? 'galleon' : (Math.random() < 0.5 ? 'frigate' : 'brig');
-    const ship = W.Ships.createShip(type, 0, 0, 0);
-    ship.nation = nation;
-    ship.isNation = true;
-    ship.id = 'n' + (++N.idSeq);
-    ship.state = 'sailing';
-    ship.target = null;
-    ship.route = [];
-    ship.speed = 0;
-    ship.fightLog = [];
-    ship.colors = { sail: '#f4ecd8', hull: '#6b4a2b', trim: '#b88549', pennant: '#d4a017' };
-    W.Ships.applyColors(ship, ship.colors);
-    return ship;
-  }
-
-  N.idSeq = 0;
-
-  function randomPort() {
-    if (!W.PORTS || !W.PORTS.length) return null;
-    return pick(W.PORTS);
-  }
-
-  function randomOtherPort(p) {
-    if (!W.PORTS || W.PORTS.length < 2) return p;
-    let q = p;
-    while (q === p) q = pick(W.PORTS);
-    return q;
-  }
-
-  function spawnShip(st) {
-    N.ensureState(st);
-    if (st.nations.list.length >= MAX_SHIPS) return null;
-    const nation = pick(NATIONS);
-    const from = randomPort();
-    const to = randomOtherPort(from);
-    if (!from || !to) return null;
-    const ship = makeShip(nation);
-    ship.x = from.dock.x; ship.y = from.dock.y;
-    ship.heading = from.dockAngle || 0;
-    ship.originPort = from.id;
-    ship.destPort = to.id;
-    ship.path = null; ship.pathCum = null; ship.pathLen = 0;
-    if (W.Routes && typeof W.Routes.pathBetween === 'function') {
-      const info = W.Routes.pathBetween(from.id, to.id);
-      if (info) { ship.path = info.pts; ship.pathCum = info.cum; ship.pathLen = info.len; }
+  function makeShip(st, faction, fromId, toId) {
+    const fp = W.Ports.byId[fromId];
+    const tp = W.Ports.byId[toId];
+    if (!fp || !tp) return null;
+    const a = fp.dockAngle || 0;
+    const x = fp.dock.x + Math.cos(a) * 70;
+    const y = fp.dock.y + Math.sin(a) * 70;
+    const type = pickType();
+    let ship = null;
+    if (W.Ships && typeof W.Ships.createShip === 'function') ship = W.Ships.createShip(type, x, y, a);
+    else ship = W.Ship.create(x, y, a, type);
+    ship.nation = faction.id;
+    ship._nationFaction = faction.id;
+    ship._nationFrom = fromId;
+    ship._nationTo = toId;
+    ship.flag = { layout: 'plain', field: FACTION_COLORS[faction.id] || '#1f3b73', stripe: '#f4efe2', symbol: 'none', symbolColor: '#fff' };
+    if (W.Ships && typeof W.Ships.applyColors === 'function') {
+      W.Ships.applyColors(ship, { sail: '#f7ead0', hull: FACTION_HULL[faction.id] || '#5d3a1d', trim: '#b88549', pennant: FACTION_COLORS[faction.id] || '#b3242b' });
     }
-    if (!Array.isArray(ship.path) || ship.path.length < 2) {
-      ship.path = [{ x: from.dock.x, y: from.dock.y }, { x: to.dock.x, y: to.dock.y }];
-    }
-    ship.t = 0; ship.dur = (W.Routes && typeof W.Routes.travelTime === 'function') ? W.Routes.travelTime(from.id, to.id) : 12;
-    st.nations.list.push(ship);
-    return ship;
-  }
-
-  function moveShip(ship, dt) {
-    if (!ship.path) return;
-    ship.t += dt;
-    const dur = Math.max(1, ship.dur || 12);
-    const tt = Math.min(1, ship.t / dur);
-    const path = ship.path, cum = ship.pathCum;
-    if (Array.isArray(path) && path.length >= 2 && Array.isArray(cum) && cum.length === path.length) {
-      const len = ship.pathLen || cum[cum.length - 1] || 1;
-      const distAlong = tt * len;
-      let i = 0;
-      while (i < cum.length - 2 && distAlong >= cum[i + 1]) i++;
-      const segLen = (cum[i + 1] - cum[i]) || 1;
-      const local = W.clamp((distAlong - cum[i]) / segLen, 0, 1);
-      ship.x = path[i].x + (path[i + 1].x - path[i].x) * local;
-      ship.y = path[i].y + (path[i + 1].y - path[i].y) * local;
-      // face along the path
-      let hx = path[i + 1].x - path[i].x;
-      let hy = path[i + 1].y - path[i].y;
-      // look ahead
-      const ahead = Math.min(len, distAlong + 34);
-      let j = 0;
-      while (j < cum.length - 2 && ahead >= cum[j + 1]) j++;
-      const seg2 = (cum[j + 1] - cum[j]) || 1;
-      const lc2 = W.clamp((ahead - cum[j]) / seg2, 0, 1);
-      const ax = path[j].x + (path[j + 1].x - path[j].x) * lc2;
-      const ay = path[j].y + (path[j + 1].y - path[j].y) * lc2;
-      if (Math.hypot(ax - ship.x, ay - ship.y) > 4) { hx = ax - ship.x; hy = ay - ship.y; }
-      const wantH = Math.atan2(hy, hx);
-      const tr = ship.turnRate || 2.0;
-      const turnStep = tr * dt;
-      const curH = isFinite(ship.heading) ? ship.heading : wantH;
-      ship.heading = W.normAngle(curH + W.clamp(W.angleDiff(curH, wantH), -turnStep, turnStep));
-      ship.speed = 0;
+    // path
+    let info = null;
+    if (W.Routes && typeof W.Routes.pathBetween === 'function') info = W.Routes.pathBetween(fromId, toId);
+    if (info && info.pts && info.pts.length >= 2) {
+      ship.target = { x: info.pts[1].x, y: info.pts[1].y };
+      ship.route = info.pts.slice(2).map(function (p) { return { x: p.x, y: p.y }; });
     } else {
-      const from = portById(ship.originPort), to = portById(ship.destPort);
-      if (from && to) {
-        ship.x = from.dock.x + (to.dock.x - from.dock.x) * tt;
-        ship.y = from.dock.y + (to.dock.y - from.dock.y) * tt;
-        ship.heading = Math.atan2(to.dock.y - from.dock.y, to.dock.x - from.dock.x);
-      }
+      ship.target = { x: tp.dock.x, y: tp.dock.y };
+      ship.route = [];
     }
-    if (tt >= 1) {
-      ship.state = 'arrived';
-      ship.arrivedT = 0;
-    }
+    ship.speed = 0;
+    ship.name = faction.name + ' ship';
+    return ship;
   }
 
-  function rebuildPath(ship, st) {
-    const from = portById(ship.originPort), to = portById(ship.destPort);
-    if (!from || !to) return;
-    if (W.Routes && typeof W.Routes.pathBetween === 'function') {
-      const info = W.Routes.pathBetween(from.id, to.id);
-      if (info) { ship.path = info.pts; ship.pathCum = info.cum; ship.pathLen = info.len; }
-    }
-    if (!Array.isArray(ship.path) || ship.path.length < 2) {
-      ship.path = [{ x: from.dock.x, y: from.dock.y }, { x: to.dock.x, y: to.dock.y }];
-    }
-    ship.dur = (W.Routes && typeof W.Routes.travelTime === 'function') ? W.Routes.travelTime(from.id, to.id) : 12;
-    ship.t = 0; ship.state = 'sailing';
-  }
-
-  N.update = function (st, dt) {
+  N.update = function (st, dt, wind) {
+    if (!st) return;
     N.ensureState(st);
-    const list = st.nations.list;
-    // remove ships that have been sunk (handled by combat) — keep dead fading? combat handles. Here just prune dead.
-    for (let i = list.length - 1; i >= 0; i--) {
-      const ns = list[i];
-      if (ns.dead) { list.splice(i, 1); continue; }
-    }
-    // update each ship
-    for (let i = 0; i < list.length; i++) {
-      const ns = list[i];
-      if (ns.state === 'sailing') {
-        moveShip(ns, dt);
-      } else if (ns.state === 'arrived') {
-        ns.arrivedT = (ns.arrivedT || 0) + dt;
-        if (ns.arrivedT > 6) {
-          // pick new destination
-          ns.originPort = ns.destPort;
-          const from = portById(ns.originPort);
-          let to = randomOtherPort(from);
-          ns.destPort = to ? to.id : ns.destPort;
-          rebuildPath(ns, st);
+    const ns = st.nations;
+    const player = st.ship;
+    if (ns.grace > 0) ns.grace = Math.max(0, ns.grace - dt);
+
+    // move + cull
+    for (let i = ns.list.length - 1; i >= 0; i--) {
+      const s = ns.list[i];
+      if (!s) { ns.list.splice(i, 1); continue; }
+      if (player && Math.hypot(s.x - player.x, s.y - player.y) > 2800) { ns.list.splice(i, 1); continue; }
+      try { W.Ship.update(s, dt, { point: null, steer: 0 }, wind, W.World); } catch (e) {}
+      if (!s.target && (!Array.isArray(s.route) || !s.route.length)) {
+        const f = factionById(s._nationFaction);
+        const ports = (f && Array.isArray(f.ports)) ? f.ports : [];
+        if (ports.length >= 2) {
+          let from = ports[Math.floor(Math.random() * ports.length)];
+          let to = from;
+          while (to === from && ports.length > 1) to = ports[Math.floor(Math.random() * ports.length)];
+          const info = (W.Routes && typeof W.Routes.pathBetween === 'function') ? W.Routes.pathBetween(from, to) : null;
+          if (info && info.pts && info.pts.length >= 2) {
+            s._nationFrom = from; s._nationTo = to;
+            s.target = { x: info.pts[1].x, y: info.pts[1].y };
+            s.route = info.pts.slice(2).map(function (p) { return { x: p.x, y: p.y }; });
+          }
         }
       }
     }
-    // spawn timer
-    st.nations.timer -= dt;
-    if (st.nations.timer <= 0) {
-      st.nations.timer = 18 + Math.random() * 14;
-      if (list.length < MAX_SHIPS) spawnShip(st);
+
+    if (ns.grace > 0) return;
+    ns.spawnT -= dt;
+    if (ns.spawnT > 0) return;
+    if (ns.list.length >= 18) { ns.spawnT = 4; return; }
+    ns.spawnT = 7 + Math.random() * 6;
+
+    const factions = ['spain', 'england', 'france', 'netherlands', 'denmark'];
+    const fid = factions[Math.floor(Math.random() * factions.length)];
+    const f = factionById(fid);
+    if (!f || !Array.isArray(f.ports) || f.ports.length < 2) return;
+    let from = f.ports[Math.floor(Math.random() * f.ports.length)];
+    let to = from;
+    while (to === from && f.ports.length > 1) to = f.ports[Math.floor(Math.random() * f.ports.length)];
+
+    const groupSize = 1 + Math.floor(Math.random() * 3); // 1-3
+    for (let c = 0; c < groupSize && ns.list.length < 18; c++) {
+      const s = makeShip(st, f, from, to);
+      if (!s) continue;
+      s.x += (Math.random() - 0.5) * 50;
+      s.y += (Math.random() - 0.5) * 50;
+      s.id = ++ns.nextId;
+      ns.list.push(s);
     }
-    // cap enforcement
-    while (list.length > MAX_SHIPS) list.pop();
   };
 
-  N.list = function (st) { N.ensureState(st); return st.nations.list; };
+  N.list = function (st) {
+    if (!st || !st.nations) return [];
+    return st.nations.list || [];
+  };
 
   W.Nations = N;
 })();
