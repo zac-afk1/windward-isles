@@ -4,7 +4,7 @@
   const W = (window.W = window.W || {});
   const A = {};
   const RESERVE = 200;
-  const FEE = 0.15; /* Trade Office takes 15% of every route sale */
+  const FEE = 0.25; /* Trade Office takes 25% of every route sale */
   A.FEE = FEE;
   const LOT = 20;   /* most units of one good auto trade will buy at one stop */
   A.LOT = LOT;
