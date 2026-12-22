@@ -187,11 +187,13 @@
     if (!st) return;
     W.Ships.sync(st);
     if (Y.open) Y.render();
+    /* the header button stays plain; the ship count is spoken by its label and shown inside the panel */
     const badge = $('shipyard-badge');
-    if (badge) {
+    if (badge) badge.classList.add('hidden');
+    const btn = $('btn-shipyard');
+    if (btn) {
       const n = st.ships ? st.ships.length : 1;
-      badge.textContent = String(n);
-      badge.classList.remove('hidden');
+      btn.setAttribute('aria-label', 'Open the shipyard. ' + n + ' ship' + (n === 1 ? '' : 's') + ' owned.');
     }
   };
 
