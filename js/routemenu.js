@@ -9,6 +9,15 @@
   function saveGame() { try { if (W.Save && W.Save.save && W.game && W.game.state) W.Save.save(W.game.state); } catch (e) {} }
   function game() { return W.game || null; }
 
+  function firstOfficePortId() {
+    const G = game();
+    const st = G && G.state;
+    const offices = (W.PORTS || []).filter(function (p) {
+      return W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, p.id, 'trade_office');
+    });
+    return offices.length ? offices[0].id : '';
+  }
+
   const OFFICER_NAMES = { '': 'No officer (captain only)', boatswain: 'Silas Crowe (Boatswain)', gunner: 'Mara Vane (Gunner)', quartermaster: 'Ezra Hale (Quartermaster)', navigator: 'Old Bess (Navigator)' };
 
   function addHeaderButton() {
@@ -68,8 +77,8 @@
         if (act === 'resume') { sfx('click'); const r = W.Routes.resume(game().state, id); if (r && r.ok && W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); saveGame(); M.render(); return; }
         if (act === 'recall') { sfx('click'); const r = W.Routes.recall(game().state, id); if (r && r.ok && W.UI && W.UI.toast) W.UI.toast(r.msg, 'ok'); saveGame(); M.render(); return; }
         if (act === 'edit') { sfx('click'); M.startEdit(id); M.render(); return; }
-        if (act === 'addstop') { sfx('click'); M.draft.stops.push({ portId: W.PORTS[0].id, ops: [], auto: false }); M.render(); return; }
-        if (act === 'removestop') { sfx('click'); const i = +actBtn.getAttribute('data-idx'); M.draft.stops.splice(i, 1); if (!M.draft.stops.length) M.draft.stops.push({ portId: W.PORTS[0].id, ops: [], auto: false }); M.render(); return; }
+        if (act === 'addstop') { sfx('click'); M.draft.stops.push({ portId: firstOfficePortId(), ops: [], auto: false }); M.render(); return; }
+        if (act === 'removestop') { sfx('click'); const i = +actBtn.getAttribute('data-idx'); M.draft.stops.splice(i, 1); if (!M.draft.stops.length) M.draft.stops.push({ portId: firstOfficePortId(), ops: [], auto: false }); M.render(); return; }
         if (act === 'addop') { sfx('click'); const i = +actBtn.getAttribute('data-idx'); M.draft.stops[i].ops.push({ type: 'buy', goodId: W.GOODS[0].id, qty: 10 }); M.render(); return; }
         if (act === 'removeop') { sfx('click'); const si = +actBtn.getAttribute('data-si'); const oi = +actBtn.getAttribute('data-oi'); M.draft.stops[si].ops.splice(oi, 1); M.render(); return; }
       }
@@ -86,7 +95,13 @@
       const stopIdx = t.getAttribute('data-stop');
       if (stopIdx !== null) {
         const i = +stopIdx;
-        if (t.getAttribute('data-sfield') === 'port') M.draft.stops[i].portId = t.value;
+        if (t.getAttribute('data-sfield') === 'port') {
+          M.draft.stops[i].portId = t.value;
+          const hasOff = !!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(game().state, t.value, 'trade_office'));
+          if (!hasOff) M.draft.stops[i].auto = false;
+          M.render();
+          return;
+        }
         if (t.getAttribute('data-sfield') === 'auto') M.draft.stops[i].auto = !!t.checked;
         const opIdx = t.getAttribute('data-op');
         if (opIdx !== null) {
@@ -101,6 +116,7 @@
     });
 
     window.addEventListener('keydown', function (e) {
+      if (W.isTextEntryTarget && W.isTextEntryTarget(e.target)) return;
       if (e.key === 'Escape' && M.open) {
         e.preventDefault(); e.stopImmediatePropagation(); M.hide();
       }
@@ -124,7 +140,7 @@
 
   M.startCreate = function () {
     M.view = 'create'; M.editingId = null;
-    M.draft = { name: '', shipIndex: -1, captain: '', stops: [{ portId: W.PORTS[0].id, ops: [], auto: false }] };
+    M.draft = { name: '', shipIndex: -1, captain: '', stops: [{ portId: firstOfficePortId(), ops: [], auto: false }] };
   };
 
   M.startEdit = function (id) {
@@ -179,7 +195,7 @@
             let qty = o.qty; if (qty !== 'max') qty = Math.max(1, Math.floor(+qty || 1));
             ops.push({ type: type, goodId: o.goodId, qty: qty });
           });
-          normStops.push({ portId: s.portId, ops: ops, auto: !!s.auto });
+          normStops.push({ portId: s.portId, ops: ops, auto: (W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, s.portId, 'trade_office')) ? !!s.auto : false });
         });
         if (!normStops.length) { if (W.UI && W.UI.toast) W.UI.toast('A route needs at least one stop.', 'warn'); sfx('deny'); return; }
         r.stops = normStops;
@@ -321,7 +337,7 @@
       }
       html += '</select>';
       const isOffice = W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, stop.portId, 'trade_office');
-      html += '<label style="display:block;margin:6px 0;"><input type="checkbox" data-stop="' + si + '" data-sfield="auto"' + (stop.auto ? ' checked' : '') + (isOffice ? '' : ' disabled') + '> Auto trade at this stop' + (isOffice ? '' : ' (needs Trade Office)') + '</label>';
+      html += '<label style="display:block;margin:6px 0;"><input type="checkbox" data-stop="' + si + '" data-sfield="auto"' + (stop.auto && isOffice ? ' checked' : '') + (isOffice ? '' : ' disabled') + '> Auto trade at this stop' + (isOffice ? '' : ' (needs Trade Office)') + '</label>';
       html += '<div style="margin-top:6px;">';
       (stop.ops || []).forEach(function (op, oi) {
         html += '<div class="route-op">';
