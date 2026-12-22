@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
-  const C = { open: false, st: null, portId: null, char: null, pages: [], idx: 0, offer: null, questIndex: 0 };
+  const C = { open: false, st: null, portId: null, char: null, pages: [], idx: 0, offer: null, questIndex: 0, offerPage: null };
 
   function errandLabelForPort(portId) {
     const ch = byPort(portId);
@@ -14,7 +14,7 @@
     const goodName = (W.Goods && W.Goods.byId && W.Goods.byId[q.good]) ? W.Goods.byId[q.good].name : q.good;
     const destName = (W.Ports && W.Ports.byId && W.Ports.byId[q.to]) ? W.Ports.byId[q.to].name : q.to;
     const label = errandLabelForPort(q.giverPort);
-    return label + '\'s errand: buy ' + q.qty + ' ' + goodName + ' here, then sail to ' + destName + '.';
+    return label + '\\'s errand: buy ' + q.qty + ' ' + goodName + ' here, then sail to ' + destName + '.';
   }
 
   function errandAtPort(st, portId) {
@@ -246,8 +246,9 @@
     const lat = document.getElementById('char-later');
     const isLast = C.idx >= C.pages.length - 1;
     const hasOffer = !!C.offer;
+    const isOfferPage = hasOffer && C.offerPage != null && C.idx === C.offerPage;
     if (next) next.classList.toggle('hidden', !( !isLast ));
-    if (acc) acc.classList.toggle('hidden', !(isLast && hasOffer));
+    if (acc) acc.classList.toggle('hidden', !isOfferPage);
     if (lat) lat.classList.toggle('hidden', !(isLast && hasOffer));
   }
 
@@ -262,6 +263,7 @@
     C.char = ch;
     C.pages = [];
     C.offer = null;
+    C.offerPage = null;
     C.idx = 0;
 
     const prog = (st.characters.progress[portId] || 0);
@@ -295,6 +297,7 @@
         C.pages = C.pages.concat(ch.returnGreeting);
       }
       C.pages.push(q.offer);
+      C.offerPage = C.pages.length - 1;
       const destName = (W.Ports.byId[q.to] ? W.Ports.byId[q.to].name : q.to);
       const goodName = (W.Goods.byId[q.good] ? W.Goods.byId[q.good].name : q.good);
       C.pages.push('Tip from an old trader: buy the ' + q.qty + ' ' + goodName + ' here in my market, then sail to ' + destName + ' and hand it to the tavern keeper there for your reward.');
@@ -323,6 +326,7 @@
   function accept() {
     const st = C.st;
     if (!st || !C.offer) return;
+    if (C.offerPage != null && C.idx !== C.offerPage) return;
     if (!st.contracts || !Array.isArray(st.contracts.active)) return;
     if (st.contracts.active.length >= (W.Contracts.CFG.MAX_ACTIVE || 3)) {
       if (W.UI) W.UI.toast('You already carry ' + (W.Contracts.CFG.MAX_ACTIVE || 3) + ' contracts. Finish one first.', 'warn');
