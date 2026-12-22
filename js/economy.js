@@ -116,11 +116,17 @@
     ps.stock = Math.max(5, ps.stock - qty);
   };
 
-  /* Selling qty units: unit k is sold into stock + k */
+  /* Selling: the town buys for a little less than the listed price.
+     This small spread stops a same-port buy-and-sell from being free. */
+  const SELL_SPREAD = 0.05;
+  E.SELL_SPREAD = SELL_SPREAD;
+  E.sellUnitPrice = function (ps, good, k) {
+    return Math.max(1, Math.round(E.priceAt(ps, good, ps.stock + k) * (1 - SELL_SPREAD)));
+  };
   E.quoteSell = function (ps, good, qty) {
     let total = 0;
     const n = Math.max(0, Math.floor(qty));
-    for (let k = 1; k <= n; k++) total += E.priceAt(ps, good, ps.stock + k);
+    for (let k = 1; k <= n; k++) total += E.sellUnitPrice(ps, good, k);
     return total;
   };
   E.applySell = function (ps, qty) {
@@ -219,7 +225,7 @@
 
     const candidates = [];
     for (const pid in markets) {
-      const port = (W.PORTS && W.PORTS.byId) ? W.PORTS.byId[pid] : null;
+      const port = (W.Ports && W.Ports.byId) ? W.Ports.byId[pid] : null;
       for (const gid in markets[pid]) {
         const ps = markets[pid][gid];
         const good = (W.Goods && W.Goods.byId) ? W.Goods.byId[gid] : null;
