@@ -29,7 +29,7 @@
 
   /* ---------- route finder: a grid over the sea with A*, then straight legs ---------- */
   const CELL = 40, COLS = 130, ROWS = 90;
-  const BLOCK = 46;      /* grid cells this close to land are closed to routes */
+  const BLOCK = 34;      /* grid cells this close to land are closed to routes */
   const LEG = 22;        /* a straight leg keeps at least this far from land */
   const EDGE = 72;       /* routes stay off the edge of the chart */
   const DX = [1, -1, 0, 0, 1, 1, -1, -1];
