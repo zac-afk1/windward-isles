@@ -3,7 +3,7 @@
   'use strict';
   const W = (window.W = window.W || {});
   const R = {};
-  const ROUTE_FEE = 0.15; /* Trade Office takes 15% of every route sale */
+  const ROUTE_FEE = 0.25; /* Trade Office takes 25% of every route sale */
   R.ROUTE_FEE = ROUTE_FEE;
 
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
@@ -444,7 +444,7 @@
       if (!ship) { route.status = 'paused'; return; }
       if (route.phase === 'traveling') {
         route.legElapsed += dt;
-        route.wageDue = (route.wageDue || 0) + Math.max(0, ship.crew || 0) * (dt / (W.DAY_SECONDS || 9));
+        route.wageDue = (route.wageDue || 0) + Math.max(0, ship.crew || 0) * 2 * (dt / (W.DAY_SECONDS || 9));
         const from = portById(route.originPort);
         const to = portById(route.destPort);
         const dur = Math.max(1, route.legDuration);
