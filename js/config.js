@@ -56,7 +56,7 @@
     { id: 'silver', name: 'Silver', base: 155, cat: 'import', icon: '<svg viewBox="0 0 24 24"><path d="M3 16l4-7h10l4 7-4 4H7z" fill="#cfd6de"/><path d="M7 9l2.5 4.5h9.5M9.5 13.5L7 20" stroke="#8d98a6" stroke-width="1.4" fill="none" stroke-linejoin="round"/><path d="M12 11.5l2 2-2 2-2-2z" fill="#f4f7fa"/></svg>' }
   ];
 
-  /* Ports: each produces some goods, some cheaply and wants others.
+  /* Ports: each produces some goods cheaply and wants others.
      island = the real island it stands on (see js/geo.js). The city point on that island comes from
      W.GEO.cities. World.build sets x, y, r, dockAngle, shore, dock and the town position.
      size sets how big the town looks: small, mid or major. */
@@ -87,12 +87,12 @@
     },
     {
       id: 'port_au_prince', name: 'Port-au-Prince', nation: 'france', island: 'hispaniola', size: 'mid', seed: 505,
-      produces: ['rum', 'coffee', 'indigo'],
+     produces: ['rum', 'coffee', 'indigo'],
       demands: ['sugar', 'cloth', 'weapons', 'timber', 'wine', 'mahogany'],
       blurb: 'French port with fine coffee and deep blue indigo dye.'
     },
     {
-      id: 'willemstad', name: 'Willemstad', nation: 'netherlands', island: 'curacao', size: 'mid', seed: 606,
+       id: 'willemstad', name: 'Willemstad', nation: 'netherlands', island: 'curacao', size: 'mid', seed: 606,
       produces: ['cloth', 'spices', 'wine'],
       demands: ['sugar', 'cocoa', 'tobacco', 'weapons', 'indigo', 'silver'],
       blurb: 'Dutch trading post. Spices, cloth and wine arrive from across the ocean.'
@@ -122,7 +122,7 @@
       blurb: 'French haven on the north coast of Hispaniola. Coffee and indigo are its pride.'
     },
     {
-      id: 'tortuga', name: 'Tortuga', nation: 'pirates', island: 'tortuga', size: 'small', seed: 1111,
+      id: 'tortuga', name: "Skull's Bay", nation: 'pirates', island: 'tortuga', size: 'small', seed: 1111,
       produces: ['rum', 'weapons', 'timber'],
       demands: ['food', 'sugar', 'mahogany', 'molasses', 'cloth', 'tobacco', 'coffee', 'cocoa', 'spices', 'indigo', 'wine', 'silver'],
       blurb: "Smuggler's haven on a small island off Hispaniola. Rum, weapons and timber are cheap here."
