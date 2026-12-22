@@ -32,6 +32,38 @@
 
   function pickType() { return TYPES[Math.floor(Math.random() * TYPES.length)]; }
 
+  /* Pick a port to sail for. Same-faction ports first; a faction with only one port
+     sends its ships to another island instead. */
+  function pickDest(f, fromId) {
+    const ports = (f && Array.isArray(f.ports)) ? f.ports : [];
+    let opts = ports.filter(function (id) { return id !== fromId; });
+    if (!opts.length && Array.isArray(W.PORTS)) {
+      opts = W.PORTS.map(function (p) { return p && p.id ? p.id : p; }).filter(function (id) { return id && id !== fromId && id !== 'tortuga'; });
+    }
+    if (!opts.length) return null;
+    return opts[Math.floor(Math.random() * opts.length)];
+  }
+
+  /* Plot an open-water course from where the ship is now to a port.
+     The course goes around islands, so a ship that bumps a shore gets a fresh way round. */
+  function setCourse(ship, toId) {
+    const tp = W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
+    if (!ship || !tp) return false;
+    let c = null;
+    if (W.Chart && typeof W.Chart.courseTo === 'function') {
+      try { c = W.Chart.courseTo(tp, ship); } catch (e) { c = null; }
+    }
+    if (c && c.target && isFinite(c.target.x) && isFinite(c.target.y)) {
+      ship.target = { x: +c.target.x, y: +c.target.y };
+      ship.route = Array.isArray(c.route) ? c.route.map(function (p) { return { x: p.x, y: p.y }; }) : [];
+    } else {
+      ship.target = { x: tp.dock.x, y: tp.dock.y };
+      ship.route = [];
+    }
+    ship._nationTo = toId;
+    return true;
+  }
+
   function makeShip(st, faction, fromId, toId) {
     const fp = W.Ports.byId[fromId];
     const tp = W.Ports.byId[toId];
@@ -51,16 +83,8 @@
     if (W.Ships && typeof W.Ships.applyColors === 'function') {
       W.Ships.applyColors(ship, { sail: '#f7ead0', hull: FACTION_HULL[faction.id] || '#5d3a1d', trim: '#b88549', pennant: FACTION_COLORS[faction.id] || '#b3242b' });
     }
-    // path
-    let info = null;
-    if (W.Routes && typeof W.Routes.pathBetween === 'function') info = W.Routes.pathBetween(fromId, toId);
-    if (info && info.pts && info.pts.length >= 2) {
-      ship.target = { x: info.pts[1].x, y: info.pts[1].y };
-      ship.route = info.pts.slice(2).map(function (p) { return { x: p.x, y: p.y }; });
-    } else {
-      ship.target = { x: tp.dock.x, y: tp.dock.y };
-      ship.route = [];
-    }
+    // path from where the ship is now, around any land in the way
+    setCourse(ship, toId);
     ship.speed = 0;
     ship.name = faction.name + ' ship';
     return ship;
@@ -79,20 +103,21 @@
       if (!s) { ns.list.splice(i, 1); continue; }
       if (player && Math.hypot(s.x - player.x, s.y - player.y) > 2800) { ns.list.splice(i, 1); continue; }
       try { W.Ship.update(s, dt, { point: null, steer: 0 }, wind, W.World); } catch (e) {}
-      if (!s.target && (!Array.isArray(s.route) || !s.route.length)) {
+      /* No course left: the ship reached its port or bumped a shore. Plot a new course from here.
+         A ship that comes in sight of its port sets out for a fresh one. */
+      if (!s.target) {
         const f = factionById(s._nationFaction);
-        const ports = (f && Array.isArray(f.ports)) ? f.ports : [];
-        if (ports.length >= 2) {
-          let from = ports[Math.floor(Math.random() * ports.length)];
-          let to = from;
-          while (to === from && ports.length > 1) to = ports[Math.floor(Math.random() * ports.length)];
-          const info = (W.Routes && typeof W.Routes.pathBetween === 'function') ? W.Routes.pathBetween(from, to) : null;
-          if (info && info.pts && info.pts.length >= 2) {
-            s._nationFrom = from; s._nationTo = to;
-            s.target = { x: info.pts[1].x, y: info.pts[1].y };
-            s.route = info.pts.slice(2).map(function (p) { return { x: p.x, y: p.y }; });
+        let toId = s._nationTo;
+        const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
+        const arrived = !tp || Math.hypot(s.x - tp.dock.x, s.y - tp.dock.y) < 120;
+        if (arrived) {
+          const next = pickDest(f, toId || s._nationFrom);
+          if (next) {
+            if (toId) s._nationFrom = toId;
+            toId = next;
           }
         }
+        if (toId) setCourse(s, toId);
       }
     }
 
@@ -105,10 +130,10 @@
     const factions = ['spain', 'england', 'france', 'netherlands', 'denmark'];
     const fid = factions[Math.floor(Math.random() * factions.length)];
     const f = factionById(fid);
-    if (!f || !Array.isArray(f.ports) || f.ports.length < 2) return;
+    if (!f || !Array.isArray(f.ports) || !f.ports.length) return;
     let from = f.ports[Math.floor(Math.random() * f.ports.length)];
-    let to = from;
-    while (to === from && f.ports.length > 1) to = f.ports[Math.floor(Math.random() * f.ports.length)];
+    let to = pickDest(f, from);
+    if (!to) return;
 
     const groupSize = 1 + Math.floor(Math.random() * 3); // 1-3
     for (let c = 0; c < groupSize && ns.list.length < 18; c++) {
