@@ -10,7 +10,7 @@
   /* per-ship defaults fall back to these when no type is known */
   S.typeDefaults = function (typeId) {
     if (W.Ships && W.Ships.byId && W.Ships.byId[typeId]) return W.Ships.byId[typeId];
-    return { baseCap: W.CARGO_CAP, baseMaxHull: 100, baseMaxCrew: W.MAX_CREW, baseSpeed: S.MAX_SPEED, turnRate: S.TURN_RATE, baseGuns: 0 };
+    return { baseCap: W.CARGO_CAP, baseMaxHull: 100, baseMaxCrew: W.MAX_CREW, baseSpeed: S.MAX_SPEED, turnRate: S.TURN_RATE, baseGuns: 0, accel: 1.5 };
   };
 
   S.create = function (x, y, heading, typeId) {
@@ -22,7 +22,7 @@
       gold: W.START_GOLD, cargo: {}, cost: {}, cap: t.baseCap,
       hull: t.baseMaxHull, maxHull: t.baseMaxHull, crew: W.START_CREW, maxCrew: t.baseMaxCrew,
       baseCap: t.baseCap, baseMaxHull: t.baseMaxHull, baseMaxCrew: t.baseMaxCrew,
-      baseSpeed: t.baseSpeed, maxSpeed: t.baseSpeed, turnRate: t.turnRate, baseGuns: t.baseGuns,
+      baseSpeed: t.baseSpeed, maxSpeed: t.baseSpeed, turnRate: t.turnRate, baseGuns: t.baseGuns, accel: t.accel,
       up: { hold: 0, guns: 0, hull: 0, sails: 0 },
       target: null, route: [], scrapCd: 0
     };
@@ -121,7 +121,8 @@
     /* the ship sails only with a course set or while the helm is held; otherwise it drifts to a stop */
     const active = turning || !!ctrl.steer;
     const wanted = active ? targetSpeed : 0;
-    const rate = wanted < ship.speed ? 2.2 : 1.5;
+    const accel = (isFinite(ship.accel) && ship.accel > 0) ? ship.accel : 1.5;
+    const rate = (wanted < ship.speed ? 2.2 : 1.5) * accel;
     ship.speed += (wanted - ship.speed) * Math.min(1, dt * rate);
     if (ship.speed < 0.4 && !active) ship.speed = 0;
 
@@ -176,8 +177,8 @@
     /* stuck detection and gentle push out toward open water */
     if (!ship._lastX) { ship._lastX = ship.x; ship._lastY = ship.y; ship._stuckT = 0; }
     const moved = Math.hypot(ship.x - ship._lastX, ship.y - ship._lastY);
-    const expectedMove = Math.max(0.1, ship.speed * dt);
-    if (ship.speed > 4 && moved < expectedMove * 0.25) ship._stuckT = (ship._stuckT || 0) + dt;
+          const expectedMove = Math.max(0.1, ship.speed * dt);
+          if (ship.speed > 4 && moved < expectedMove * 0.25) ship._stuckT = (ship._stuckT || 0) + dt;
     else ship._stuckT = Math.max(0, (ship._stuckT || 0) - dt * 2);
     ship._lastX = ship.x; ship._lastY = ship.y;
     if ((ship._stuckT || 0) > 0.4) {
