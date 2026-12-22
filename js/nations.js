@@ -34,11 +34,13 @@
 
   /* Pick a port to sail for. Same-faction ports first; a faction with only one port
      sends its ships to another island instead. */
-  function pickDest(f, fromId) {
+  function pickDest(f, fromId, avoidId) {
     const ports = (f && Array.isArray(f.ports)) ? f.ports : [];
     let opts = ports.filter(function (id) { return id !== fromId; });
+    if (opts.length > 1 && avoidId) opts = opts.filter(function (id) { return id !== avoidId; });
     if (!opts.length && Array.isArray(W.PORTS)) {
       opts = W.PORTS.map(function (p) { return p && p.id ? p.id : p; }).filter(function (id) { return id && id !== fromId && id !== 'tortuga'; });
+      if (opts.length > 1 && avoidId) opts = opts.filter(function (id) { return id !== avoidId; });
     }
     if (!opts.length) return null;
     return opts[Math.floor(Math.random() * opts.length)];
@@ -111,7 +113,7 @@
         const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
         const arrived = !tp || Math.hypot(s.x - tp.dock.x, s.y - tp.dock.y) < 120;
         if (arrived) {
-          const next = pickDest(f, toId || s._nationFrom);
+          const next = pickDest(f, toId, s._nationFrom);
           if (next) {
             if (toId) s._nationFrom = toId;
             toId = next;
