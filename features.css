@@ -172,8 +172,8 @@
   background: linear-gradient(#0e3b52, #0a2f44);
   border-top: 1.5px solid rgba(226, 178, 74, .45);
 }
-.map-msg { margin: 0; flex: 1 1 140px; font-size: 12px; line-height: 1.3; color: #e3d3ab; font-weight: 600; }
-.map-msg.warn { color: #ffb48a; }
+.map-msg { margin: 0; flex: 1 1 140px; font-size: 12.5px; line-height: 1.3; color: #e3d3ab; font-weight: 600; }
+.map-msg.warn { color: #ffb48f; }
 .map-msg.ok { color: #a8e6a0; }
 .map-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-left: auto; }
 .map-btns .btn.small { min-height: 40px; padding: 7px 12px; font-size: 13.5px; }
@@ -182,12 +182,12 @@
 /* ---------- Ship details button, panel and sea battle bar ---------- */
 .pill-btn.ship-btn {
   background: rgba(34, 22, 12, .88); color: #f4e4c1; border-color: rgba(226, 178, 74, .65);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .35); padding: 10px 14px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .45); padding: 10px 14px;
 }
 .pill-btn.ship-btn:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
 .m-head-btns { display: flex; align-items: center; gap: 8px; flex: none; }
 #ship-screen { z-index: 45; }
-.ship-panel { width: min(520px, 100%); max-width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto; }
+.ship-panel { width: min(520px, 100%); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto; }
 .ship-panel h2 { margin-bottom: 10px; }
 .sh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .sh-stat {
@@ -195,7 +195,7 @@
   border-radius: 11px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
 .sh-stat span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #cdb88c; }
-.sh-stat b { font-size: 15px; color: #ffe6a6; overflow-wrap: anywhere; }
+.sh-stat b { font-size: 15.5px; color: #ffe6a6; overflow-wrap: anywhere; }
 @media (max-width: 360px) { .sh-grid { grid-template-columns: 1fr; } }
 .sh-h { font-family: var(--serif); color: var(--gold-l); font-size: 16px; margin: 12px 2px 6px; }
 .sh-cargo, .sh-ups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -212,7 +212,6 @@
 .sh-un { flex: 1 1 auto; }
 .ship-close { display: block; margin: 14px auto 0; min-width: 160px; }
 @media (max-height: 460px) {
-  .ship-panel { padding: 12px 16px; }
   .ship-panel { padding: 12px 16px; }
   .ship-panel h2 { margin-bottom: 6px; font-size: 20px; }
   .sh-grid { gap: 6px; margin-bottom: 8px; }
@@ -231,10 +230,16 @@
 }
 @media (max-width: 540px) {
   #battle-bar { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+.bb-extra { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.bb-extra.hidden { display: none; }
+.bb-mini { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.bb-mini span { flex: 0 0 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-mini .bb-bar { flex: 1 1 auto; height: 8px; }
+.bb-mini em { flex: 0 0 52px; text-align: right; font-style: normal; }
 }
-.bb-head { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
+.bb-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.bb-tag { font-size: 10px; text-transform: uppercase; color: #ffb48f; }
 .bb-head b { color: #ffe6a6; font-size: 14.5px; }
-.bb-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffb48f; }
 .bb-bars { display: flex; gap: 10px; }
 .bb-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #d3bd90; font-weight: 700; }
 .bb-bar { height: 10px; border-radius: 99px; background: rgba(0, 0, 0, .5); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
@@ -289,7 +294,6 @@
 .ship-card.active { border-color: #e2b24a; }
 .ship-card.locked { opacity: .7; }
 .ship-card-head h3 { margin: 0 0 4px; }
-.ship-card-desc { margin: 0 0 6px; font-size: 13px; }
 .ship-card-desc { margin: 0 0 6px; font-size: 13px; opacity: .85; }
 .ship-card-stats { margin: 0 0 6px; font-size: 13px; }
 .ship-card-hint { margin: 0 0 8px; font-size: 12px; opacity: .8; }
