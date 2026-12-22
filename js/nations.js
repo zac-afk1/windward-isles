@@ -66,6 +66,43 @@
     return true;
   }
 
+  /* True when the straight leg a->b stays off land by at least m, once past the first few pixels. */
+  function clearLine(sx, sy, tx, ty, m) {
+    const d = Math.hypot(tx - sx, ty - sy);
+    const n = Math.max(1, Math.ceil(d / 12));
+    for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      if (k * d < 12) continue;
+      if (W.World.islandAt(sx + (tx - sx) * k, sy + (ty - sy) * k, m)) return false;
+    }
+    return true;
+  }
+
+  /* A short open-water point to sail for when a ship is pinned on a shore corner.
+     It heads away from the nearest shore first; the port course is plotted once it is clear. */
+  function escapePoint(ship, toId) {
+    const sh = (W.World && typeof W.World.nearestShore === 'function') ? W.World.nearestShore(ship.x, ship.y) : null;
+    const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
+    let base;
+    if (sh) base = Math.atan2(sh.ny, sh.nx);
+    else if (tp) base = Math.atan2(tp.dock.y - ship.y, tp.dock.x - ship.x);
+    else base = 0;
+    const offsets = [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.8, -2.8];
+    const dists = [170, 240];
+    for (let di = 0; di < dists.length; di++) {
+      const dist = dists[di];
+      for (let i = 0; i < offsets.length; i++) {
+        const a = base + offsets[i];
+        const tx = ship.x + Math.cos(a) * dist, ty = ship.y + Math.sin(a) * dist;
+        if (tx < 60 || ty < 60 || tx > W.WORLD.w - 60 || ty > W.WORLD.h - 60) continue;
+        if (W.World.islandAt(tx, ty, 30)) continue;
+        if (!clearLine(ship.x, ship.y, tx, ty, 22)) continue;
+        return { x: tx, y: ty };
+      }
+    }
+    return null;
+  }
+
   function makeShip(st, faction, fromId, toId) {
     const fp = W.Ports.byId[fromId];
     const tp = W.Ports.byId[toId];
@@ -105,21 +142,43 @@
       if (!s) { ns.list.splice(i, 1); continue; }
       if (player && Math.hypot(s.x - player.x, s.y - player.y) > 2800) { ns.list.splice(i, 1); continue; }
       try { W.Ship.update(s, dt, { point: null, steer: 0 }, wind, W.World); } catch (e) {}
+
+      /* Watch for a ship that pushes against a shore corner and cannot move. */
+      if (!isFinite(s._navX) || !isFinite(s._navY)) { s._navX = s.x; s._navY = s.y; s._navT = 0; }
+      if (Math.hypot(s.x - s._navX, s.y - s._navY) > 3) { s._navX = s.x; s._navY = s.y; s._navT = 0; }
+      else s._navT = (s._navT || 0) + dt;
+
       /* No course left: the ship reached its port or bumped a shore. Plot a new course from here.
          A ship that comes in sight of its port sets out for a fresh one. */
       if (!s.target) {
-        const f = factionById(s._nationFaction);
-        let toId = s._nationTo;
-        const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
-        const arrived = !tp || Math.hypot(s.x - tp.dock.x, s.y - tp.dock.y) < 120;
-        if (arrived) {
-          const next = pickDest(f, toId, s._nationFrom);
-          if (next) {
-            if (toId) s._nationFrom = toId;
-            toId = next;
+        if (s._escape) {
+          /* reached the open-water escape point: now plot the course to the port */
+          s._escape = false;
+          if (s._nationTo) setCourse(s, s._nationTo);
+        } else {
+          const f = factionById(s._nationFaction);
+          let toId = s._nationTo;
+          const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
+          const arrived = !tp || Math.hypot(s.x - tp.dock.x, s.y - tp.dock.y) < 120;
+          if (arrived) {
+            const next = pickDest(f, toId, s._nationFrom);
+            if (next) {
+              if (toId) s._nationFrom = toId;
+              toId = next;
+            }
           }
+          if (toId) setCourse(s, toId);
         }
-        if (toId) setCourse(s, toId);
+        s._navT = 0; s._navX = s.x; s._navY = s.y;
+      } else if ((s._navT || 0) > 1.5) {
+        /* Pinned on a shore corner: sail for open water first, then the port course resumes. */
+        const esc = escapePoint(s, s._nationTo);
+        if (esc) {
+          s.target = { x: esc.x, y: esc.y };
+          s.route = [];
+          s._escape = true;
+          s._navT = 0; s._navX = s.x; s._navY = s.y;
+        }
       }
     }
 
