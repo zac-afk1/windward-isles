@@ -160,6 +160,39 @@
     g.beginPath(); g.moveTo(x0 - 0.6, -half - 2); g.lineTo(x0 - 0.6, half + 2); g.stroke();
   }
 
+  /* small topgallant sail shown above the mainsail with better sails */
+  function drawTopsail(g, m, pal, t, seed, gradKeyBase, lvl) {
+    const half = m.half * (lvl >= 2 ? 0.64 : 0.54);
+    const bulge = m.bulge * (lvl >= 2 ? 0.56 : 0.46);
+    const x0 = m.x + m.bulge * 0.22;
+    const b = bulge * (1 + Math.sin(t * 1.8 + seed + 0.8) * 0.025);
+    const fill = pal.sail1 || '#f7ead0';
+    const path = function () {
+      g.beginPath();
+      g.moveTo(x0, -half);
+      g.bezierCurveTo(x0 + b * 0.72, -half * 0.94, x0 + b * 1.06, -half * 0.42, x0 + b, 0);
+      g.bezierCurveTo(x0 + b * 1.06, half * 0.42, x0 + b * 0.72, half * 0.94, x0, half);
+      g.quadraticCurveTo(x0 - 1.4, 0, x0, -half);
+      g.closePath();
+    };
+    g.save();
+    g.translate(-2, 1.8);
+    path(); g.fillStyle = 'rgba(18,10,4,0.14)'; g.fill();
+    g.restore();
+    path();
+    g.fillStyle = shipGrad(g, gradKeyBase + '|top|' + fill + '|' + x0 + '|' + half + '|' + m.bulge, x0, 0, x0 + m.bulge, 0,
+      [[0, shadeCol(fill, 0.02)], [0.55, shadeCol(fill, 0.28)], [1, shadeCol(fill, 0.12)]]);
+    g.fill();
+    path();
+    g.strokeStyle = pal.sailEdge; g.lineWidth = 1.5; g.stroke();
+    if (lvl >= 2) {
+      g.beginPath();
+      g.moveTo(x0 + b * 0.80, -half * 0.58);
+      g.quadraticCurveTo(x0 + b * 0.96, 0, x0 + b * 0.80, half * 0.58);
+      g.strokeStyle = 'rgba(240,196,92,0.85)'; g.lineWidth = 1.8; g.lineCap = 'round'; g.stroke();
+    }
+  }
+
   function drawJib(g, foreX, tipX, beam, pal, gradKeyBase) {
     const wid = beam * 0.96;
     g.save();
@@ -223,6 +256,13 @@
   }
 
   function drawVessel(g, ship, t, pal) {
+    const upLvl = function (id) {
+      const max = id === 'guns' ? 3 : 2;
+      return (ship && ship.up) ? Math.max(0, Math.min(max, Math.floor(+ship.up[id] || 0))) : 0;
+    };
+    const upHold = upLvl('hold'), upGuns = upLvl('guns'), upHull = upLvl('hull'), upSails = upLvl('sails');
+    const upCannons = upLvl('cannons'), upArmor = upLvl('armor'), upCopper = upLvl('copper'), upQuarters = upLvl('quarters');
+    const gunsN = ((ship && isFinite(ship.baseGuns)) ? ship.baseGuns : 0) + upGuns;
     const _type = (ship && (ship.type || ship.typeId)) || 'sloop';
     const K = SHIP_KINDS[_type] || SHIP_KINDS.sloop;
     const _scale = K.scale;
@@ -289,7 +329,17 @@
     g.fillStyle = shipGrad(g, gradBase + '|hull', 0, -K.beam, 0, K.beam,
       [[0, shadeCol(pal.hull, 0.26)], [0.45, shadeCol(pal.hull, 0.04)], [1, shadeCol(pal.hull, -0.34)]]);
     g.fill();
-    g.lineWidth = 2.4; g.strokeStyle = pal.hullEdge; g.lineJoin = 'round'; g.stroke();
+    g.lineWidth = 2.4 + upHull * 0.6; g.strokeStyle = pal.hullEdge; g.lineJoin = 'round'; g.stroke();
+
+    /* stronger hull: extra planking strakes along both sides */
+    if (upHull > 0) {
+      hullPath(g, K, 3.7);
+      g.strokeStyle = shadeCol(pal.hull, 0.34); g.lineWidth = 1.4; g.stroke();
+      if (upHull >= 2) {
+        hullPath(g, K, 4.9);
+        g.strokeStyle = shadeCol(pal.hull, 0.5); g.lineWidth = 1; g.stroke();
+      }
+    }
 
     /* painted wale along the gunwale */
     const accent = pal.pennant || '#b3242b';
@@ -297,6 +347,18 @@
     g.strokeStyle = tintCol(accent, 0.78); g.lineWidth = 1.7; g.stroke();
     hullPath(g, K, 1.2);
     g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1; g.stroke();
+
+    /* copper bottom: a bright copper band along the hull rim */
+    if (upCopper > 0) {
+      hullPath(g, K, 0.7);
+      g.strokeStyle = upCopper >= 2 ? '#e89550' : '#b86a3a';
+      g.lineWidth = upCopper >= 2 ? 2.2 : 1.5;
+      g.stroke();
+      if (upCopper >= 2) {
+        hullPath(g, K, 1.9);
+        g.strokeStyle = 'rgba(255,214,150,0.6)'; g.lineWidth = 0.9; g.stroke();
+      }
+    }
 
     /* bow wave */
     if (mov > 0.02) {
@@ -316,18 +378,23 @@
       g.restore();
     }
 
-    /* gun ports along the hull band */
-    const _guns = (ship && isFinite(ship.baseGuns)) ? ship.baseGuns : 0;
-    if (_guns > 0) {
-      const x1 = K.stern + 18, x2 = K.bow - 21;
-      for (let i = 0; i < _guns; i++) {
-        const gx = x1 + (i + 0.5) * (x2 - x1) / _guns;
+    /* reinforced hull: riveted steel plates along the sides */
+    if (upArmor > 0) {
+      const midA = (K.shoulder + K.bowShoulder) / 2 + 2;
+      const plates = upArmor >= 2 ? 3 : 2;
+      for (let p = 0; p < plates; p++) {
+        const px = midA - (plates - 1) * 6 + p * 12;
         for (let s = -1; s <= 1; s += 2) {
-          const gy = s * (K.beam * 0.86);
-          g.fillStyle = 'rgba(14,8,4,0.88)';
-          g.beginPath(); g.arc(gx, gy, 2.2, 0, Math.PI * 2); g.fill();
-          g.fillStyle = 'rgba(70,56,44,0.95)';
-          g.beginPath(); g.arc(gx, gy, 1.1, 0, Math.PI * 2); g.fill();
+          const py = s * (K.beam - 2.2);
+          g.save();
+          g.translate(px, py); g.rotate(s * 0.045);
+          W.rr(g, -5.5, -1.9, 11, 3.8, 1.2);
+          g.fillStyle = upArmor >= 2 ? '#aab4bd' : '#87919a'; g.fill();
+          g.strokeStyle = 'rgba(24,28,32,0.75)'; g.lineWidth = 0.9; g.stroke();
+          g.fillStyle = 'rgba(255,255,255,0.55)';
+          g.beginPath(); g.arc(-3.4, 0, 0.7, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(3.4, 0, 0.7, 0, Math.PI * 2); g.fill();
+          g.restore();
         }
       }
     }
@@ -372,8 +439,29 @@
     g.strokeStyle = 'rgba(40,24,10,0.34)'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(fx, -K.beam); g.quadraticCurveTo(fx - 4, 0, fx, K.beam); g.stroke();
 
+    /* extra crew quarters: a deckhouse cabin on the stern */
+    if (upQuarters > 0) {
+      const chx = K.stern + K.castle * (upQuarters >= 2 ? 0.40 : 0.34);
+      const chw = Math.max(9, K.castle * (upQuarters >= 2 ? 0.72 : 0.58));
+      const chh = K.sternHalf * (upQuarters >= 2 ? 0.66 : 0.56);
+      W.rr(g, chx - chw / 2, -chh, chw, chh * 2, 2.4);
+      g.fillStyle = shadeCol(dk, 0.42); g.fill();
+      g.strokeStyle = 'rgba(44,26,10,0.7)'; g.lineWidth = 1.2; g.stroke();
+      g.strokeStyle = 'rgba(80,50,22,0.35)'; g.lineWidth = 0.8;
+      for (let i = 1; i <= 2; i++) {
+        const lx = chx - chw / 2 + chw * i / 3;
+        g.beginPath(); g.moveTo(lx, -chh + 1); g.lineTo(lx, chh - 1); g.stroke();
+      }
+      const wins = upQuarters >= 2 ? 3 : 2;
+      for (let i = 0; i < wins; i++) {
+        const lx = chx - chw * 0.28 + i * (chw * 0.56 / Math.max(1, wins - 1));
+        g.fillStyle = (i === 0 && upQuarters >= 2) ? '#ffd87a' : '#2a1c10';
+        g.fillRect(lx - 1, -1.3, 2, 2.6);
+      }
+    }
+
     /* helm wheel */
-    const wx = K.stern + K.castle * 0.52, wy = 0;
+    const wx = K.stern + K.castle * (upQuarters > 0 ? 1.0 : 0.52), wy = 0;
     g.strokeStyle = '#2e1c0c'; g.lineWidth = 1.4;
     g.fillStyle = 'rgba(255,236,196,0.18)';
     g.beginPath(); g.arc(wx, wy, 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -386,22 +474,23 @@
     g.fillStyle = '#2e1c0c';
     g.beginPath(); g.arc(wx, wy, 1.1, 0, Math.PI * 2); g.fill();
 
-    /* cargo hatch between the wheel and the aft mast */
+    /* cargo hatch between the wheel and the aft mast (bigger with a bigger hold) */
     const hx = (K.stern + K.castle + (K.masts[0].x - 3)) / 2;
     if (K.masts[0].x - 6 - qx > 8) {
+      const hw = 5 + upHold * 1.4, hh = 3.6 + upHold * 0.9;
       g.fillStyle = 'rgba(38,23,11,0.42)';
-      W.rr(g, hx - 5, -3.6, 10, 7.2, 1.6); g.fill();
+      W.rr(g, hx - hw, -hh, hw * 2, hh * 2, 1.6); g.fill();
       g.strokeStyle = 'rgba(255,226,170,0.30)'; g.lineWidth = 0.9;
       for (let i = -2; i <= 2; i++) {
-        g.beginPath(); g.moveTo(hx + i * 1.8, -3.2); g.lineTo(hx + i * 1.8, 3.2); g.stroke();
+        g.beginPath(); g.moveTo(hx + i * hw * 0.36, -hh + 0.4); g.lineTo(hx + i * hw * 0.36, hh - 0.4); g.stroke();
       }
       g.strokeStyle = 'rgba(38,23,11,0.5)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(hx - 5, 0); g.lineTo(hx + 5, 0); g.stroke();
+      g.beginPath(); g.moveTo(hx - hw, 0); g.lineTo(hx + hw, 0); g.stroke();
     }
 
     /* barrels lashed by the stern rail */
     const bx0 = K.stern + K.castle * 0.16;
-    for (let s = -1; s <= 1; s += 2) {
+    for (let s = -1; s <= 1 && upQuarters === 0; s += 2) {
       const by = s * (K.sternHalf - 4.6);
       if (K.sternHalf < 6.5) continue;
       g.fillStyle = shadeCol('#4a2c12', 0.05);
@@ -420,6 +509,23 @@
     g.strokeStyle = 'rgba(255,226,170,0.35)'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(capX - 3.4, 0); g.lineTo(capX + 3.4, 0); g.stroke();
     g.beginPath(); g.arc(capX, 0, 2.6, 0, Math.PI * 2); g.stroke();
+
+    /* bigger hold: crates stowed on the bow deck */
+    if (upHold > 0) {
+      const ccx = Math.min(capX + 4, K.bow - 14);
+      const boxes = upHold >= 2 ? [[ccx, 3.3], [ccx - 6.4, 3.5]] : [[ccx, 3.3]];
+      for (let i = 0; i < boxes.length; i++) {
+        const bx = boxes[i][0], cy = boxes[i][1];
+        W.rr(g, bx - 2.7, cy - 2.7, 5.4, 5.4, 1);
+        g.fillStyle = '#a2713a'; g.fill();
+        g.strokeStyle = 'rgba(48,28,10,0.8)'; g.lineWidth = 0.9; g.stroke();
+        g.strokeStyle = 'rgba(48,28,10,0.5)'; g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(bx - 2.4, cy - 2.4); g.lineTo(bx + 2.4, cy + 2.4);
+        g.moveTo(bx + 2.4, cy - 2.4); g.lineTo(bx - 2.4, cy + 2.4);
+        g.stroke();
+      }
+    }
 
     /* rail highlight along both gunwales */
     g.strokeStyle = pal.rail || 'rgba(255,220,150,0.3)'; g.lineWidth = 1.3;
@@ -456,6 +562,48 @@
       drawJib(g, jm.x + 2, bowTip - 1, (K.beam - K.deckInset) * K.jib * 1.12, pal, gradBase);
     }
 
+    /* better sails: a topgallant sail above every mast */
+    if (upSails > 0) {
+      for (let i = 0; i < K.masts.length; i++) {
+        const m = K.masts[i];
+        drawTopsail(g, m, pal, t, seed + i * 1.7 + m.x * 0.1, gradBase, upSails);
+      }
+    }
+
+    /* cannons on board: a carriage and barrel for every gun on both sides */
+    if (gunsN > 0) {
+      const gx1 = K.stern + 19, gx2 = K.bow - 23;
+      const brass = upCannons >= 1;
+      const gold = upCannons >= 2;
+      const barW = brass ? 3.0 : 2.4;
+      const reach = brass ? 3.2 : 2.6;
+      for (let i = 0; i < gunsN; i++) {
+        const gx = gunsN === 1 ? (gx1 + gx2) / 2 : gx1 + i * (gx2 - gx1) / (gunsN - 1);
+        for (let s = -1; s <= 1; s += 2) {
+          const baseY = s * (K.beam * 0.50);
+          const tipY = s * (K.beam + reach);
+          const portY = s * (K.beam * 0.84);
+          /* dark gun port in the hull */
+          g.fillStyle = 'rgba(12,7,4,0.92)';
+          g.beginPath(); g.arc(gx, portY, 2.7, 0, Math.PI * 2); g.fill();
+          /* wooden carriage */
+          g.fillStyle = shadeCol('#7a4b22', 0.05);
+          g.fillRect(gx - 2.6, Math.min(baseY, s * K.beam * 0.60), 5.2, Math.abs(baseY - s * K.beam * 0.60));
+          /* barrel */
+          g.lineCap = 'round';
+          g.strokeStyle = gold ? '#e3b24c' : (brass ? '#b9833a' : '#343a40');
+          g.lineWidth = barW;
+          g.beginPath(); g.moveTo(gx, s * K.beam * 0.58); g.lineTo(gx, tipY); g.stroke();
+          /* muzzle ring */
+          g.fillStyle = gold ? '#f6d27e' : (brass ? '#dcae5e' : '#7b828a');
+          g.beginPath(); g.arc(gx, tipY, barW * 0.62, 0, Math.PI * 2); g.fill();
+          /* shine along the barrel */
+          g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 0.8;
+          g.beginPath(); g.moveTo(gx - 0.7, s * (K.beam * 0.64)); g.lineTo(gx - 0.7, tipY - s * 0.8); g.stroke();
+        }
+      }
+    }
+
     /* masts */
     for (let i = 0; i < K.masts.length; i++) {
       const m = K.masts[i];
@@ -469,10 +617,11 @@
     /* masthead pennant on the main mast, streaming aft */
     const mn = K.masts[0];
     const pw = Math.sin(t * 5.5 + seed * 3) * 2.2;
+    const pl = 15 + upSails * 5;
     g.beginPath();
     g.moveTo(mn.x + 1, 0);
-    g.quadraticCurveTo(mn.x - 6, -4.2 + pw * 0.4, mn.x - 15, -3.6 + pw);
-    g.quadraticCurveTo(mn.x - 8, 0.4 + pw * 0.5, mn.x - 15, 4.2 + pw);
+    g.quadraticCurveTo(mn.x - pl * 0.4, -4.2 + pw * 0.4, mn.x - pl, -3.6 + pw);
+    g.quadraticCurveTo(mn.x - pl * 0.53, 0.4 + pw * 0.5, mn.x - pl, 4.2 + pw);
     g.closePath();
     g.fillStyle = accent;
     g.fill();
