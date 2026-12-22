@@ -399,16 +399,20 @@
   };
 
   function drawVessel(g, ship, t, pal) {
+    const _type = (ship && (ship.type || ship.typeId)) || 'sloop';
+    const _scale = ({ sloop: 0.82, schooner: 0.92, brig: 1.0, frigate: 1.15, galleon: 1.35 })[_type] || 1;
+    const _masts = ({ sloop: 1, schooner: 2, brig: 2, frigate: 3, galleon: 3 })[_type] || 2;
     g.save();
     g.translate(ship.x, ship.y);
 
     /* shadow */
-    g.save(); g.rotate(ship.heading);
+    g.save(); g.rotate(ship.heading); g.scale(_scale, _scale);
     g.fillStyle = 'rgba(0,0,0,0.24)';
     g.beginPath(); g.ellipse(0, 8, 46, 15, 0, 0, Math.PI * 2); g.fill();
     g.restore();
 
     g.rotate(ship.heading + Math.sin(t * 1.6) * 0.02);
+    g.scale(_scale, _scale);
     const rock = 1 + Math.sin(t * 2.0) * 0.012;
     g.scale(rock, rock);
 
@@ -447,14 +451,24 @@
     g.beginPath(); g.moveTo(-28, -9); g.quadraticCurveTo(4, -14, 34, -4); g.stroke();
     g.beginPath(); g.moveTo(-28, 9); g.quadraticCurveTo(4, 14, 34, 4); g.stroke();
 
+    /* guns */
+    const _guns = (ship && isFinite(ship.baseGuns)) ? ship.baseGuns : 0;
+    g.fillStyle = pal.hullEdge;
+    for (let _gi = 0; _gi < _guns; _gi++) {
+      const _gx = -10 + _gi * 9;
+      g.fillRect(_gx, -15, 3, 2);
+      g.fillRect(_gx, 13, 3, 2);
+    }
+
     /* sails */
     drawSail(g, -8, 19, 17, pal.sail1, pal.sailEdge);
-    drawSail(g, 17, 11.5, 12, pal.sail2, pal.sailEdge);
+    if (_masts >= 2) drawSail(g, 17, 11.5, 12, pal.sail2, pal.sailEdge);
 
     /* masts */
     g.fillStyle = pal.mast;
     g.beginPath(); g.arc(-8, 0, 2.6, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(17, 0, 2.2, 0, Math.PI * 2); g.fill();
+    if (_masts >= 2) { g.beginPath(); g.arc(17, 0, 2.2, 0, Math.PI * 2); g.fill(); }
+    if (_masts >= 3) { g.beginPath(); g.arc(28, 0, 2.0, 0, Math.PI * 2); g.fill(); }
 
     /* stern company flag */
     const wv = Math.sin(t * 6) * 3;
@@ -721,6 +735,15 @@
 
     /* navigation mark from the sea chart */
     if (st.mark && opt.mode === 'sailing') drawMark(ctx, ship, st.mark, t);
+
+    /* nation ships */
+    const nations = (st.nations && Array.isArray(st.nations.list)) ? st.nations.list : [];
+    for (let i = 0; i < nations.length; i++) {
+      const ns = nations[i];
+      if (!ns) continue;
+      if (ns.x < vx0 - 120 || ns.x > vx1 + 120 || ns.y < vy0 - 140 || ns.y > vy1 + 140) continue;
+      drawShip(ctx, ns, t);
+    }
 
     /* pirates */
     const pirates = (st.pirates && st.pirates.list) || [];
