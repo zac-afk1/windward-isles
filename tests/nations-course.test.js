@@ -144,4 +144,17 @@ N.update(st2, 0.1, wind);
 assert(chartCalls.length === 1 && chartCalls[0].port === 'cartagena', 'after the escape leg the ship heads for its port');
 assert(pin._escape === false, 'escape leg is done');
 
+/* 6. a ship stuck in a pocket for a long time is set down in open water off its port */
+const pin2 = W.Ship.create(605, 400, 0);
+pin2.nation = 'spain'; pin2._nationFaction = 'spain'; pin2._nationFrom = 'havana'; pin2._nationTo = 'cartagena';
+pin2.target = { x: 500, y: 400 }; pin2.route = [];
+st2.nations.list = [pin2];
+chartCalls = [];
+W.Ship.update = function (ship) { if (ship.target && ship.target.x < ship.x) { ship.target = null; return { hit: true, damage: 0, reachedTarget: false }; } return { hit: false, damage: 0, reachedTarget: false }; };
+for (let i = 0; i < 90; i++) N.update(st2, 0.1, wind); // 9 seconds pinned
+assert(Math.abs(pin2.x - 580) < 1 && Math.abs(pin2.y - 1200) < 1, 'long-pinned ship is set down off its port dock');
+const lastC = chartCalls[chartCalls.length - 1];
+assert(lastC && Math.abs(lastC.y - 1200) < 1 && Math.abs(lastC.x - 580) < 1, 'it is charted fresh from the open-water spot off the dock');
+assert(pin2.target, 'it has a course to sail on');
+
 console.log('nations-course tests passed');
