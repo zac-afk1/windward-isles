@@ -1,1 +1,117 @@
-LyogV2luZHdhcmQgwrcgdHJhZGUgcm91dGVzOiBwbGF5ZXItb3duZWQgc2hpcHMgc2FpbCBvbiB0aGVpciBvd24gKi8KKGZ1bmN0aW9uICgpIHsKICAndXNlIHN0cmljdCc7CiAgY29uc3QgVyA9ICh3aW5kb3cuVyA9IHdpbmRvdy5XIHx8IHt9KTsKICBjb25zdCBSID0ge307CgogIGZ1bmN0aW9uIHBvcnRCeUlkKGlkKSB7IHJldHVybiAoVy5Qb3J0cyAmJiBXLlBvcnRzLmJ5SWQpID8gVy5Qb3J0cy5ieUlkW2lkXSA6IG51bGw7IH0KICBmdW5jdGlvbiBnb29kQnlJZChpZCkgeyByZXR1cm4gKFcuR29vZHMgJiYgVy5Hb29kcy5ieUlkKSA/IFcuR29vZHMuYnlJZFtpZF0gOiBudWxsOyB9CgogIC8qIENvbGxlY3QgZXZlcnkgZXNjb3J0IG9uIGEgcm91dGU6IHRoZSByb3V0ZS5lc2NvcnRzIGxpc3QgcGx1cyBzaGlwcyB3aG9zZSBzdGFuY2UgaXMgJ2VzY29ydCcKICAgICBmb3IgdGhpcyByb3V0ZS4gRHVwbGljYXRlcyBhcmUgcmVtb3ZlZC4gKi8KICBmdW5jdGlvbiBlc2NvcnRJbmRpY2VzKHJvdXRlLCBzdCkgewogICAgY29uc3Qgb3V0ID0gW107CiAgICBjb25zdCBzZWVuID0ge307CiAgICBmdW5jdGlvbiBhZGQoaWR4KSB7CiAgICAgIGlkeCA9IE1hdGguZmxvb3IoK2lkeCk7CiAgICAgIGlmICghaXNGaW5pdGUoaWR4KSB8fCBpZHggPCAwIHx8IGlkeCA+PSAoKHN0ICYmIHN0LnNoaXBzKSB8fCBbXSkubGVuZ3RoKSByZXR1cm47CiAgICAgIGlmIChzZWVuW2lkeF0pIHJldHVybjsKICAgICAgc2VlbltpZHhdID0gdHJ1ZTsKICAgICAgb3V0LnB1c2goaWR4KTsKICAgIH0KICAgIGlmIChyb3V0ZSAmJiBBcnJheS5pc0FycmF5KHJvdXRlLmVzY29ydHMpKSByb3V0ZS5lc2NvcnRzLmZvckVhY2goYWRkKTsKICAgIGlmIChzdCAmJiBBcnJheS5pc0FycmF5KHN0LnNoaXBzKSkgewogICAgICBzdC5zaGlwcy5mb3JFYWNoKGZ1bmN0aW9uIChzaGlwLCBpZHgpIHsKICAgICAgICBpZiAoc2hpcCAmJiBzaGlwLnN0YW5jZSA9PT0gJ2VzY29ydCcgJiYgaXNGaW5pdGUoc2hpcC5lc2NvcnRSb3V0ZUlkKSAmJiByb3V0ZSAmJiArc2hpcC5lc2NvcnRSb3V0ZUlkID09PSArcm91dGUuaWQpIGFkZChpZHgpOwogICAgICB9KTsKICAgIH0KICAgIHJldHVybiBvdXQ7CiAgfQoKICAvKiBQbGFjZSBhIHJvdXRlJ3MgZXNjb3J0cyBpbiBhIHNtYWxsIGZvcm1hdGlvbiBpbnN0ZWFkIG9mIG9uIHRvcCBvZiB0aGUgdHJhZGUgc2hpcC4KICAgICBXaGlsZSBzYWlsaW5nIHRoZXkgc2l0IGJlaGluZCBhbmQgdG8gb25lIHNpZGU7IGluIHBvcnQgdGhleSBzaXQgYmVzaWRlIHRoZSBkb2NrLiAqLwogIGZ1bmN0aW9uIHBsYWNlRXNjb3J0cyhyb3V0ZSwgc3QsIHN4LCBzeSwgaGVhZGluZywgZG9ja2VkKSB7CiAgICBjb25zdCBpZHhzID0gZXNjb3J0SW5kaWNlcyhyb3V0ZSwgc3QpOwogICAgY29uc3QgaCA9IGlzRmluaXRlKGhlYWRpbmcpID8gaGVhZGluZyA6IDA7CiAgICBjb25zdCBiYWNrWCA9IC1NYXRoLmNvcyhoKSwgYmFja1kgPSAtTWF0aC5zaW4oaCk7CiAgICBjb25zdCBzaWRlWCA9IC1NYXRoLnNpbihoKSwgc2lkZVkgPSBNYXRoLmNvcyhoKTsKICAgIGlkeHMuZm9yRWFjaChmdW5jdGlvbiAoaWR4LCBuKSB7CiAgICAgIGNvbnN0IGVzID0gc3Quc2hpcHNbaWR4XTsKICAgICAgaWYgKCFlcykgcmV0dXJuOwogICAgICBjb25zdCBzaWRlID0gKG4gJSAyID09PSAwKSA/IC0xIDogMTsKICAgICAgY29uc3Qgcm93ID0gTWF0aC5mbG9vcihuIC8gMik7CiAgICAgIGNvbnN0IGxhdGVyYWwgPSAoZG9ja2VkID8gMzAgOiAyNCkgKyByb3cgKiAxODsKICAgICAgY29uc3QgYmVoaW5kID0gZG9ja2VkID8gLTggOiAoMjYgKyByb3cgKiAxOCk7CiAgICAgIGVzLnggPSBzeCArIGJhY2tYICogYmVoaW5kICsgc2lkZVggKiBsYXRlcmFsICogc2lkZTsKICAgICAgZXMueSA9IHN5ICsgYmFja1kgKiBiZWhpbmQgKyBzaWRlWSAqIGxhdGVyYWwgKiBzaWRlOwogICAgICBlcy5oZWFkaW5nID0gaDsKICAgICAgZXMuc3BlZWQgPSAwOyBlcy50YXJnZXQgPSBudWxsOyBlcy5yb3V0ZSA9IFtdOwogICAgfSk7CiAgfQoKICAvKiBXYXRlciBwYXRoIGJldHdlZW4gdHdvIHBvcnRzLCB1c2luZyB0aGUgc2FtZSBjaGFydCByb3V0ZSBmaW5kZXIgYXMgdGhlIHBsYXllciBzaGlwICovCiAgUi5wYXRoQmV0d2VlbiA9IGZ1bmN0aW9uIChmcm9tSWQsIHRvSWQpIHsKICAgIGNvbnN0IGZyb20gPSBwb3J0QnlJZChmcm9tSWQpLCB0byA9IHBvcnRCeUlkKHRvSWQpOwogICAgaWYgKCFmcm9tIHx8ICF0bykgcmV0dXJuIG51bGw7CiAgICBpZiAoIVcuQ2hhcnQgfHwgdHlwZW9mIFcuQ2hhcnQuY291cnNlVG8gIT09ICdmdW5jdGlvbicpIHJldHVybiBudWxsOwogICAgbGV0IGMgPSBudWxsOwogICAgdHJ5IHsgYyA9IFcuQ2hhcnQuY291cnNlVG8odG8sIHsgeDogZnJvbS5kb2NrLngsIHk6IGZyb20uZG9jay55LCBoZWFkaW5nOiBmcm9tLmRvY2tBbmdsZSB8fCAwLCBzcGVlZDogMCwgdGFyZ2V0OiBudWxsLCByb3V0ZTogW10gfSk7IH0gY2F0Y2ggKGUpIHsgYyA9IG51bGw7IH0KICAgIGNvbnN0IHB0cyA9IFt7IHg6IGZyb20uZG9jay54LCB5OiBmcm9tLmRvY2sueSB9XTsKICAgIGlmIChjICYmIGMudGFyZ2V0ICYmIGlzRmluaXRlKGMudGFyZ2V0LngpICYmIGlzRmluaXRlKGMudGFyZ2V0LnkpKSBwdHMucHVzaCh7IHg6ICtjLnRhcmdldC54LCB5OiArYy50YXJnZXQueSB9KTsKICAgIGlmIChjICYmIEFycmF5LmlzQXJyYXkoYy5yb3V0ZSkpIHsKICAgICAgYy5yb3V0ZS5mb3JFYWNoKGZ1bmN0aW9uIChwKSB7CiAgICAgICAgaWYgKHAgJiYgaXNGaW5pdGUocC54KSAmJiBpc0Zpbml0ZShwLnkpKSBwdHMucHVzaCh7IHg6ICtwLngsIHk6ICtwLnkgfSk7CiAgICAgIH0pOwogICAgfQogICAgY29uc3QgY2xlYW4gPSBbXTsKICAgIHB0cy5mb3JFYWNoKGZ1bmN0aW9uIChwKSB7CiAgICAgIGlmICghY2xlYW4ubGVuZ3RoIHx8IE1hdGguaHlwb3QoY2xlYW5bY2xlYW4ubGVuZ3RoIC0gMV0ueCAtIHAueCwgY2xlYW5bY2xlYW4ubGVuZ3RoIC0gMV0ueSAtIHAueSkgPiAwLjUpIGNsZWFuLnB1c2gocCk7CiAgICB9KTsKICAgIGlmIChjbGVhbi5sZW5ndGggPCAyKSBjbGVhbi5wdXNoKHsgeDogdG8uZG9jay54LCB5OiB0by5kb2NrLnkgfSk7CiAgICBjb25zdCBjdW0gPSBbMF07CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IGNsZWFuLmxlbmd0aCAtIDE7IGkrKykgY3VtLnB1c2goY3VtW2ldICsgTWF0aC5oeXBvdChjbGVhbltpICsgMV0ueCAtIGNsZWFuW2ldLngsIGNsZWFuW2kgKyAxXS55IC0gY2xlYW5baV0ueSkpOwogICAgcmV0dXJuIHsgcHRzOiBjbGVhbiwgY3VtOiBjdW0sIGxlbjogY3VtW2N1bS5sZW5ndGggLSAxXSB8fCAxIH07CiAgfTsKCiAgUi5idWlsZExlZ1BhdGggPSBmdW5jdGlvbiAocm91dGUpIHsKICAgIGlmICghcm91dGUpIHJldHVybiBudWxsOwogICAgY29uc3QgaW5mbyA9IFIucGF0aEJldHdlZW4ocm91dGUub3JpZ2luUG9ydCwgcm91dGUuZGVzdFBvcnQpOwogICAgaWYgKCFpbmZvKSB7CiAgICAgIHJvdXRlLnBhdGggPSBudWxsOyByb3V0ZS5wYXRoQ3VtID0gbnVsbDsgcm91dGUucGF0aExlbiA9IDA7CiAgICAgIHJldHVybiBudWxsOwogICAgfQogICAgcm91dGUucGF0aCA9IGluZm8ucHRzOwogICAgcm91dGUucGF0aEN1bSA9IGluZm8uY3VtOwogICAgcm91dGUucGF0aExlbiA9IGluZm8ubGVuOwogICAgcmV0dXJuIGluZm87CiAgfTsKCiAgUi50cmF2ZWxUaW1lID0gZnVuY3Rpb24gKGZyb21JZCwgdG9JZCkgewogICAgY29uc3QgYSA9IHBvcnRCeUlkKGZyb21JZCksIGIgPSBwb3J0QnlJZCh0b0lkKTsKICAgIGlmICghYSB8fCAhYikgcmV0dXJuIDEwOwogICAgaWYgKGZyb21JZCA9PT0gdG9JZCkgcmV0dXJuIDEyOwogICAgY29uc3QgaW5mbyA9IFIucGF0aEJldHdlZW4oZnJvbUlkLCB0b0lkKTsKICAgIGNvbnN0IGxlbiA9IGluZm8gPyBpbmZvLmxlbiA6IE1hdGguaHlwb3QoYS5kb2NrLnggLSBiLmRvY2sueCwgYS5kb2NrLnkgLSBiLmRvY2sueSk7CiAgICByZXR1cm4gTWF0aC5tYXgoMTAsIE1hdGgucm91bmQobGVuIC8gODApKTsKICB9OwoKICBSLmVuc3VyZVN0YXRlID0gZnVuY3Rpb24gKHN0KSB7CiAgICBpZiAoIXN0KSByZXR1cm47CiAgICBpZiAoIUFycmF5LmlzQXJyYXkoc3Qucm91dGVzKSkgc3Qucm91dGVzID0gW107CiAgICBpZiAoIWlzRmluaXRlKHN0Ll9yb3V0ZU5leHRJZCkpIHsKICAgICAgbGV0IG0gPSAwOwogICAgICBzdC5yb3V0ZXMuZm9yRWFjaChmdW5jdGlvbiAocikgeyBpZiAociAmJiBpc0Zpbml0ZShyLmlkKSAmJiByLmlkID4gbSkgbSA9IHIuaWQ7IH0pOwogICAgICBzdC5fcm91dGVOZXh0SWQgPSBtOwogICAgfQogICAgY29uc3Qgc2VlbiA9IHt9OwogICAgY29uc3QgdmFsaWQgPSBbXTsKICAgIHN0LnJvdXRlcy5mb3JFYWNoKGZ1bmN0aW9uIChyKSB7CiAgICAgIGlmICghciB8fCAhQXJyYXkuaXNBcnJheShyLnN0b3BzKSB8fCAhci5zdG9wcy5sZW5ndGgpIHJldHVybjsKICAgICAgaWYgKCFpc0Zpbml0ZShyLnNoaXBJbmRleCkgfHwgci5zaGlwSW5kZXggPCAwIHx8IHIuc2hpcEluZGV4ID49IChzdC5zaGlwcyB8fCBbXSkubGVuZ3RoKSByZXR1cm47CiAgICAgIGlmIChzZWVuW3Iuc2hpcEluZGV4XSkgcmV0dXJuOwogICAgICBzZWVuW3Iuc2hpcEluZGV4XSA9IHRydWU7CiAgICAgIGlmICghQXJyYXkuaXNBcnJheShyLmxvZykpIHIubG9nID0gW107CiAgICAgIGlmICghQXJyYXkuaXNBcnJheShyLmVzY29ydHMpKSByLmVzY29ydHMgPSBbXTsKICAgICAgci5lc2NvcnRzID0gci5lc2NvcnRzLmZpbHRlcihmdW5jdGlvbiAoaWR4KSB7IHJldHVybiBpc0Zpbml0ZShpZHgpICYmIGlkeCA+PSAwICYmIGlkeCA8IChzdC5zaGlwcyB8fCBbXSkubGVuZ3RoOyB9KTsKICAgICAgaWYgKCFpc0Zpbml0ZShyLnByb2ZpdCkpIHIucHJvZml0ID0gMDsKICAgICAgaWYgKHIuc3RhdHVzICE9PSAnc
+/* Windward · trade routes: player-owned ships sail on their own */
+(function () {
+  'use strict';
+  const W = (window.W = window.W || {});
+  const R = {};
+
+  function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
+  function goodById(id) { return (W.Goods && W.Goods.byId) ? W.Goods.byId[id] : null; }
+
+  /* Collect every escort on a route: the route.escorts list plus ships whose stance is 'escort'
+     for this route. Duplicates are removed. */
+  function escortIndices(route, st) {
+    const out = [];
+    const seen = {};
+    function add(idx) {
+      idx = Math.floor(+idx);
+      if (!isFinite(idx) || idx < 0 || idx >= ((st && st.ships) || []).length) return;
+      if (seen[idx]) return;
+      seen[idx] = true;
+      out.push(idx);
+    }
+    if (route && Array.isArray(route.escorts)) route.escorts.forEach(add);
+    if (st && Array.isArray(st.ships)) {
+      st.ships.forEach(function (ship, idx) {
+        if (ship && ship.stance === 'escort' && isFinite(ship.escortRouteId) && route && +ship.escortRouteId === +route.id) add(idx);
+      });
+    }
+    return out;
+  }
+
+  /* Place a route's escorts in a small formation instead of on top of the trade ship.
+     While sailing they sit behind and to one side; in port they sit beside the dock. */
+  function placeEscorts(route, st, sx, sy, heading, docked) {
+    const idxs = escortIndices(route, st);
+    const h = isFinite(heading) ? heading : 0;
+    const backX = -Math.cos(h), backY = -Math.sin(h);
+    const sideX = -Math.sin(h), sideY = Math.cos(h);
+    idxs.forEach(function (idx, n) {
+      const es = st.ships[idx];
+      if (!es) return;
+      const side = (n % 2 === 0) ? -1 : 1;
+      const row = Math.floor(n / 2);
+      const lateral = (docked ? 30 : 24) + row * 18;
+      const behind = docked ? -8 : (26 + row * 18);
+      es.x = sx + backX * behind + sideX * lateral * side;
+      es.y = sy + backY * behind + sideY * lateral * side;
+      es.heading = h;
+      es.speed = 0; es.target = null; es.route = [];
+    });
+  }
+
+  /* Water path between two ports, using the same chart route finder as the player ship */
+  R.pathBetween = function (fromId, toId) {
+    const from = portById(fromId), to = portById(toId);
+    if (!from || !to) return null;
+    if (!W.Chart || typeof W.Chart.courseTo !== 'function') return null;
+    let c = null;
+    try { c = W.Chart.courseTo(to, { x: from.dock.x, y: from.dock.y, heading: from.dockAngle || 0, speed: 0, target: null, route: [] }); } catch (e) { c = null; }
+    const pts = [{ x: from.dock.x, y: from.dock.y }];
+    if (c && c.target && isFinite(c.target.x) && isFinite(c.target.y)) pts.push({ x: +c.target.x, y: +c.target.y });
+    if (c && Array.isArray(c.route)) {
+      c.route.forEach(function (p) {
+        if (p && isFinite(p.x) && isFinite(p.y)) pts.push({ x: +p.x, y: +p.y });
+      });
+    }
+    const clean = [];
+    pts.forEach(function (p) {
+      if (!clean.length || Math.hypot(clean[clean.length - 1].x - p.x, clean[clean.length - 1].y - p.y) > 0.5) clean.push(p);
+    });
+    if (clean.length < 2) clean.push({ x: to.dock.x, y: to.dock.y });
+    const cum = [0];
+    for (let i = 0; i < clean.length - 1; i++) cum.push(cum[i] + Math.hypot(clean[i + 1].x - clean[i].x, clean[i + 1].y - clean[i].y));
+    return { pts: clean, cum: cum, len: cum[cum.length - 1] || 1 };
+  };
+
+  R.buildLegPath = function (route) {
+    if (!route) return null;
+    const info = R.pathBetween(route.originPort, route.destPort);
+    if (!info) {
+      route.path = null; route.pathCum = null; route.pathLen = 0;
+      return null;
+    }
+    route.path = info.pts;
+    route.pathCum = info.cum;
+    route.pathLen = info.len;
+    return info;
+  };
+
+  R.travelTime = function (fromId, toId) {
+    const a = portById(fromId), b = portById(toId);
+    if (!a || !b) return 10;
+    if (fromId === toId) return 12;
+    const info = R.pathBetween(fromId, toId);
+    const len = info ? info.len : Math.hypot(a.dock.x - b.dock.x, a.dock.y - b.dock.y);
+    return Math.max(10, Math.round(len / 80));
+  };
+
+  R.ensureState = function (st) {
+    if (!st) return;
+    if (!Array.isArray(st.routes)) st.routes = [];
+    if (!isFinite(st._routeNextId)) {
+      let m = 0;
+      st.routes.forEach(function (r) { if (r && isFinite(r.id) && r.id > m) m = r.id; });
+      st._routeNextId = m;
+    }
+    const seen = {};
+    const valid = [];
+    st.routes.forEach(function (r) {
+      if (!r || !Array.isArray(r.stops) || !r.stops.length) return;
+      if (!isFinite(r.shipIndex) || r.shipIndex < 0 || r.shipIndex >= (st.ships || []).length) return;
+      if (seen[r.shipIndex]) return;
+      seen[r.shipIndex] = true;
+      if (!Array.isArray(r.log)) r.log = [];
+      if (!Array.isArray(r.escorts)) r.escorts = [];
+      r.escorts = r.escorts.filter(function (idx) { return isFinite(idx) && idx >= 0 && idx < (st.ships || []).length; });
+      if (!isFinite(r.profit)) r.profit = 0;
+      if (r.status !== '
