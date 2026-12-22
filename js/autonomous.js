@@ -140,6 +140,10 @@
   }
 
   function drawFollowShip(g, s, t) {
+    if (W.Render && typeof W.Render.drawVessel === 'function') {
+      W.Render.drawVessel(g, s, t, s.palette);
+      return;
+    }
     const sc = CLASS_SCALE[s.type] || 1;
     const masts = CLASS_MASTS[s.type] || 1;
     g.save();
