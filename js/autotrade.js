@@ -4,6 +4,8 @@
   const W = (window.W = window.W || {});
   const A = {};
   const RESERVE = 200;
+  const FEE = 0.15; /* Trade Office takes 15% of every route sale */
+  A.FEE = FEE;
 
   function hasOffice(st, portId) {
     return !!(W.Buildings && typeof W.Buildings.has === 'function' && W.Buildings.has(st, portId, 'trade_office'));
@@ -63,16 +65,18 @@
         return;
       }
 
+      const fee = Math.round(total * FEE);
+      const net = total - fee;
       if (W.Econ && typeof W.Econ.applySell === 'function') W.Econ.applySell(ps, sellQty);
-      st.ship.gold = (st.ship.gold || 0) + total;
-      route.profit = (route.profit || 0) + total;
-      soldTotal += total;
+      st.ship.gold = (st.ship.gold || 0) + net;
+      route.profit = (route.profit || 0) + net;
+      soldTotal += net;
       const left = qty - sellQty;
       if (left > 0) ship.cargo[gid] = left;
       else delete ship.cargo[gid];
       if (W.Ship && typeof W.Ship.recordSell === 'function') W.Ship.recordSell(ship, gid, left);
-      const profit = Math.round(total - sellQty * cost);
-      soldParts.push('sold ' + sellQty + ' ' + good.name + ' in ' + port.name + ' for ' + total + ' gold (profit ' + profit + ')');
+      const profit = Math.round(net - sellQty * cost);
+      soldParts.push('sold ' + sellQty + ' ' + good.name + ' in ' + port.name + ' for ' + net + ' gold after ' + fee + ' gold Trade Office fee (profit ' + profit + ')');
       if (left > 0) {
         keptParts.push('Kept ' + left + ' ' + good.name + ' (no profit in ' + port.name + ')');
         unsellableHeld[gid] = true;
@@ -128,7 +132,7 @@
             if (score > bestDestPrice) bestDestPrice = marginal;
           });
 
-          if (!(bestDestPrice >= buyP * 1.25)) break;
+          if (!(bestDestPrice * (1 - FEE) >= buyP * 1.25)) break;
           total += buyP;
           qty++;
         }
