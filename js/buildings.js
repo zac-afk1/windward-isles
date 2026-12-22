@@ -4,15 +4,8 @@
   const W = (window.W = window.W || {});
   const B = {};
 
+  /* The Tavern and the Shipyard are always open in every port, so they are not buildings. */
   const BUILDINGS = [
-    { id: 'tavern', name: 'Company Agent\'s Office', cost: 0, icon: '🍺',
-      desc: 'A company agent handles contracts, crew and rumors.',
-      perk: 'Free. Unlocks the Tavern button.',
-      defaultSizes: [] },
-    { id: 'shipyard', name: 'Company Shipyard', cost: 0, icon: '⚓',
-      desc: 'Buy, switch and sell ships.',
-      perk: 'Free. Unlocks the Shipyard button.',
-      defaultSizes: [] },
     { id: 'warehouse', name: 'Company Warehouse', cost: 800, icon: '📦',
       desc: 'Store extra cargo in this port.',
       perk: '+50 cargo hold per warehouse built.',

@@ -50,7 +50,8 @@
       let sellQty = 0;
       let total = 0;
       for (let k = 1; k <= qty; k++) {
-        const price = (W.Econ && typeof W.Econ.priceAt === 'function') ? W.Econ.priceAt(ps, good, ps.stock + k) : 0;
+        const price = (W.Econ && typeof W.Econ.sellUnitPrice === 'function') ? W.Econ.sellUnitPrice(ps, good, k)
+          : ((W.Econ && typeof W.Econ.priceAt === 'function') ? W.Econ.priceAt(ps, good, ps.stock + k) : 0);
         if (!(price >= threshold)) break;
         total += price;
         sellQty++;
