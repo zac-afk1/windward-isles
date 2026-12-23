@@ -6,16 +6,16 @@
 
   const CFG = {
     GRACE: 27,          /* seconds of sailing before the first pirate appears (3 game days) */
-    MAX: 6,             /* pirate ships on the chart at once */
-    MAX_GROUPS: 3,      /* pirate bands on the chart at once */
-    GROUP_MAX: 3,       /* most ships in one band */
-    SPAWN_EVERY: 9,     /* seconds between spawn checks */
-    SPAWN_MIN: 950,     /* a new pirate appears this far from the player ... */
-    SPAWN_MAX: 1900,    /* ... or this far */
+    MAX: 18,            /* pirate ships on the chart at once */
+    MAX_GROUPS: 4,      /* pirate bands on the chart at once */
+    GROUP_MAX: 6,       /* most ships in one band */
+    SPAWN_EVERY: 5,     /* seconds between spawn checks */
+    SPAWN_MIN: 1000,    /* a new pirate appears this far from the player ... */
+    SPAWN_MAX: 2100,    /* ... or this far */
     SAFE_PORT: 560,     /* pirates never chase inside this radius of a port dock */
     SIGHT: 620,         /* distance at which a pirate starts a chase */
     LOSE: 1150,         /* chase ends if the player gets this far away */
-    CATCH: 78,          /* distance that starts an encounter */
+    ENGAGE: 430,        /* distance at which a chasing band opens fire */
     CHASE_MAX: 42,      /* a chase gives up after this many seconds */
     GIVEUP_CD: 8,       /* short rest after a chase ends without a fight */
     COOLDOWN: 34,       /* seconds a pirate keeps away after an encounter */
@@ -23,7 +23,9 @@
     CREW_F: 0.95,       /* pirate crew factor */
     TURN: 1.9,          /* pirate turn rate, radians per second */
     INTERCEPT_CD: 10,   /* quiet seconds after an encounter before another can start */
-    NAMES: ['Black Gull', 'Sea Wolf', 'Night Raven', 'Iron Shark', 'Red Tide', 'Dread Corsair', 'Salt Ghost', 'Broken Oar']
+    NAMES: ['Black Gull', 'Sea Wolf', 'Night Raven', 'Iron Shark', 'Red Tide', 'Dread Corsair', 'Salt Ghost', 'Broken Oar',
+      'Black Bantam', 'Crimson Kite', 'Silver Eel', 'Storm Petrel', 'Gilded Rat', 'Salty Dagger', 'Painted Devil', 'Widow Wake',
+      'Hollow Tide', 'Scarlet Fin', 'Marrow', 'Hangman Jig', 'Blue Widow', 'Copper Snake', 'Grim Lantern', 'Ragged Crown']
   };
   P.CFG = CFG;
 
@@ -66,7 +68,7 @@
     };
   }
 
-  /* A band of 1 to 3 ships: one leader and escorts sailing close beside her */
+  /* A band of 1 to 6 ships: one leader and escorts sailing close beside her */
   function spawnGroup(st, rand, weak, size) {
     const ship = st.ship;
     let loc = null;
@@ -95,7 +97,7 @@
       let x = loc.x, y = loc.y;
       if (i > 0) {
         /* escorts take a slot beside the leader, in open water */
-        const offsets = [90, 130, 170];
+        const offsets = [80, 115, 150, 185, 220];
         for (let k = 0; k < 12; k++) {
           const a = rand() * Math.PI * 2;
           const d = offsets[i - 1] || 90;
@@ -211,7 +213,7 @@
   }
 
   P.update = function (st, dt, wind) {
-    const ev = { sighted: [], caught: null };
+    const ev = { sighted: [], engage: null };
     const ps = st.pirates;
     if (!ps) return ev;
     if (ps.coopT > 0) ps.coopT = Math.max(0, ps.coopT - dt);
@@ -229,7 +231,7 @@
       if (q.sinkT <= 0) ps.list.splice(i, 1);
     }
 
-    /* spawn a new band (1 to 3 ships) while there is room on the chart */
+    /* spawn a new band (1 to 6 ships) while there is room on the chart */
     ps.spawnT -= dt;
     const live = bands(ps);
     if (ps.spawnT <= 0 && ps.list.length < CFG.MAX && live.length < CFG.MAX_GROUPS) {
@@ -284,24 +286,32 @@
         chasing = true;
       }
       for (let i = 0; i < grp.length; i++) grp[i].hot = grp[i].state === 'chase';
-      /* the catch: the closest chasing ship reaches the player */
+      /* the fight: the closest chasing ship comes within cannon range of the player */
       if (chasing) {
         let best = null, bestD = Infinity;
         for (let i = 0; i < grp.length; i++) {
           const q = grp[i];
           if (q.state !== 'chase') continue;
           const dP = W.dist(q.x, q.y, ship.x, ship.y);
-          if (dP < CFG.CATCH && dP < bestD) { bestD = dP; best = q; }
+          if (dP < CFG.ENGAGE && dP < bestD) { bestD = dP; best = q; }
         }
-        if (best && !ev.caught) { best.hot = true; ev.caught = best; }
+        if (best && !ev.engage) { best.hot = true; ev.engage = best; }
       }
     }
-    if (ev.caught) return ev;
+    /* no popup and no pause: the fight starts at sea the moment a ship is in range */
+    if (ev.engage && !(W.game && W.game.battle)) {
+      if (W.Battle && typeof W.Battle.tryEngage === 'function') W.Battle.tryEngage(st, ev.engage);
+      return ev;
+    }
 
     for (let i = 0; i < ps.list.length; i++) {
       const q = ps.list[i];
       if (q.dead || q.state === 'battle') continue;
       steer(q, st, dt, wind, rand);
+    }
+    /* a ship of a power our Letter of Marque names as an enemy, close enough to fight */
+    if (W.Battle && typeof W.Battle.tryEngage === 'function' && !(W.game && W.game.battle)) {
+      try { W.Battle.tryEngage(st, null); } catch (e) {}
     }
     return ev;
   };
