@@ -21,14 +21,20 @@
   N.ensureState = function (st) {
     if (!st) return;
     if (!st.nations || typeof st.nations !== 'object') {
-      st.nations = { list: [], spawnT: 8, grace: 12, nextId: 0 };
+      st.nations = { list: [], spawnT: 8, grace: 12, nextId: 0, groupSeq: 0 };
     }
     const ns = st.nations;
     if (!Array.isArray(ns.list)) ns.list = [];
     if (!isFinite(ns.spawnT)) ns.spawnT = 6;
     if (!isFinite(ns.grace)) ns.grace = 10;
     if (!isFinite(ns.nextId)) ns.nextId = 0;
+    if (!isFinite(ns.groupSeq)) ns.groupSeq = 0;
   };
+
+  const CAP = 34;          /* most nation ships on the chart at once */
+  const GROUP_MAX = 6;     /* most ships in one nation fleet */
+  const CULL = 3400;       /* a nation ship this far from the player is removed */
+  const POWER = { sloop: 10, brig: 15, frigate: 21 };
 
   function pickType() { return TYPES[Math.floor(Math.random() * TYPES.length)]; }
 
@@ -116,6 +122,7 @@
     else ship = W.Ship.create(x, y, a, type);
     ship.nation = faction.id;
     ship._nationFaction = faction.id;
+    ship._fpower = POWER[type] || 12;
     ship._nationFrom = fromId;
     ship._nationTo = toId;
     ship.flag = { layout: 'plain', field: FACTION_COLORS[faction.id] || '#1f3b73', stripe: '#f4efe2', symbol: 'none', symbolColor: '#fff' };
@@ -125,7 +132,7 @@
     // path from where the ship is now, around any land in the way
     setCourse(ship, toId);
     ship.speed = 0;
-    ship.name = faction.name + ' ship';
+    ship.name = faction.name + ' ' + type;
     return ship;
   }
 
@@ -160,7 +167,21 @@
     for (let i = ns.list.length - 1; i >= 0; i--) {
       const s = ns.list[i];
       if (!s) { ns.list.splice(i, 1); continue; }
-      if (player && Math.hypot(s.x - player.x, s.y - player.y) > 2800) { ns.list.splice(i, 1); continue; }
+      if (s.dead) {
+        s.sinkT = (s.sinkT || 0) - dt;
+        if (s.sinkT <= 0) ns.list.splice(i, 1);
+        continue;
+      }
+      if (player && Math.hypot(s.x - player.x, s.y - player.y) > CULL) { ns.list.splice(i, 1); continue; }
+      if (s.state === 'battle') continue;   /* sea combat moves and fires her */
+      /* A ship of a power our Letter of Marque makes a prize: hunt the player down */
+      const foe = player && W.Factions && typeof W.Factions.isLetterFoe === 'function' && W.Factions.isLetterFoe(st, s._nationFaction);
+      if (foe) {
+        const dP = Math.hypot(player.x - s.x, player.y - s.y);
+        const safe = W.Pirates && typeof W.Pirates.inPortWater === 'function' && W.Pirates.inPortWater(st);
+        if (dP < 680 && !safe) { s._chasing = true; s.target = { x: player.x, y: player.y }; s.route = []; }
+        else if (s._chasing) { s._chasing = false; s.target = null; }
+      } else if (s._chasing) { s._chasing = false; s.target = null; }
       try { W.Ship.update(s, dt, { point: null, steer: 0 }, wind, W.World); } catch (e) {}
 
       /* Watch for a ship that pushes against a shore corner and cannot move. */
@@ -227,8 +248,8 @@
     if (ns.grace > 0) return;
     ns.spawnT -= dt;
     if (ns.spawnT > 0) return;
-    if (ns.list.length >= 18) { ns.spawnT = 4; return; }
-    ns.spawnT = 7 + Math.random() * 6;
+    if (ns.list.length >= CAP) { ns.spawnT = 3; return; }
+    ns.spawnT = 3.5 + Math.random() * 3.5;
 
     const factions = ['spain', 'england', 'france', 'netherlands', 'denmark'];
     const fid = factions[Math.floor(Math.random() * factions.length)];
@@ -238,13 +259,24 @@
     let to = pickDest(f, from);
     if (!to) return;
 
-    const groupSize = 1 + Math.floor(Math.random() * 3); // 1-3
-    for (let c = 0; c < groupSize && ns.list.length < 18; c++) {
+    /* a fleet of 1 to 6 ships leaving the same port, fanned out in a line */
+    const room = Math.min(GROUP_MAX, CAP - ns.list.length);
+    const groupSize = 1 + Math.floor(Math.random() * GROUP_MAX);
+    ns.groupSeq = (ns.groupSeq || 0) + 1;
+    const groupId = ns.groupSeq;
+    const n = Math.min(groupSize, room);
+    for (let c = 0; c < n; c++) {
       const s = makeShip(st, f, from, to);
       if (!s) continue;
-      s.x += (Math.random() - 0.5) * 50;
-      s.y += (Math.random() - 0.5) * 50;
+      const a = s.heading || 0;
+      const side = (c - (n - 1) / 2) * 74;
+      const back = c * 26;
+      s.x += Math.cos(a + Math.PI / 2) * side + Math.cos(a + Math.PI) * back;
+      s.y += Math.sin(a + Math.PI / 2) * side + Math.sin(a + Math.PI) * back;
       s.id = ++ns.nextId;
+      s.groupId = groupId;
+      s.groupSize = n;
+      s.slot = c;
       ns.list.push(s);
     }
   };
