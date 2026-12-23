@@ -38,9 +38,23 @@
 
   function pickType() { return TYPES[Math.floor(Math.random() * TYPES.length)]; }
 
+  /* ---------- living trade: ships carry goods between the towns ---------- */
+  const CARGO_MAX = { sloop: 4, brig: 6, frigate: 9 };   /* most units one ship carries on a leg */
+  const ISLE_TRADE_CHANCE = 0.22;  /* how often a port picks the player's own settlement */
+  const ISLE_ORIGIN_CHANCE = 0.16; /* how often a new fleet leaves the player's settlement */
+  const ADJ = { spain: 'Spanish', england: 'English', france: 'French', netherlands: 'Dutch', denmark: 'Danish' };
+
+  function homeIsleId(st) {
+    const h = st && st.factions && st.factions.homeIsle;
+    if (!h || !h.owned || !h.portId) return null;
+    if (!W.Ports || !W.Ports.byId || !W.Ports.byId[h.portId]) return null;
+    return h.portId;
+  }
+
   /* Pick a port to sail for. Same-faction ports first; a faction with only one port
-     sends its ships to another island instead. */
-  function pickDest(f, fromId, avoidId) {
+     sends its ships to another island instead. Now and then a ship calls at the
+     player's own settlement to trade there. */
+  function pickDest(st, f, fromId, avoidId) {
     const ports = (f && Array.isArray(f.ports)) ? f.ports : [];
     let opts = ports.filter(function (id) { return id !== fromId; });
     if (opts.length > 1 && avoidId) opts = opts.filter(function (id) { return id !== avoidId; });
@@ -48,8 +62,108 @@
       opts = W.PORTS.map(function (p) { return p && p.id ? p.id : p; }).filter(function (id) { return id && id !== fromId && id !== 'tortuga'; });
       if (opts.length > 1 && avoidId) opts = opts.filter(function (id) { return id !== avoidId; });
     }
+    const isle = homeIsleId(st);
+    if (isle && isle !== fromId && isle !== avoidId && opts.indexOf(isle) < 0 && Math.random() < ISLE_TRADE_CHANCE) {
+      opts.push(isle);
+    }
     if (!opts.length) return null;
     return opts[Math.floor(Math.random() * opts.length)];
+  }
+
+  /* A port of any flag, for a fleet setting out from the player's settlement */
+  function pickAnyDest(st, fromId) {
+    const isle = homeIsleId(st);
+    const opts = (W.PORTS || []).map(function (p) { return p && p.id ? p.id : p; }).filter(function (id) {
+      if (!id || id === fromId || id === 'tortuga' || id === isle) return false;
+      const p = W.Ports && W.Ports.byId ? W.Ports.byId[id] : null;
+      return !p || p.nation !== 'pirates';
+    });
+    if (!opts.length) return null;
+    return opts[Math.floor(Math.random() * opts.length)];
+  }
+
+  /* Choose the goods a ship should load here for the town it is bound for:
+     the best paying cargo that the home town can spare and the far town wants. */
+  function pickTrade(st, fromId, toId, maxQty, excludeGood) {
+    if (!st || !st.markets || !W.GOODS || !W.Econ) return null;
+    const fm = st.markets[fromId], tm = st.markets[toId];
+    if (!fm || !tm) return null;
+    const E = W.Econ;
+    const spread = isFinite(E.SELL_SPREAD) ? E.SELL_SPREAD : 0.10;
+    let best = null;
+    for (let i = 0; i < W.GOODS.length; i++) {
+      const g = W.GOODS[i];
+      if (excludeGood && g.id === excludeGood) continue;
+      const fp = fm[g.id], tp = tm[g.id];
+      if (!fp || !tp || !isFinite(fp.stock) || !isFinite(tp.stock)) continue;
+      /* a town that needs the goods for itself does not sell them on */
+      if (fp.role === 'demand' && fp.stock < fp.target * 0.95) continue;
+      const buy = E.priceOf(fp, g);
+      const sell = Math.round(E.priceOf(tp, g) * (1 - spread));
+      const gain = sell - buy;
+      if (gain <= 0) continue;
+      let score = gain;
+      if (tp.role === 'demand') score *= 1.35;
+      else if (tp.role === 'produce') score *= 0.35;
+      else score *= 0.8;
+      if (fp.role === 'produce') score *= 1.2;
+      /* the home town keeps enough for its own people; the far town takes only
+         what it is short of, so trader cargo fills gaps instead of flooding it */
+      const reserve = Math.max(8, fp.target * 0.6);
+      const ceiling = tp.target * (tp.role === 'demand' ? 1.12 : tp.role === 'neutral' ? 1.06 : 0.98);
+      const canTake = Math.floor((fp.stock - reserve) * 0.5);
+      const room = Math.floor(ceiling - tp.stock);
+      if (canTake < 1 || room < 1) continue;
+      if (!best || score > best.score) best = { good: g.id, score: score, qty: Math.min(maxQty, canTake, room) };
+    }
+    if (!best || best.qty < 1) return null;
+    return { good: best.good, qty: best.qty };
+  }
+
+  /* Load cargo at the port of departure. Taking stock out lifts its price a little. */
+  function loadCargo(st, ship, fromId, toId, excludeGood) {
+    ship._cargo = null;
+    if (!st || !ship || !fromId || !toId || fromId === toId) return null;
+    const maxQty = CARGO_MAX[ship.type || 'sloop'] || 4;
+    const t = pickTrade(st, fromId, toId, maxQty, excludeGood);
+    if (!t) return null;
+    const fp = st.markets[fromId][t.good];
+    fp.stock = Math.max(1, fp.stock - t.qty);
+    ship._cargo = t;
+    return t;
+  }
+
+  /* Sell cargo at the port of arrival. The extra stock eases its price a little. */
+  function unloadCargo(st, ship, atId) {
+    const c = ship._cargo;
+    ship._cargo = null;
+    if (!c || !st || !st.markets || !st.markets[atId]) return null;
+    const tp = st.markets[atId][c.good];
+    if (!tp) return null;
+    tp.stock = Math.min(tp.target * 3.0, tp.stock + c.qty);
+    return c;
+  }
+
+  function goodsName(id) {
+    return (W.Goods && W.Goods.byId && W.Goods.byId[id]) ? W.Goods.byId[id].name : id;
+  }
+
+  /* A trader called at the player's own settlement: tell the player what changed hands. */
+  function announceIsleTrade(st, ship, portId, sold, took) {
+    const port = W.Ports && W.Ports.byId ? W.Ports.byId[portId] : null;
+    if (!st || !port) return;
+    const adj = ADJ[ship._nationFaction] || 'Foreign';
+    let text = (adj === 'English' ? 'An ' : 'A ') + adj + ' ' + (ship.type || 'sloop') + ' docked at ' + port.name + '.';
+    if (sold) text += ' It sold ' + sold.qty + ' ' + String(goodsName(sold.good)).toLowerCase() + '.';
+    if (took) text += ' It loaded ' + took.qty + ' ' + String(goodsName(took.good)).toLowerCase() + '.';
+    if (!Array.isArray(st.news)) st.news = [];
+    st.news.unshift({ text: text });
+    if (st.news.length > 6) st.news.length = 6;
+    const ps = st.ship;
+    const near = ps && Math.hypot(ps.x - port.dock.x, ps.y - port.dock.y) < 1500;
+    if (near && W.UI && typeof W.UI.toast === 'function') {
+      try { W.UI.toast(text, 'news'); } catch (e) {}
+    }
   }
 
   /* Plot an open-water course from where the ship is now to a port.
@@ -133,6 +247,7 @@
     setCourse(ship, toId);
     ship.speed = 0;
     ship.name = faction.name + ' ' + type;
+    loadCargo(st, ship, fromId, toId);
     return ship;
   }
 
@@ -210,17 +325,23 @@
           }
         } else {
           const f = factionById(s._nationFaction);
-          let toId = s._nationTo;
+          const toId = s._nationTo;
           const tp = toId && W.Ports && W.Ports.byId ? W.Ports.byId[toId] : null;
           const arrived = !tp || Math.hypot(s.x - tp.dock.x, s.y - tp.dock.y) < 120;
           if (arrived) {
-            const next = pickDest(f, toId, s._nationFrom);
+            const atId = toId;
+            const sold = (atId && s._cargo) ? unloadCargo(st, s, atId) : null;
+            const next = pickDest(st, f, atId, s._nationFrom);
             if (next) {
-              if (toId) s._nationFrom = toId;
-              toId = next;
+              if (atId) s._nationFrom = atId;
+              s._nationTo = next;
+              const loaded = loadCargo(st, s, atId, next, sold ? sold.good : null);
+              if (atId && atId === homeIsleId(st)) announceIsleTrade(st, s, atId, sold, loaded);
+            } else if (atId && atId === homeIsleId(st) && sold) {
+              announceIsleTrade(st, s, atId, sold, null);
             }
           }
-          if (toId) setCourse(s, toId);
+          if (s._nationTo) setCourse(s, s._nationTo);
         }
       }
       if (s.target && (s._navT || 0) > 1.5) {
@@ -256,7 +377,14 @@
     const f = factionById(fid);
     if (!f || !Array.isArray(f.ports) || !f.ports.length) return;
     let from = f.ports[Math.floor(Math.random() * f.ports.length)];
-    let to = pickDest(f, from);
+    let to;
+    const isleFrom = homeIsleId(st);
+    if (isleFrom && Math.random() < ISLE_ORIGIN_CHANCE) {
+      from = isleFrom;
+      to = pickAnyDest(st, from);
+    } else {
+      to = pickDest(st, f, from);
+    }
     if (!to) return;
 
     /* a fleet of 1 to 6 ships leaving the same port, fanned out in a line */
