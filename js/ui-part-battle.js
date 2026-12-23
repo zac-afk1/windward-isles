@@ -14,7 +14,23 @@
       + '.bb-mini{display:flex;align-items:center;gap:6px;font-size:11px}'
       + '.bb-mini span{flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
       + '.bb-mini .bb-bar{flex:1 1 auto;height:8px}'
-      + '.bb-mini em{flex:0 0 52px;text-align:right;font-style:normal}';
+      + '.bb-mini em{flex:0 0 52px;text-align:right;font-style:normal}'
+      /* while a fight is on, keep the sea clear: one thin bar under the fight, clutter hidden */
+      + 'body.in-battle #hint-bar,body.in-battle #story-pill,body.in-battle #minimap,body.in-battle #battle-bar .bb-hint{display:none !important}'
+      + 'body.in-battle #toast{top:calc(128px + env(safe-area-inset-top,0px)) !important;bottom:auto !important}'
+      + 'body.in-battle #battle-bar{left:6px;right:6px;bottom:calc(66px + env(safe-area-inset-bottom,0px)) !important;transform:none;width:auto;'
+      + 'padding:6px 8px;gap:4px 8px;border-radius:12px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"head acts" "bars bars" "extra extra";align-items:center}'
+      + 'body.in-battle #battle-bar .bb-head{grid-area:head;font-size:12px;min-width:0}'
+      + 'body.in-battle #battle-bar .bb-head b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + 'body.in-battle #battle-bar .bb-bars{grid-area:bars;gap:8px}'
+      + 'body.in-battle #battle-bar .bb-side{font-size:10px;gap:2px}'
+      + 'body.in-battle #battle-bar .bb-bar{height:8px}'
+      + 'body.in-battle #battle-bar .bb-actions{grid-area:acts;gap:6px}'
+      + 'body.in-battle #battle-bar .bb-actions .btn{min-height:34px;padding:6px 11px;font-size:12.5px}'
+      + 'body.in-battle #battle-bar .bb-extra{grid-area:extra;flex-direction:row;flex-wrap:wrap;gap:4px;max-height:none;overflow:visible;margin-top:0}'
+      + 'body.in-battle #battle-bar .bb-mini{flex:0 0 auto;gap:0}'
+      + 'body.in-battle #battle-bar .bb-mini span,body.in-battle #battle-bar .bb-mini em{display:none}'
+      + 'body.in-battle #battle-bar .bb-mini .bb-bar{flex:0 0 52px;height:8px}';
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -54,6 +70,7 @@
     if (last.battle !== active) {
       last.battle = active;
       bar.classList.toggle('hidden', !active);
+      if (document.body) document.body.classList.toggle('in-battle', active);
       if (!active) { last.fireState = ''; last.hint = ''; last.extra = ''; }
     }
     if (!active) return;
