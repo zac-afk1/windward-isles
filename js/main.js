@@ -38,6 +38,8 @@
       day: 0, clock: 0,
       wind: { dir: W.windDir(0) },
       news: [],
+      loot: [],
+      _lootSeq: 0,
       known: {},
       visitedPorts: ['port_royal'],
       unlockedShips: { sloop: true },
@@ -153,6 +155,35 @@
     st.contracts = W.Contracts.create();
     W.Contracts.load(st, d.contracts);
     W.SeaMap.loadState(st, d);
+
+    /* floating salvage left from a fight: restore it until it ages out */
+    st.loot = [];
+    st._lootSeq = 0;
+    if (Array.isArray(d.loot)) {
+      const life0 = (W.Battle && W.Battle.LOOT) ? W.Battle.LOOT.LIFE : 240;
+      d.loot.forEach(function (q) {
+        if (!q || !isFinite(q.x) || !isFinite(q.y) || !q.cargo) return;
+        const cargo = {};
+        let any = false;
+        for (const gid in q.cargo) {
+          const n = Math.floor(+q.cargo[gid] || 0);
+          if (W.Goods.byId[gid] && n > 0) { cargo[gid] = n; any = true; }
+        }
+        if (!any) return;
+        let id = Math.floor(+q.id || 0);
+        if (id < 1) { st._lootSeq += 1; id = st._lootSeq; }
+        else if (id > st._lootSeq) st._lootSeq = id;
+        const t = Math.max(0, +q.t || 0);
+        const life = (isFinite(q.life) && +q.life > 0) ? +q.life : life0;
+        if (t >= life) return;
+        st.loot.push({
+          id: id,
+          x: W.clamp(+q.x, 0, W.WORLD.w), y: W.clamp(+q.y, 0, W.WORLD.h),
+          cargo: cargo, t: t, life: life
+        });
+      });
+    }
+    if (isFinite(d.lootSeq) && +d.lootSeq > st._lootSeq) st._lootSeq = Math.floor(+d.lootSeq);
 
     /* visited ports */
     st.visitedPorts = [];
