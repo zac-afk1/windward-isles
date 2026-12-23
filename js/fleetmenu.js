@@ -179,6 +179,22 @@
         F.render();
         return;
       }
+      if (act === 'follow') {
+        sfx('click');
+        const G = game(); const st = G && G.state;
+        const ship = st && st.ships ? st.ships[idx] : null;
+        if (!ship || !W.Autonomous || !st) { sfx('deny'); return; }
+        if (ship.stance === 'follow') {
+          W.Autonomous.clearStance(ship);
+          if (W.UI && W.UI.toast) W.UI.toast(ship.name + ' stops sailing with you.', 'ok');
+        } else {
+          W.Autonomous.setStance(ship, 'follow', 0);
+          if (W.UI && W.UI.toast) W.UI.toast(ship.name + ' will sail with you.', 'ok');
+        }
+        saveGame();
+        F.render();
+        return;
+      }
       if (act === 'upgrade') {
         sfx('click');
         const G = game(); const st = G && G.state;
@@ -283,7 +299,7 @@
           h += '</select>';
           h += '<button class="btn small primary" data-act="assign" data-idx="' + sh.index + '"' + (routes.length ? '' : ' disabled') + '>Assign</button>';
         }
-        if (!sh.onRoute && (sh.strength || 0) > 0) {
+        if (!sh.onRoute && !sh.active && (sh.strength || 0) > 0) {
           const guns = (W.Upgrades && W.Upgrades.guns) ? W.Upgrades.guns(st.ships[sh.index]) : 0;
           if (guns > 0) {
             h += '<div class="fleet-stance">';
@@ -304,6 +320,11 @@
           }
         }
         if (!sh.active && !onRoute) {
+          const isEscort = !!(W.Routes && typeof W.Routes.isEscort === 'function' && W.Routes.isEscort(st, sh.index));
+          if (!isEscort) {
+            const following = sh.stance === 'follow';
+            h += '<button class="btn small ' + (following ? 'ghost' : '') + '" data-act="follow" data-idx="' + sh.index + '">' + (following ? 'Stop sailing with me' : 'Sail with me') + '</button>';
+          }
           h += '<button class="btn small primary" data-act="switch" data-idx="' + sh.index + '">Sail this ship</button>';
         }
         if (!sh.active && st.ships.length > 1) {
