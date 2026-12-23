@@ -51,7 +51,8 @@
       charters: null,
       company: null,
       factions: null,
-      characters: null
+      characters: null,
+      story: null
     };
     if (W.Ships) W.Ships.ensureState(st);
     if (W.Buildings) { W.Buildings.ensureState(st); W.Buildings.applyDefaults(st); W.Buildings.sync(st); }
@@ -203,6 +204,10 @@
       W.Characters.loadCharacters(st, d.characters);
       W.Characters.ensureState(st);
     }
+    if (W.Story) {
+      W.Story.loadStory(st, d.story);
+      W.Story.ensureState(st);
+    }
 
     /* pirates: restore from the save, or give a short grace period to older saves */
     const ps = st.pirates;
@@ -240,6 +245,7 @@
 
   function finishNewVoyage(data) {
     if (W.Company && data) W.Company.applyCreation(G.state, data);
+    if (W.Story) { G.state.story = null; W.Story.ensureState(G.state); }
     if (W.CompanyCreator && typeof W.CompanyCreator.close === 'function') W.CompanyCreator.close();
     const ms = document.getElementById('main-menu-screen');
     if (ms) ms.classList.add('hidden');
