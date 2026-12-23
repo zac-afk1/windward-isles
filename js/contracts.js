@@ -18,7 +18,7 @@
   C.CFG = CFG;
 
   C.create = function () {
-    return { nextId: 1, done: 0, homePaid: 0, offers: {}, active: [] };
+    return { nextId: 1, done: 0, homePaid: 0, easyTaken: false, offers: {}, active: [] };
   };
 
   function homePortOf(st) {
@@ -69,11 +69,12 @@
     const qty = Math.max(3, Math.round(target / good.base));
     const dist = W.dist(port.x, port.y, to.x, to.y);
     const bonus = !!(portId === homePortOf(st) && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS);
-    let reward = Math.round(qty * good.base * CFG.PAY + dist * CFG.DIST_PAY + 25);
-    if (bonus) reward = Math.round(reward * (1 + CFG.HOME_BONUS));
+    const baseReward = Math.round(qty * good.base * CFG.PAY + dist * CFG.DIST_PAY + 25);
+    const reward = bonus ? Math.round(baseReward * (1 + CFG.HOME_BONUS)) : baseReward;
     const days = 5 + Math.ceil(dist / 650);
     return {
       id: c.nextId++, from: portId, to: to.id, good: gid, qty: qty, reward: reward,
+      baseReward: baseReward,
       days: days, madeDay: Math.floor(st.day), deadline: null,
       bonus: bonus, easy: !!opts.easy
     };
@@ -87,16 +88,25 @@
       if (!Array.isArray(c.offers[p.id])) c.offers[p.id] = [];
       while (c.offers[p.id].length < CFG.OFFERS) c.offers[p.id].push(C.genOffer(st, p.id));
     });
-    /* home port always has one easy first offer while the welcome bonus lasts */
+    /* home port offers show the welcome bonus while it lasts */
     const home = homePortOf(st);
-    if (home && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS) {
+    if (home) {
+      const bonusNow = (c.homePaid || 0) < CFG.HOME_BONUS_JOBS;
       const board = c.offers[home];
-      const hasEasy = board.some(function (o) { return o && o.easy; });
-      if (!hasEasy) {
-        const slot = board.findIndex(function (o) { return o && !o.accepted; });
-        const easy = C.genOffer(st, home, undefined, { easy: true });
-        if (slot >= 0) board[slot] = easy;
-        else board.push(easy);
+      board.forEach(function (o) {
+        if (!o) return;
+        if (!isFinite(o.baseReward)) o.baseReward = o.bonus ? Math.round(o.reward / (1 + CFG.HOME_BONUS)) : o.reward;
+        o.bonus = bonusNow;
+        o.reward = bonusNow ? Math.round(o.baseReward * (1 + CFG.HOME_BONUS)) : o.baseReward;
+      });
+      /* home port has one easy first offer until it is taken */
+      if (bonusNow && !c.easyTaken) {
+        const hasEasy = board.some(function (o) { return o && o.easy; });
+        if (!hasEasy) {
+          const easy = C.genOffer(st, home, undefined, { easy: true });
+          board.unshift(easy);
+          while (board.length > CFG.OFFERS) board.pop();
+        }
       }
     }
   };
@@ -118,6 +128,7 @@
     for (let i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
     if (idx < 0) return { ok: false, msg: 'That contract is no longer on the tavern board.' };
     const offer = list.splice(idx, 1)[0];
+    if (offer.easy) c.easyTaken = true;
     offer.deadline = Math.floor(st.day) + offer.days;
     c.active.push(offer);
     list.push(C.genOffer(st, portId));
@@ -204,6 +215,7 @@
       to: n.to, good: n.good, qty: qty, reward: reward,
       days: Math.max(1, Math.min(30, Math.floor(+n.days || 6))),
       madeDay: Math.max(0, Math.floor(+n.madeDay || 0)), deadline: null,
+      baseReward: isFinite(+n.baseReward) && +n.baseReward > 0 ? Math.floor(+n.baseReward) : reward,
       bonus: !!n.bonus,
       easy: !!n.easy,
       characterQuest: !!n.characterQuest,
@@ -218,6 +230,7 @@
     if (raw && typeof raw === 'object') {
       c.done = Math.max(0, Math.floor(+raw.done || 0));
       c.homePaid = Math.max(0, Math.floor(+raw.homePaid || 0));
+      c.easyTaken = !!raw.easyTaken;
       c.nextId = Math.max(1, Math.floor(+raw.nextId || 1));
       c.active = [];
       let maxId = 0;
