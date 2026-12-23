@@ -493,11 +493,11 @@
       + '<div class="isle-specs" id="isle-specs"></div>'
       + '<div class="isle-foot"><button class="btn ghost" id="isle-cancel" type="button">Cancel</button><button class="btn primary" id="isle-found" type="button">Found settlement</button></div>'
       + '</div>';
-    (document.getElementById('app') || document.body).appendChild(scr);
+    document.body.appendChild(scr);
     if (!document.getElementById('isle-style')) {
       const style = document.createElement('style');
       style.id = 'isle-style';
-      style.textContent = '#isle-screen{z-index:400}'
+      style.textContent = '#isle-screen{position:fixed;z-index:400}'
         + '.isle-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:88vh;overflow:auto;padding:16px 15px;border-radius:14px}'
         + '.isle-panel h2{margin:0 0 6px;font-size:1.15rem}'
         + '.isle-note{margin:0 0 10px;font-size:.84rem;line-height:1.38;opacity:.9}'
