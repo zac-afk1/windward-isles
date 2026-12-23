@@ -21,6 +21,7 @@
       + 'body.in-battle #battle-bar{left:6px;right:6px;bottom:calc(66px + env(safe-area-inset-bottom,0px)) !important;transform:none;width:auto;'
       + 'padding:6px 8px;gap:4px 8px;border-radius:12px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"head acts" "bars bars" "extra extra";align-items:center}'
       + 'body.in-battle #battle-bar .bb-head{grid-area:head;font-size:12px;min-width:0}'
+      + 'body.in-battle #battle-bar .bb-tag{display:none}'
       + 'body.in-battle #battle-bar .bb-head b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + 'body.in-battle #battle-bar .bb-bars{grid-area:bars;gap:8px}'
       + 'body.in-battle #battle-bar .bb-side{font-size:10px;gap:2px}'
