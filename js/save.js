@@ -41,6 +41,7 @@
       const data = {
         v: 1,
         slot: slot,
+        world: { w: W.WORLD.w, h: W.WORLD.h },
         savedAt: Date.now(),
         ship: {
           x: s.x, y: s.y, heading: s.heading, sail: s.sail,
@@ -95,6 +96,17 @@
       if (!raw) return null;
       const d = JSON.parse(raw);
       if (!d || d.v !== 1 || !d.ship) return null;
+      /* the chart grew: move an old save's positions onto the new chart */
+      const ow = (d.world && +d.world.w) || 5200, oh = (d.world && +d.world.h) || 3600;
+      if (ow !== W.WORLD.w || oh !== W.WORLD.h) {
+        const fx = W.WORLD.w / ow, fy = W.WORLD.h / oh;
+        const sc = function (o) { if (o && isFinite(o.x) && isFinite(o.y)) { o.x *= fx; o.y *= fy; } };
+        sc(d.ship);
+        if (Array.isArray(d.ships)) d.ships.forEach(sc);
+        if (d.pirates && Array.isArray(d.pirates.list)) d.pirates.list.forEach(sc);
+        if (d.mark) sc(d.mark);
+        d.world = { w: W.WORLD.w, h: W.WORLD.h };
+      }
       return d;
     } catch (e) {
       return null;

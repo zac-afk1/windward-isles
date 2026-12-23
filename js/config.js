@@ -4,14 +4,14 @@
   const W = (window.W = window.W || {});
 
   W.VERSION = '1.0.0';
-  W.WORLD = { w: 5200, h: 3600 };
+  W.WORLD = { w: 7000, h: 4860 };
   W.START_GOLD = 1000;
   W.CARGO_CAP = 80;
   W.START_CREW = 20;
   W.MAX_CREW = 40;
   W.CREW_COST = 14;
   W.REPAIR_COST = 2;
-  W.DAY_SECONDS = 9;
+  W.DAY_SECONDS = 12;
   W.TRADE_RADIUS = 78;
   W.SAVE_KEY = 'windward.save.v1';
   W.SAVE_SLOTS = 3;
