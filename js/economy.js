@@ -9,8 +9,8 @@
   const NOISE = 0.03;        /* daily random wobble */
 
   const ROLES = {
-    produce: { target: 190, mult: 0.64 },
-    demand: { target: 48, mult: 1.36 },
+    produce: { target: 190, mult: 0.78 },
+    demand: { target: 48, mult: 1.18 },
     neutral: { target: 105, mult: 1.0 }
   };
   const SIZE_FACTOR = { small: 0.6, mid: 1.0, major: 1.5 };
@@ -78,7 +78,8 @@
           if (!isFinite(ps.need)) ps.need = E.dailyNeed(p, g.id);
           if (ps.role !== 'produce' && ps.role !== 'demand' && ps.role !== 'neutral') ps.role = E.roleOf(p, g.id);
           if (!isFinite(ps.target)) { const r = ROLES[ps.role || 'neutral']; ps.target = r.target; }
-          if (!isFinite(ps.mult)) { const r = ROLES[ps.role || 'neutral']; ps.mult = r.mult; }
+          /* always use the current balance numbers so older saves pick up rebalances */
+          { const r = ROLES[ps.role || 'neutral']; ps.mult = r.mult; }
           if (!isFinite(ps.stock)) ps.stock = ps.target || 100;
           ps.stock = W.clamp(ps.stock, 1, (ps.target || 100) * 3.2);
           if (!Array.isArray(ps.history)) ps.history = [];
@@ -118,7 +119,7 @@
 
   /* Selling: the town buys for a little less than the listed price.
      This small spread stops a same-port buy-and-sell from being free. */
-  const SELL_SPREAD = 0.05;
+  const SELL_SPREAD = 0.10;
   E.SELL_SPREAD = SELL_SPREAD;
   E.sellUnitPrice = function (ps, good, k) {
     return Math.max(1, Math.round(E.priceAt(ps, good, ps.stock + k) * (1 - SELL_SPREAD)));
