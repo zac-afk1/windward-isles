@@ -226,47 +226,7 @@
   }
   patchRender();
 
-  /* ---------- Fleet screen: a "Sail with me" button on each warship ---------- */
-
-  function addFollowButtons() {
-    const body = document.getElementById('fleet-body');
-    if (!body) return;
-    const stances = body.querySelectorAll('.fleet-stance');
-    for (let i = 0; i < stances.length; i++) {
-      const box = stances[i];
-      if (box.querySelector('[data-follow-idx]')) continue;
-      const ref = box.querySelector('button[data-idx]');
-      if (!ref) continue;
-      const idx = ref.getAttribute('data-idx');
-      const btn = document.createElement('button');
-      btn.className = 'btn small ghost';
-      btn.type = 'button';
-      btn.setAttribute('data-follow-idx', idx);
-      btn.textContent = 'Sail with me';
-      box.appendChild(btn);
-    }
-  }
-
-  function bootFollowUi() {
-    document.addEventListener('click', function (e) {
-      const btn = e.target && e.target.closest ? e.target.closest('[data-follow-idx]') : null;
-      if (!btn) return;
-      const G = W.game;
-      const st = G && G.state;
-      const idx = +btn.getAttribute('data-follow-idx');
-      const ship = st && st.ships ? st.ships[idx] : null;
-      if (!ship) return;
-      try { if (W.Audio && W.Audio.play) W.Audio.play('click'); } catch (err) {}
-      A.setStance(ship, 'follow', 0);
-      try { if (W.Save && W.Save.save && st) W.Save.save(st); } catch (err) {}
-      if (W.UI && W.UI.toast) W.UI.toast(ship.name + ' will sail with you.', 'ok');
-      if (W.FleetMenu && typeof W.FleetMenu.render === 'function') W.FleetMenu.render();
-    });
-    /* keep the button present whenever the fleet screen redraws */
-    setInterval(addFollowButtons, 300);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootFollowUi);
-  else bootFollowUi();
+  /* The Fleet screen draws its own "Sail with me" button in fleetmenu.js, so no page patching is needed here. */
 
   W.Autonomous = A;
 })();
