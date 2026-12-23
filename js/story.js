@@ -67,7 +67,7 @@
     const steps = [];
     steps.push({
       kind: 'intro', title: 'A New Company', reward: 0,
-      text: govName + ', ' + govTitle + ' of ' + homeName + ', has work for a new company. "' + homeName + ' is short of stores, and our friends in ' + portName(d1.id) + ' are waiting. Carry them ' + qty1 + ' ' + goodName(g1) + ' and I will pay you ' + W.fmt(reward1) + ' gold."',
+      text: govName + ', ' + govTitle + ', has work for a new company. "' + homeName + ' is short of stores, and our friends in ' + portName(d1.id) + ' are waiting. Carry them ' + qty1 + ' ' + goodName(g1) + ' and I will pay you ' + W.fmt(reward1) + ' gold."',
       goal: 'Talk to the Governor and begin.'
     });
     steps.push({
