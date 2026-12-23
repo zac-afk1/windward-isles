@@ -217,7 +217,9 @@
     W.Render.shake(0.3);
     if (b) b.eShots++;
     const df = W.Upgrades.damageFactor(ship);
-    const dmg = Math.max(2, Math.round((4 + (p.power || 12) * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist)));
+    /* many ships firing at once: each shot does less, so a fleet fight is hard but not instant */
+    const crowd = W.clamp(2.2 / Math.max(1, aliveEnemies(b).length), 0.3, 1);
+    const dmg = Math.max(2, Math.round((4 + (p.power || 12) * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist) * crowd));
     const before = ship.hull;
     ship.hull = Math.max(8, ship.hull - dmg);
     W.Audio.play('thud');
