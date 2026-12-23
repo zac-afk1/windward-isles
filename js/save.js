@@ -61,6 +61,7 @@
         company: (W.Company && W.Company.saveCompany) ? W.Company.saveCompany(st) : (st.company || null),
         factions: (W.Factions && W.Factions.saveFactions) ? W.Factions.saveFactions(st) : (st.factions || null),
         characters: (W.Characters && W.Characters.saveCharacters) ? W.Characters.saveCharacters(st) : (st.characters || null),
+        story: (W.Story && W.Story.saveStory) ? W.Story.saveStory(st) : (st.story || null),
         day: st.day,
         clock: st.clock,
         markets: st.markets,
@@ -69,7 +70,7 @@
         fog: W.Fog.save(st),
         mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y) } : null,
         contracts: st.contracts ? {
-          nextId: st.contracts.nextId, done: st.contracts.done,
+          nextId: st.contracts.nextId, done: st.contracts.done, homePaid: st.contracts.homePaid || 0,
           active: st.contracts.active, offers: st.contracts.offers
         } : null,
         pirates: st.pirates ? {
