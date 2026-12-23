@@ -175,13 +175,26 @@
     const left = have - ct.qty;
     if (left > 0) st.ship.cargo[ct.good] = left;
     else { delete st.ship.cargo[ct.good]; W.Ship.recordSell(st.ship, ct.good, 0); }
-    st.ship.gold += ct.reward;
+    /* the delivered goods are also sold at this port's market price */
+    let sale = 0;
+    const pm = st.markets && st.markets[to.id];
+    if (pm && pm[ct.good] && W.Econ && typeof W.Econ.quoteSell === 'function') {
+      const ps = pm[ct.good];
+      sale = W.Econ.quoteSell(ps, good, ct.qty);
+      const fsell = (W.Factions && typeof W.Factions.sellMult === 'function') ? W.Factions.sellMult(st, to.id) : 1;
+      if (fsell !== 1) sale = Math.round(sale * fsell);
+      W.Econ.applySell(ps, ct.qty);
+      if (typeof W.Econ.notePrices === 'function') W.Econ.notePrices(st, to.id);
+    }
+    st.ship.gold += ct.reward + sale;
     c.active.splice(idx, 1);
     c.done = (c.done || 0) + 1;
     if (ct.from === homePortOf(st) && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS) c.homePaid = (c.homePaid || 0) + 1;
     return {
-      ok: true, contract: ct, reward: ct.reward,
-      msg: 'Contract complete! Delivered ' + ct.qty + ' ' + good.name + ' to ' + to.name + ' and earned ' + W.fmt(ct.reward) + ' gold.'
+      ok: true, contract: ct, reward: ct.reward, sale: sale,
+      msg: sale > 0
+        ? 'Contract complete! Sold ' + ct.qty + ' ' + good.name + ' in ' + to.name + ' for ' + W.fmt(sale) + ' gold and earned the ' + W.fmt(ct.reward) + ' gold reward.'
+        : 'Contract complete! Delivered ' + ct.qty + ' ' + good.name + ' to ' + to.name + ' and earned ' + W.fmt(ct.reward) + ' gold.'
     };
   };
 
