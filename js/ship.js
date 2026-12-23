@@ -158,7 +158,7 @@
         ship.speed *= 0.88;
       } else {
         ev.hit = true;
-        ship.target = null;
+        /* keep the course set: the ship turns and slides free instead of stopping dead */
         ship.speed *= 0.3;
         const shore2 = (typeof world.nearestShore === 'function') ? world.nearestShore(ship.x, ship.y) : null;
         if (shore2) {
