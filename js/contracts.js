@@ -9,17 +9,25 @@
     OFFER_DAYS: 4,    /* old offers leave the board after this many days */
     MIN_VALUE: 380,   /* cargo value in base gold of a job ... */
     MAX_VALUE: 760,   /* ... between these two */
-    PAY: 1.38,        /* reward = cargo base value * PAY + distance pay */
-    DIST_PAY: 0.05
+    PAY: 1.50,        /* reward = cargo base value * PAY + distance pay */
+    DIST_PAY: 0.05,
+    HOME_BONUS: 0.20, /* first jobs from the home port pay extra */
+    HOME_BONUS_JOBS: 3,
+    EASY_VALUE: 300   /* target cargo value of the easy first offer at home */
   };
   C.CFG = CFG;
 
   C.create = function () {
-    return { nextId: 1, done: 0, offers: {}, active: [] };
+    return { nextId: 1, done: 0, homePaid: 0, offers: {}, active: [] };
   };
 
-  C.genOffer = function (st, portId, rand) {
+  function homePortOf(st) {
+    return (st && st.company && st.company.homePort && W.Ports.byId[st.company.homePort]) ? st.company.homePort : null;
+  }
+
+  C.genOffer = function (st, portId, rand, opts) {
     rand = rand || Math.random;
+    opts = opts || {};
     const c = st.contracts;
     const port = W.Ports.byId[portId];
     /* the goods are made at this port, and some other port wants them */
@@ -27,38 +35,70 @@
       return W.PORTS.some(function (p) { return p.id !== portId && p.demands.indexOf(gid) >= 0; });
     });
     if (!goods.length) goods = port.produces.slice();
+    if (!goods.length) goods = W.GOODS.map(function (g) { return g.id; });
     /* avoid two jobs at this port with the same goods and the same destination */
     const board = (c.offers && c.offers[portId]) || [];
     let gid = null, to = null;
-    for (let tryN = 0; tryN < 10; tryN++) {
-      const g = goods[Math.floor(rand() * goods.length)];
-      let dests = W.PORTS.filter(function (p) { return p.id !== portId && p.demands.indexOf(g) >= 0; });
-      if (!dests.length) dests = W.PORTS.filter(function (p) { return p.id !== portId; });
-      const d = dests[Math.floor(rand() * dests.length)];
-      gid = g; to = d;
-      const dup = board.some(function (o) { return o.good === g && o.to === d.id; })
-        || c.active.some(function (a) { return a.from === portId && a.good === g && a.to === d.id; });
-      if (!dup) break;
+    if (opts.easy) {
+      /* short beginner run: nearest demanding port, small load */
+      let best = null;
+      goods.forEach(function (g) {
+        let dests = W.PORTS.filter(function (p) { return p.id !== portId && p.demands.indexOf(g) >= 0; });
+        if (!dests.length) dests = W.PORTS.filter(function (p) { return p.id !== portId; });
+        dests.forEach(function (d) {
+          const dist = W.dist(port.x, port.y, d.x, d.y);
+          if (!best || dist < best.dist) best = { g: g, d: d, dist: dist };
+        });
+      });
+      if (best) { gid = best.g; to = best.d; }
+    }
+    if (!gid) {
+      for (let tryN = 0; tryN < 10; tryN++) {
+        const g = goods[Math.floor(rand() * goods.length)];
+        let dests = W.PORTS.filter(function (p) { return p.id !== portId && p.demands.indexOf(g) >= 0; });
+        if (!dests.length) dests = W.PORTS.filter(function (p) { return p.id !== portId; });
+        const d = dests[Math.floor(rand() * dests.length)];
+        gid = g; to = d;
+        const dup = board.some(function (o) { return o.good === g && o.to === d.id; })
+          || c.active.some(function (a) { return a.from === portId && a.good === g && a.to === d.id; });
+        if (!dup) break;
+      }
     }
     const good = W.Goods.byId[gid];
-    const target = CFG.MIN_VALUE + rand() * (CFG.MAX_VALUE - CFG.MIN_VALUE);
+    const target = opts.easy ? CFG.EASY_VALUE : (CFG.MIN_VALUE + rand() * (CFG.MAX_VALUE - CFG.MIN_VALUE));
     const qty = Math.max(3, Math.round(target / good.base));
     const dist = W.dist(port.x, port.y, to.x, to.y);
-    const reward = Math.round(qty * good.base * CFG.PAY + dist * CFG.DIST_PAY + 25);
+    const bonus = !!(portId === homePortOf(st) && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS);
+    let reward = Math.round(qty * good.base * CFG.PAY + dist * CFG.DIST_PAY + 25);
+    if (bonus) reward = Math.round(reward * (1 + CFG.HOME_BONUS));
     const days = 5 + Math.ceil(dist / 650);
     return {
       id: c.nextId++, from: portId, to: to.id, good: gid, qty: qty, reward: reward,
-      days: days, madeDay: Math.floor(st.day), deadline: null
+      days: days, madeDay: Math.floor(st.day), deadline: null,
+      bonus: bonus, easy: !!opts.easy
     };
   };
 
   C.ensureOffers = function (st) {
     const c = st.contracts;
     if (!c.offers) c.offers = {};
+    if (!isFinite(c.homePaid)) c.homePaid = 0;
     W.PORTS.forEach(function (p) {
       if (!Array.isArray(c.offers[p.id])) c.offers[p.id] = [];
       while (c.offers[p.id].length < CFG.OFFERS) c.offers[p.id].push(C.genOffer(st, p.id));
     });
+    /* home port always has one easy first offer while the welcome bonus lasts */
+    const home = homePortOf(st);
+    if (home && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS) {
+      const board = c.offers[home];
+      const hasEasy = board.some(function (o) { return o && o.easy; });
+      if (!hasEasy) {
+        const slot = board.findIndex(function (o) { return o && !o.accepted; });
+        const easy = C.genOffer(st, home, undefined, { easy: true });
+        if (slot >= 0) board[slot] = easy;
+        else board.push(easy);
+      }
+    }
   };
 
   C.offersAt = function (st, portId) {
@@ -127,6 +167,7 @@
     st.ship.gold += ct.reward;
     c.active.splice(idx, 1);
     c.done = (c.done || 0) + 1;
+    if (ct.from === homePortOf(st) && (c.homePaid || 0) < CFG.HOME_BONUS_JOBS) c.homePaid = (c.homePaid || 0) + 1;
     return {
       ok: true, contract: ct, reward: ct.reward,
       msg: 'Contract complete! Delivered ' + ct.qty + ' ' + good.name + ' to ' + to.name + ' and earned ' + W.fmt(ct.reward) + ' gold.'
@@ -163,6 +204,8 @@
       to: n.to, good: n.good, qty: qty, reward: reward,
       days: Math.max(1, Math.min(30, Math.floor(+n.days || 6))),
       madeDay: Math.max(0, Math.floor(+n.madeDay || 0)), deadline: null,
+      bonus: !!n.bonus,
+      easy: !!n.easy,
       characterQuest: !!n.characterQuest,
       giverPort: (n.giverPort && W.Ports.byId[n.giverPort]) ? n.giverPort : null,
       questIndex: isFinite(n.questIndex) ? Math.max(0, Math.floor(+n.questIndex)) : 0,
@@ -174,6 +217,7 @@
     const c = st.contracts;
     if (raw && typeof raw === 'object') {
       c.done = Math.max(0, Math.floor(+raw.done || 0));
+      c.homePaid = Math.max(0, Math.floor(+raw.homePaid || 0));
       c.nextId = Math.max(1, Math.floor(+raw.nextId || 1));
       c.active = [];
       let maxId = 0;
