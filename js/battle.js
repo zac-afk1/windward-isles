@@ -137,8 +137,15 @@
         }
       }
       if (got.length) {
+        const leftover = !!(it.cargo && Object.keys(it.cargo).length);
+        const fullNow = W.Ship.cargoFree(ship) <= 0;
         if (W.Audio && W.Audio.play) W.Audio.play('buy');
-        if (B.cb.toast) B.cb.toast('Salvage from the wreck: ' + got.join(', ') + '.', 'ok', 3200);
+        if (leftover && fullNow) {
+          it._fullTold = true;
+          if (B.cb.toast) B.cb.toast('Salvage from the wreck: ' + got.join(', ') + '. Your cargo hold is now full.', 'ok', 3400);
+        } else if (B.cb.toast) {
+          B.cb.toast('Salvage from the wreck: ' + got.join(', ') + '.', 'ok', 3200);
+        }
       } else if (!it._fullTold) {
         it._fullTold = true;
         if (B.cb.toast) B.cb.toast('Your cargo hold is full. Sail away and come back for the salvage.', 'warn', 3000);
@@ -348,7 +355,8 @@
     if (B.cb.toast) {
       const kind = (b.prize && b.loot) ? 'Loot and prize money' : (b.prize ? 'Prize money' : 'Loot');
       const many = total > 1 ? (total + ' ships sunk') : ('You sank the ' + p.name);
-      B.cb.toast('Battle won! ' + many + '. ' + kind + ': +' + W.fmt(gold) + ' gold.', 'ok', 4200);
+      const floats = (Array.isArray(st.loot) && st.loot.length) ? ' Cargo floats on the water. Sail over it to haul it in.' : '';
+      B.cb.toast('Battle won! ' + many + '. ' + kind + ': +' + W.fmt(gold) + ' gold.' + floats, 'ok', floats ? 5200 : 4200);
     }
   }
 
