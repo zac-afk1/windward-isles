@@ -152,8 +152,23 @@
     const left = have - step.qty;
     if (left > 0) st.ship.cargo[step.good] = left;
     else { delete st.ship.cargo[step.good]; if (W.Ship && W.Ship.recordSell) W.Ship.recordSell(st.ship, step.good, 0); }
+    /* the delivered goods are also sold at this port's market price */
+    let sale = 0;
+    const pm = st.markets && st.markets[port.id];
+    if (pm && pm[step.good] && W.Econ && typeof W.Econ.quoteSell === 'function') {
+      const ps = pm[step.good];
+      const g = W.Goods.byId[step.good];
+      sale = W.Econ.quoteSell(ps, g, step.qty);
+      const fsell = (W.Factions && typeof W.Factions.sellMult === 'function') ? W.Factions.sellMult(st, port.id) : 1;
+      if (fsell !== 1) sale = Math.round(sale * fsell);
+      W.Econ.applySell(ps, step.qty);
+      if (typeof W.Econ.notePrices === 'function') W.Econ.notePrices(st, port.id);
+    }
+    st.ship.gold += sale;
     finishStep(st);
-    if (W.UI && W.UI.toast) W.UI.toast('Delivered ' + step.qty + ' ' + goodName(step.good) + ' at ' + port.name + ' and earned ' + W.fmt(step.reward) + ' gold.', 'ok', 4200);
+    if (W.UI && W.UI.toast) W.UI.toast(sale > 0
+      ? 'Delivered ' + step.qty + ' ' + goodName(step.good) + ' at ' + port.name + ' for ' + W.fmt(sale) + ' gold, plus the ' + W.fmt(step.reward) + ' gold errand reward.'
+      : 'Delivered ' + step.qty + ' ' + goodName(step.good) + ' at ' + port.name + ' and earned ' + W.fmt(step.reward) + ' gold.', 'ok', 4200);
     return true;
   }
 
