@@ -1,7 +1,8 @@
-/* Windward · naval battles: broadside cannon fire at sea, one ship or a whole band
-   Controls follow other sailing games: the crew aims and leads the shot, the guns fire to the beam,
-   and pressing Fire while the enemy is not lined up gives the crew the helm to close in or turn.
-   A battle can have several enemy ships (a pirate band) and your escorts sail and fire on your side. */
+/* Windward · sea battles in real time: no popup and no pause.
+   Any hostile ship that comes within cannon range opens fire at once. Pirates attack on sight.
+   With a Letter of Marque, ships of that power's enemies are lawful prizes: they hunt you and
+   you may sink them for prize money and favour. Your crew fires whenever an enemy lies in the
+   arc of your guns; you keep the helm the whole time and can sail clear to break off. */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
@@ -9,15 +10,17 @@
 
   const CFG = {
     RANGE: 520,        /* cannons reach this far */
-    ARC: 1.10,         /* a broadside covers this angle either side of abeam (radians): no firing dead ahead or astern */
+    ARC: 1.10,         /* a broadside covers this angle either side of abeam (radians): never dead ahead or astern */
     RELOAD: 1.9,       /* base seconds between your broadsides */
     E_RELOAD: 2.8,     /* base seconds between enemy broadsides */
-    KEEP_MIN: 200,     /* the enemy tries to stay between these distances */
-    KEEP_MAX: 330,
-    SPEED: 96,         /* enemy speed in a battle */
-    TURN: 1.75,        /* enemy turn rate, radians per second */
-    MAX_T: 120,        /* a battle ends if it drags on */
-    MAX_ENEMIES: 3,    /* most enemy ships in one battle */
+    KEEP_MIN: 180,     /* the enemy tries to stay between these distances */
+    KEEP_MAX: 400,
+    SPEED: 96,         /* pirate speed in a fight */
+    TURN: 1.75,        /* pirate turn rate, radians per second */
+    ENGAGE: 430,       /* a hostile ship this close starts the fight */
+    BREAK: 980,        /* get this far away and the fight ends */
+    BREAK_T: 5,        /* ...after this many seconds out of reach */
+    MAX_ENEMIES: 6,    /* most ships on the other side in one fight */
     ALLY_RANGE: 640,   /* player ships this close to you join the fight on your side */
     ALLY_RELOAD: 2.9   /* seconds between an escort's broadsides */
   };
@@ -66,27 +69,7 @@
     return best;
   }
 
-  /* A clear patch of open water at about battle distance from the player ship */
-  function findSpot(ship, base, tries, taken) {
-    for (let i = 0; i < tries.length; i++) {
-      for (let d = 250; d <= 330; d += 40) {
-        const a = base + tries[i];
-        const x = ship.x + Math.cos(a) * d, y = ship.y + Math.sin(a) * d;
-        if (x < 130 || y < 130 || x > W.WORLD.w - 130 || y > W.WORLD.h - 130) continue;
-        if (W.World.islandAt(x, y, 60)) continue;
-        let clear = true;
-        for (let k = 1; k <= 10; k++) {
-          if (W.World.islandAt(ship.x + (x - ship.x) * k / 10, ship.y + (y - ship.y) * k / 10, 30)) { clear = false; break; }
-        }
-        if (!clear) continue;
-        for (let t = 0; t < taken.length; t++) {
-          if (W.dist(x, y, taken[t].x, taken[t].y) < 110) { clear = false; break; }
-        }
-        if (clear) return { x: x, y: y };
-      }
-    }
-    return null;
-  }
+  function isNationShip(q) { return !!(q && q.nation); }
 
   /* The ships that fight on the player's side: escorts sailing with you and any of your
      ships (route traders and their escorts) close enough to join the fight. */
@@ -115,60 +98,114 @@
     return out;
   }
 
-  /* Start a sea battle with pirate p (and her band): { ok } */
-  B.start = function (st, p) {
-    const G = W.game;
-    const ship = st.ship;
-
-    /* collect the pirate band: the leader p and the ships that sail with her */
-    let group = [p];
-    if (p.groupId && st.pirates && Array.isArray(st.pirates.list)) {
-      const mates = st.pirates.list.filter(function (q) {
-        return q === p || (q && q.groupId === p.groupId && !q.dead && q.state !== 'sunk');
-      });
-      mates.sort(function (a, b) { return (a === p ? -1 : 0) - (b === p ? -1 : 0); });
-      group = mates.slice(0, CFG.MAX_ENEMIES);
+  /* Can this ship be attacked right now? Pirates always; nation ships only when our
+     Letter of Marque names their power as an enemy. */
+  function isFoe(st, q) {
+    if (!q || q.dead) return false;
+    if (isNationShip(q)) {
+      return !!(W.Factions && typeof W.Factions.isLetterFoe === 'function' && W.Factions.isLetterFoe(st, q._nationFaction));
     }
+    return q.state === 'chase' || q.state === 'battle';
+  }
 
-    const base = Math.atan2(p.y - ship.y, p.x - ship.x);
-    const tries = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI];
-    const spots = [];
+  function initFoe(q, i, count) {
+    if (isNationShip(q)) {
+      q.power = q._fpower || 12;
+      q.maxHull = Math.max(40, Math.round((q.maxHull || 100) * 0.85));
+      q.hull = q.maxHull;
+    } else {
+      if (!q._seaMax) q._seaMax = Math.round(34 + (q.power || 12) * 1.6);
+      q.maxHull = q._seaMax;
+      q.hull = q.maxHull;
+    }
+    q.dead = false;
+    q.state = 'battle';
+    q.hot = true;
+    q.reload = 1.4 + i * 0.55;
+    q.stuckT = 0; q.wp = null;
+    q._sideIdx = i;
+    q._sideFlip = 1;
+    q._wantR = W.clamp(235 + (i - (count - 1) / 2) * 44, CFG.KEEP_MIN, CFG.KEEP_MAX);
+  }
+
+  /* Start the fight if a hostile ship is close enough. seed is the chasing pirate that
+     closed in (or null: nation ships near the player are checked too). */
+  B.tryEngage = function (st, seed) {
+    const G = W.game;
+    if (!G || G.battle || !st || !st.ship) return false;
+    const ship = st.ship;
+    const pirates = (st.pirates && Array.isArray(st.pirates.list)) ? st.pirates.list : [];
+    const nations = (st.nations && Array.isArray(st.nations.list)) ? st.nations.list : [];
+
+    let lead = null, leadD = Infinity;
+    if (seed && !isNationShip(seed) && seed.state === 'chase' && !seed.dead) {
+      lead = seed; leadD = W.dist(ship.x, ship.y, seed.x, seed.y);
+    }
+    if (!lead) {
+      for (let i = 0; i < pirates.length; i++) {
+        const q = pirates[i];
+        if (!q || q.dead || q.state !== 'chase') continue;
+        const d = W.dist(ship.x, ship.y, q.x, q.y);
+        if (d <= CFG.ENGAGE && d < leadD) { leadD = d; lead = q; }
+      }
+    }
+    if (!lead) {
+      for (let i = 0; i < nations.length; i++) {
+        const q = nations[i];
+        if (!q || q.dead || q.state === 'battle') continue;
+        if (!isFoe(st, q)) continue;
+        const d = W.dist(ship.x, ship.y, q.x, q.y);
+        if (d <= CFG.ENGAGE && d < leadD) { leadD = d; lead = q; }
+      }
+    }
+    if (!lead) return false;
+
+    /* the band or fleet the leader sails in joins in, up to six ships */
+    const pool = isNationShip(lead) ? nations : pirates;
+    const group = [];
+    for (let i = 0; i < pool.length && group.length < CFG.MAX_ENEMIES; i++) {
+      const q = pool[i];
+      if (!q || q.dead) continue;
+      if (q !== lead) {
+        if (!lead.groupId || q.groupId !== lead.groupId) continue;
+        if (W.dist(ship.x, ship.y, q.x, q.y) > 1150) continue;
+      }
+      if (isNationShip(q) && q.state === 'battle') continue;
+      group.push(q);
+    }
+    if (!group.length) group.push(lead);
+
     const enemies = [];
     for (let i = 0; i < group.length; i++) {
       const q = group[i];
-      const spot = findSpot(ship, base, tries, spots);
-      if (!spot) break;
-      spots.push(spot);
-      const a = Math.atan2(spot.y - ship.y, spot.x - ship.x);
-      q.x = spot.x; q.y = spot.y;
-      q.heading = a + Math.PI;
-      q.speed = 0;
-      q.state = 'battle'; q.hot = true; q.chaseT = 0; q.stuckT = 0; q.wp = null; q.cooldown = 0;
-      q.maxHull = Math.round(34 + q.power * 1.6);
-      q.hull = q.maxHull;
-      q.reload = 1.3 + i * 0.5;
-      q._sideIdx = i;
-      q._wantR = W.clamp(265 + (i - (group.length - 1) / 2) * 46, CFG.KEEP_MIN, CFG.KEEP_MAX);
+      if (q !== lead && isNationShip(q) && !isFoe(st, q)) continue;
+      initFoe(q, i, group.length);
       enemies.push(q);
     }
-    if (!enemies.length) return { ok: false };
+    if (!enemies.length) return false;
 
-    ship.speed = 0; ship.target = null; ship.route = []; ship.scrapCd = 0;
-    st.mark = null;
+    ship.scrapCd = 0;
     G.battle = {
       p: enemies[0], target: enemies[0],
       enemies: enemies,
       allies: gatherAllies(st),
-      reload: 0.6, reloadMax: CFG.RELOAD, t: 0, maxT: CFG.MAX_T,
-      side: Math.random() < 0.5 ? 1 : -1, shots: 0, eShots: 0,
-      queued: false, helm: false, helmWant: 0,
-      loot: 0, sunk: 0
+      reload: 0.4, reloadMax: reloadTime(ship),
+      t: 0, side: Math.random() < 0.5 ? 1 : -1,
+      shots: 0, eShots: 0,
+      lostT: 0, loot: 0, prize: 0, sunk: 0
     };
     B.active = true;
     W.Audio.play('alarm');
-    W.Render.shake(0.4);
-    return { ok: true };
+    W.Render.shake(0.35);
+    if (B.cb.toast) {
+      if (enemies.length > 1) B.cb.toast('Battle stations! A fleet of ' + enemies.length + ' ships opens fire!', 'warn', 3200);
+      else B.cb.toast('Battle stations! The ' + lead.name + ' opens fire!', 'warn', 3200);
+    }
+    return true;
   };
+
+  /* kept for older callers */
+  B.start = function (st, p) { return { ok: B.tryEngage(st, p) }; };
 
   /* Enemy cannons hit the player */
   function enemyFire(st, p, ship, aim) {
@@ -180,24 +217,40 @@
     W.Render.shake(0.3);
     if (b) b.eShots++;
     const df = W.Upgrades.damageFactor(ship);
-    const dmg = Math.max(2, Math.round((4 + p.power * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist)));
+    const dmg = Math.max(2, Math.round((4 + (p.power || 12) * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist)));
     const before = ship.hull;
     ship.hull = Math.max(8, ship.hull - dmg);
     W.Audio.play('thud');
     if (ship.hull <= 10) lose(st, p, Math.max(1, Math.round(before - ship.hull)));
   }
 
-  /* Sink one enemy ship. When the last one goes down, the battle is won. */
+  /* Sink one enemy ship. When the last one goes down, the fight is won. */
   function sinkEnemy(st, p) {
     const G = W.game, b = G && G.battle;
     if (!b || p.dead) return;
     p.dead = true; p.sinkT = 1.4; p.state = 'sunk'; p.speed = 0; p.hot = false;
-    const loot = Math.round(60 + p.power * 9 + Math.random() * 45);
-    b.loot += loot;
+    let gold;
+    if (isNationShip(p)) {
+      gold = Math.round(90 + (p.power || 12) * 14 + Math.random() * 50);
+      b.prize = (b.prize || 0) + gold;
+      const enemyFid = p._nationFaction;
+      if (W.Factions && enemyFid) {
+        /* prize money and favour for sinking a named enemy under our letter */
+        if (typeof W.Factions.addRep === 'function') W.Factions.addRep(st, enemyFid, -6, 'prize', false);
+        const held = (typeof W.Factions.lettersHeld === 'function') ? W.Factions.lettersHeld(st) : [];
+        held.forEach(function (fid) {
+          const lf = W.Factions.byId(fid);
+          if (lf && (lf.foes || []).indexOf(enemyFid) >= 0) W.Factions.addRep(st, fid, 4, 'prize', true);
+        });
+      }
+    } else {
+      gold = Math.round(60 + (p.power || 12) * 9 + Math.random() * 45);
+      b.loot = (b.loot || 0) + gold;
+    }
     b.sunk = (b.sunk || 0) + 1;
     const left = aliveEnemies(b).length;
     if (left > 0) {
-      if (B.cb.toast) B.cb.toast('You sank the ' + p.name + '! ' + left + ' enemy ship' + (left > 1 ? 's' : '') + ' still fighting.', 'ok', 2600);
+      if (B.cb.toast) B.cb.toast('You sank the ' + p.name + '! ' + left + ' enemy ship' + (left > 1 ? 's' : '') + ' still fighting.', 'ok', 2400);
       return;
     }
     win(st, p, b);
@@ -206,14 +259,16 @@
   function win(st, p, b) {
     const ship = st.ship;
     const total = b.enemies.length;
-    const loot = b.loot || Math.round(60 + p.power * 9);
-    ship.gold += loot;
-    if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(ship, 40 + (total - 1) * 15, st);
-    if (W.Factions && typeof W.Factions.addRep === 'function') W.Factions.addRep(st, 'pirates', -5, 'battle', true);
+    const gold = (b.loot || 0) + (b.prize || 0);
+    if (gold > 0) ship.gold += gold;
+    if (W.Captains && typeof W.Captains.addXp === 'function') W.Captains.addXp(ship, 40 + (total - 1) * 12, st);
+    const hadPirate = b.enemies.some(function (e) { return !isNationShip(e); });
+    if (hadPirate && W.Factions && typeof W.Factions.addRep === 'function') W.Factions.addRep(st, 'pirates', -5, 'battle', true);
     finish(st, 'win');
     if (B.cb.toast) {
-      if (total > 1) B.cb.toast('You sank the whole pirate band! Loot: +' + W.fmt(loot) + ' gold.', 'ok', 4200);
-      else B.cb.toast('You sank the ' + p.name + '! Loot: +' + W.fmt(loot) + ' gold.', 'ok', 4200);
+      const kind = (b.prize && b.loot) ? 'Loot and prize money' : (b.prize ? 'Prize money' : 'Loot');
+      const many = total > 1 ? (total + ' ships sunk') : ('You sank the ' + p.name);
+      B.cb.toast('Battle won! ' + many + '. ' + kind + ': +' + W.fmt(gold) + ' gold.', 'ok', 4200);
     }
   }
 
@@ -221,7 +276,7 @@
     const ship = st.ship;
     const b = W.game && W.game.battle;
     const count = b && b.enemies ? b.enemies.length : 1;
-    const loss = Math.min(ship.gold, Math.round(40 + p.power * 5 + Math.random() * 30));
+    const loss = Math.min(ship.gold, Math.round(40 + (p.power || 12) * 5 + Math.random() * 30));
     const crewLost = Math.min(Math.max(0, ship.crew - 6), 1 + (Math.random() < 0.5 ? 1 : 0));
     ship.gold -= loss;
     ship.crew = Math.max(6, ship.crew - crewLost);
@@ -229,14 +284,14 @@
     const dmg = hitDmg || 0;
     finish(st, 'loss');
     if (B.cb.toast) {
-      const foe = count > 1 ? 'The pirate band' : ('The ' + p.name);
+      const foe = count > 1 ? 'The enemy fleet' : ('The ' + p.name);
       B.cb.toast(foe + ' takes the fight. You lose ' + W.fmt(loss) + ' gold, ' + dmg + ' hull'
         + (crewLost ? ' and ' + crewLost + ' sailor' + (crewLost > 1 ? 's' : '') : '') + '.', 'warn', 4200);
     }
   }
 
-  /* End the battle. A win leaves the sunken ships to fade; any other result lets the living
-     enemies go back to patrol. */
+  /* End the fight. A win leaves the sunken ships to fade; any other result lets the living
+     enemies go back to their patrol or their course. */
   function finish(st, result) {
     const G = W.game;
     const b = G && G.battle;
@@ -245,18 +300,26 @@
     B.active = false;
     if (result === 'win') {
       if (st.pirates) st.pirates.coopT = W.Pirates.CFG.INTERCEPT_CD;
-    } else {
-      for (let i = 0; i < enemies.length; i++) {
-        const e = enemies[i];
-        if (!e || e.dead) continue;
+    }
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e) continue;
+      if (isNationShip(e)) {
+        if (e.dead) continue;                /* the nation list fades and removes her */
+        if (result !== 'win') {
+          e.state = 'patrol'; e.hot = false; e.reload = 0;
+          e.hull = Math.max(1, Math.min(e.maxHull, e.hull));
+          e._chasing = false; e.target = null;
+        }
+      } else if (result !== 'win' && !e.dead) {
         if (W.Pirates && typeof W.Pirates.letGo === 'function') W.Pirates.letGo(st, e);
-        e.hull = 0; e.maxHull = 0; e.reload = 0; e.hot = false;
+        e.hull = 0; e.maxHull = 0; e.reload = 0; e.hot = false; e._seaMax = 0;
       }
     }
     if (B.cb.save) B.cb.save();
   }
 
-  /* The enemy the crew aims at: in reach on the beam if any, else the nearest, else keep the last one */
+  /* The enemy the crew aims at: in reach on the beam if any, else the nearest */
   function pickTarget(ship, b) {
     const alive = aliveEnemies(b);
     if (!alive.length) return b.p;
@@ -280,7 +343,6 @@
     if (!p) p = b.p;
     b.reloadMax = reloadTime(ship);
     b.reload = b.reloadMax;
-    b.queued = false; b.helm = false;
     b.shots++;
     const guns = W.Upgrades.guns(ship);
     const px = ship.x + Math.cos(ship.heading + aim.side * Math.PI / 2) * 36;
@@ -298,38 +360,23 @@
     return { ok: true, hit: true, sunk: false, dmg: dmg };
   }
 
-  /* Fire your broadside. If the enemy is not lined up, the crew takes the helm and fires when ready. */
-  B.fire = function (st) {
+  /* Fire your broadside now (the Fire button or key). The crew also fires by itself as soon
+     as an enemy is in the arc. */
+  B.fire = function (st, target) {
     const G = W.game, b = G && G.battle;
     if (!b) return { ok: false, why: 'none' };
     const ship = st.ship;
-    const p = pickTarget(ship, b);
+    const p = (target && !target.dead && target.hull > 0) ? target : pickTarget(ship, b);
     b.p = p; b.target = p;
     const aim = aimAt(ship, p);
-    if (aim.inRange && aim.broadside) {
-      if (b.reload > 0) {
-        b.queued = true;
-        if (B.cb.toast) B.cb.toast('The guns are reloading. The crew will fire when they are ready.', 'ok', 1600);
-        return { ok: false, why: 'reload', queued: true };
-      }
-      return doFire(st, aim, p);
-    }
-    b.queued = true;
-    b.helm = true;
-    if (B.cb.toast) {
-      B.cb.toast(aim.inRange ? 'Helm! Turning to bring the guns to bear…' : 'Helm! Closing in on the ' + p.name + '…', 'warn', 1700);
-    }
-    return { ok: true, auto: true, why: aim.inRange ? 'arc' : 'range', queued: true };
+    if (!aim.inRange || !aim.broadside || b.reload > 0) return { ok: false, why: 'not ready' };
+    return doFire(st, aim, p);
   };
 
-  /* The player took the helm by hand: stop steering and aiming for them */
-  B.cancelAuto = function () {
-    const G = W.game, b = G && G.battle;
-    if (!b) return;
-    b.helm = false; b.queued = false;
-  };
+  /* The player took the helm by hand */
+  B.cancelAuto = function () {};
 
-  /* Break off from the battle: a parting volley costs some hull, more for every enemy still afloat */
+  /* Break off from the fight: a parting volley costs some hull, more for every enemy still afloat */
   B.flee = function (st) {
     const G = W.game, b = G && G.battle;
     if (!b) return;
@@ -339,14 +386,12 @@
     ship.hull = Math.max(5, ship.hull - Math.round(4 + (count - 1) * 2 + Math.random() * 6));
     const lost = Math.round(before - ship.hull);
     W.Audio.play('cannon');
+    const who = b.enemies.length > 1 ? 'the enemy fleet' : ('the ' + b.p.name);
     finish(st, 'flee');
-    if (B.cb.toast) {
-      const who = b.enemies.length > 1 ? "the pirate band" : ("the " + b.p.name);
-      B.cb.toast('You break away from ' + who + '. Their parting volley costs you ' + lost + ' hull.', 'warn', 4200);
-    }
+    if (B.cb.toast) B.cb.toast('You break away from ' + who + '. Their parting volley costs you ' + lost + ' hull.', 'warn', 4200);
   };
 
-  /* Stop a battle without a result (back to title, new voyage, load) */
+  /* Stop a fight without a result (back to title, new voyage, load) */
   B.abort = function (st) {
     const G = W.game, b = G && G.battle;
     if (!b) return;
@@ -354,7 +399,12 @@
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (!e || e.dead) continue;
-      e.state = 'patrol'; e.hot = false; e.hull = 0; e.maxHull = 0; e.reload = 0;
+      if (isNationShip(e)) {
+        e.state = 'patrol'; e.hot = false; e.reload = 0;
+        e.hull = Math.max(1, e.maxHull || e.hull);
+        continue;
+      }
+      e.state = 'patrol'; e.hot = false; e.hull = 0; e.maxHull = 0; e.reload = 0; e._seaMax = 0;
       e.cooldown = 10;
     }
     G.battle = null;
@@ -386,7 +436,7 @@
     if (e.hull <= 0) sinkEnemy(st, e);
   }
 
-  /* One frame of the battle (sailing only) */
+  /* One frame of the fight (sailing only) */
   B.tick = function (st, dt, wind) {
     const G = W.game, b = G && G.battle;
     if (!b) return;
@@ -394,14 +444,23 @@
     b.t += dt;
     if (b.reload > 0) b.reload = Math.max(0, b.reload - dt);
 
+    const alive = aliveEnemies(b);
+    if (!alive.length) { finish(st, 'win'); return; }
+
     const target = pickTarget(ship, b);
     b.p = target; b.target = target;
 
-    if (b.t > b.maxT) {
-      const many = b.enemies.length > 1;
-      const who = many ? 'The pirate band scatters' : ('The ' + target.name + ' breaks off');
-      finish(st, 'flee');
-      if (B.cb.toast) B.cb.toast(who + ' and slips away into the haze.', 'warn', 3600);
+    /* break off at sea: sail out of reach, or reach the shelter of a port */
+    let nearest = Infinity;
+    for (let i = 0; i < alive.length; i++) nearest = Math.min(nearest, W.dist(ship.x, ship.y, alive[i].x, alive[i].y));
+    const safe = (W.Pirates && typeof W.Pirates.inPortWater === 'function' && W.Pirates.inPortWater(st));
+    if (nearest > CFG.BREAK) b.lostT = (b.lostT || 0) + dt; else b.lostT = 0;
+    if (safe || b.lostT > CFG.BREAK_T) {
+      finish(st, 'break');
+      if (B.cb.toast) {
+        B.cb.toast(safe ? 'You reach the shelter of port water and the fight breaks off.'
+          : 'You slip away into open water. The fight is over.', 'ok', 3400);
+      }
       return;
     }
 
@@ -427,9 +486,10 @@
         wy = Math.sin(toP) * (d > wantR ? 1 : -1) + Math.sin(tangent + Math.PI) * 0.6;
       }
       const want = Math.atan2(wy, wx);
-      const turn = CFG.TURN * dt;
+      const turn = (isNationShip(p) ? Math.max(1.4, (p.turnRate || 1.8) * 0.85) : CFG.TURN) * dt;
       p.heading = W.normAngle(p.heading + W.clamp(W.angleDiff(p.heading, want), -turn, turn));
-      const targetSpeed = CFG.SPEED * W.Ship.windFactor(p.heading, wind);
+      const base = isNationShip(p) ? ((p.maxSpeed || 130) * 0.62) : CFG.SPEED;
+      const targetSpeed = base * W.Ship.windFactor(p.heading, wind);
       p.speed += (targetSpeed - p.speed) * Math.min(1, dt * 1.5);
       const step = p.speed * dt;
       const nx = p.x + Math.cos(p.heading) * step, ny = p.y + Math.sin(p.heading) * step;
@@ -447,28 +507,11 @@
       p.y = W.clamp(p.y, 70, W.WORLD.h - 70);
     }
 
-    /* your crew: steer to bring the guns to bear or to close in, then fire when the guns are ready */
-    if (b.queued) {
+    /* your gunners fire on their own as soon as an enemy lies in the arc */
+    if (b.reload <= 0) {
       const aimNow = aimAt(ship, b.target);
       if (aimNow.inRange && aimNow.broadside) {
-        b.helm = false;
-      } else {
-        b.helm = true;
-      }
-      if (b.helm) {
-        let wantH;
-        if (aimNow.dist > CFG.RANGE * 0.86) {
-          wantH = aimNow.bearing;   /* close in */
-        } else {
-          /* turn the short way until the enemy sits on the beam */
-          const side = Math.sin(W.angleDiff(ship.heading, aimNow.bearing)) >= 0 ? 1 : -1;
-          wantH = aimNow.bearing - side * Math.PI / 2;
-        }
-        b.helmWant = wantH;
-        if (ship.target) { ship.target = null; ship.route = []; }
-      }
-      if (aimNow.inRange && aimNow.broadside && b.reload <= 0) {
-        doFire(st, aimNow, b.target);
+        B.fire(st, b.target);
         if (!G.battle) return;
       }
     }
@@ -505,7 +548,7 @@
       enemy: p.name, power: p.power, hull: p.hull, maxHull: p.maxHull,
       reload: b.reload, reloadMax: b.reloadMax, enemyReload: p.reload, t: b.t,
       dist: Math.round(aim.dist), bearing: aim.bearing, inRange: aim.inRange, broadside: aim.broadside,
-      queued: !!b.queued, helm: !!b.helm, shots: b.shots, eShots: b.eShots,
+      shots: b.shots, eShots: b.eShots,
       enemies: (b.enemies || []).map(function (e) {
         return { name: e.name, hull: Math.round(e.hull), maxHull: e.maxHull, power: e.power, sunk: !!e.dead };
       }),
