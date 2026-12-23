@@ -70,7 +70,7 @@
         fog: W.Fog.save(st),
         mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y) } : null,
         contracts: st.contracts ? {
-          nextId: st.contracts.nextId, done: st.contracts.done, homePaid: st.contracts.homePaid || 0,
+          nextId: st.contracts.nextId, done: st.contracts.done, homePaid: st.contracts.homePaid || 0, easyTaken: !!st.contracts.easyTaken,
           active: st.contracts.active, offers: st.contracts.offers
         } : null,
         pirates: st.pirates ? {
