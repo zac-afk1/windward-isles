@@ -70,6 +70,12 @@
         known: st.known || {},
         fog: W.Fog.save(st),
         mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y) } : null,
+        loot: (st.loot || []).filter(function (it) { return it && isFinite(it.x) && isFinite(it.y) && it.cargo; }).map(function (it) {
+          const c = {};
+          Object.keys(it.cargo || {}).forEach(function (g) { const n = Math.floor(+it.cargo[g] || 0); if (n > 0) c[g] = n; });
+          return { id: it.id, x: it.x, y: it.y, cargo: c, t: it.t || 0, life: it.life || 240 };
+        }).filter(function (it) { return Object.keys(it.cargo).length > 0; }),
+        lootSeq: st._lootSeq || 0,
         contracts: st.contracts ? {
           nextId: st.contracts.nextId, done: st.contracts.done, homePaid: st.contracts.homePaid || 0, easyTaken: !!st.contracts.easyTaken,
           active: st.contracts.active, offers: st.contracts.offers
@@ -105,6 +111,7 @@
         if (Array.isArray(d.ships)) d.ships.forEach(sc);
         if (d.pirates && Array.isArray(d.pirates.list)) d.pirates.list.forEach(sc);
         if (d.mark) sc(d.mark);
+        if (Array.isArray(d.loot)) d.loot.forEach(sc);
         d.world = { w: W.WORLD.w, h: W.WORLD.h };
       }
       return d;
