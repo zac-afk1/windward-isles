@@ -78,6 +78,21 @@
       g.strokeStyle = '#8bffbf'; g.lineWidth = 1.6; g.stroke();
     }
 
+    /* floating salvage: a small gold crate on the chart */
+    if (Array.isArray(st.loot)) {
+      const now = Date.now() / 220;
+      for (let i = 0; i < st.loot.length; i++) {
+        const it = st.loot[i];
+        if (!it) continue;
+        const lx = it.x * sx, ly = it.y * sy;
+        g.globalAlpha = 0.72 + 0.28 * Math.sin(now + i * 1.3);
+        g.beginPath(); g.arc(lx, ly, 3.6, 0, Math.PI * 2);
+        g.fillStyle = '#c98a3c'; g.fill();
+        g.strokeStyle = '#ffe08a'; g.lineWidth = 1.4; g.stroke();
+        g.globalAlpha = 1;
+      }
+    }
+
     if (st.mark) {
       const mx = st.mark.x * sx, my = st.mark.y * sy;
       g.beginPath(); g.arc(mx, my, 3.4, 0, Math.PI * 2);
