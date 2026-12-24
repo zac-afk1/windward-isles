@@ -343,6 +343,7 @@
 
   function goTitle() {
     if (G.mode === 'sailing' || G.mode === 'market') {
+      if (G.mode === 'market') { UI.closeMarket(); G.mode = 'sailing'; }
       if (G.state.docked) G.state.docked = null;
       G.state.ship.target = null;
       G.state.ship.route = [];
@@ -362,6 +363,7 @@
 
   function goMainMenu() {
     if (G.mode === 'sailing' || G.mode === 'market') {
+      if (G.mode === 'market') { UI.closeMarket(); G.mode = 'sailing'; }
       if (G.state && G.state.docked) G.state.docked = null;
       if (G.state && G.state.ship) { G.state.ship.target = null; G.state.ship.route = []; G.state.ship.speed = 0; }
       if (G.state) G.state.wake = [];
@@ -538,7 +540,7 @@
       let plTxt = '';
       if (avg != null) {
         const pl = Math.round(total - qty * avg);
-        plTxt = pl >= 0 ? ' Profit +' + W.fmt(pl) + ' gold.' : ' Loss -' + W.fmt(Math.abs(pl)) + ' gold.';
+        plTxt = pl > 0 ? ' Profit +' + W.fmt(pl) + ' gold.' : (pl < 0 ? ' Loss -' + W.fmt(Math.abs(pl)) + ' gold.' : ' Break even.');
       }
       UI.toast('Sold ' + qty + ' ' + good.name + ' for ' + W.fmt(total) + ' gold.' + plTxt, 'ok');
     }
