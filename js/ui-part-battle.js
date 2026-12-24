@@ -91,24 +91,28 @@
     if (ehp && p) ehp.style.width = W.clamp(p.hull / p.maxHull * 100, 0, 100) + '%';
 
     const ready = b.reload <= 0;
-    const state = ready ? 'ready' : 'reload';
+    const a = W.Battle.state();
+    const inArc = !!(a && a.inRange && a.broadside);
+    const state = !ready ? 'reload' : (inArc ? 'ready-arc' : 'ready');
     const fireBtn = document.getElementById('bb-fire');
     if (fireBtn && last.fireState !== state) {
       last.fireState = state;
       fireBtn.disabled = false;
-      fireBtn.classList.toggle('queued', false);
+      fireBtn.classList.toggle('queued', state === 'ready-arc');
       fireBtn.classList.toggle('reloading', !ready);
-      fireBtn.textContent = ready ? 'Fire!' : 'Reloading…';
+      fireBtn.textContent = ready ? 'Fire!' : 'Reloading\u2026';
     }
     if (fireBtn) {
       const pct = b.reload > 0 ? 1 - b.reload / (b.reloadMax || W.Battle.CFG.RELOAD) : 1;
       fireBtn.style.setProperty('--p', Math.round(W.clamp(pct, 0, 1) * 100) + '%');
     }
-    const a = W.Battle.state();
     const hintEl = document.getElementById('bb-hint');
     let hint = '';
     if (a) {
-      if (a.inRange && a.broadside) hint = ready ? 'Enemy in the guns\u2019 arc. Fire!' : 'Reloading\u2026 the guns fire again when they are ready.';
+      if (a.inRange && a.broadside) {
+        if (!ready) hint = 'Reloading\u2026';
+        else hint = (a.square > 0.82) ? 'Square shot lined up! Fire!' : 'Enemy in the arc. Fire now, or turn her square for more damage.';
+      }
       else if (a.inRange) hint = 'Enemy in range. Turn her onto your beam to bring the guns to bear.';
       else hint = 'Enemy out of range. Sail closer to fight, or sail away to break off.';
       if (a.allyCount > 0) hint += ' ' + a.allyCount + ' escort' + (a.allyCount > 1 ? 's' : '') + ' firing on your side.';
