@@ -567,6 +567,6 @@ html body.in-battle #battle-bar .bb-actions .btn { min-height: 38px; }
 
 /* ---------- Story pill clear of the bottom HUD, hidden under any overlay panel ---------- */
 @media (max-width:540px){
-  #story-pill{ bottom:calc(178px + env(safe-area-inset-bottom,0px)); max-width:calc(100% - 20px); }
+  #story-pill, body #story-pill{ bottom:calc(178px + env(safe-area-inset-bottom,0px)); max-width:calc(100% - 20px); }
 }
 body:has(.overlay:not(.hidden)) #story-pill{ display:none !important; }
