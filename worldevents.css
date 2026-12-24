@@ -181,3 +181,49 @@
   .we-hud { top: calc(86px + env(safe-area-inset-top, 0px)); }
   .we-panel { top: calc(84px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 104px); }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (world events, rumors & news)
+   ===================================================================== */
+.we-chip, .we-news-btn {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .12), rgba(0, 0, 0, 0) 55%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .14) 0 2px, transparent 2px 9px),
+    linear-gradient(rgba(42, 26, 13, .95), rgba(22, 13, 7, .95));
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 170, .16), inset 0 1px 0 rgba(255, 228, 165, .2), 0 4px 12px rgba(0, 0, 0, .4);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+}
+.we-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .07), rgba(0, 0, 0, 0) 26%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 9px),
+    linear-gradient(#33200f, #1a0f07);
+  border-color: #c89a45;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 232, 170, .2), inset 0 0 0 4px rgba(20, 12, 6, .9), inset 0 0 0 5px rgba(226, 178, 74, .28);
+}
+.we-panel-head {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(0, 0, 0, 0) 45%),
+    linear-gradient(#44290f, #2a180b);
+  border-bottom: 2px solid var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .16);
+}
+.we-panel-head h2 { text-shadow: 0 1px 0 #2a180b, 0 2px 4px rgba(0, 0, 0, .55); }
+.we-panel-close {
+  background: radial-gradient(circle at 35% 28%, rgba(255, 222, 150, .3), rgba(255, 216, 115, .08) 60%), linear-gradient(#6b4720, #3a2413);
+  border-color: #d9a441;
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .45);
+}
+.we-sec-h { font-family: var(--serif); font-size: 12px; color: #e8c98a; }
+.we-item {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .09), rgba(255, 240, 200, .03));
+  border-color: rgba(226, 178, 74, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.we-item-head small { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .35); }
+.we-log-item {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .06), rgba(255, 240, 200, .02));
+  border-color: rgba(226, 178, 74, .26);
+  border-left: 3px solid rgba(226, 178, 74, .45);
+}
+.we-log-item.reward { border-color: rgba(143, 220, 159, .55); border-left-color: #8fdc9f; background: linear-gradient(180deg, rgba(143, 220, 159, .16), rgba(36, 66, 36, .3)); }
