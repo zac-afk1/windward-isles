@@ -41,3 +41,34 @@
 @media (max-width: 480px) {
   .fleet-panel { width: 96vw; }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (fleet)
+   ===================================================================== */
+.fleet-panel { padding: clamp(14px, 3.4vw, 24px); }
+.fleet-head h2 { text-align: left; margin-bottom: 4px; }
+.fleet-head h2::after { margin-left: 0; }
+.fleet-head .icon-btn { flex-shrink: 0; }
+.fleet-strip .tav-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .34);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14);
+}
+.fleet-h { font-family: var(--serif); color: #ffe6a6; padding-bottom: 4px; border-bottom: 1px solid rgba(226, 178, 74, .28); }
+.fleet-row, .fleet-ship-row {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .3);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.fleet-ship-row.active { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold), inset 0 1px 0 rgba(255, 228, 165, .12); }
+.fleet-txt h3 { font-family: var(--serif); color: #fff3cf; }
+.fleet-log-line { border-bottom: 1px solid rgba(226, 178, 74, .16); }
+.fleet-actions select, .fleet-stance select {
+  background: linear-gradient(#22140a, #170d06); color: #f6e7c1;
+  border: 1.5px solid rgba(226, 178, 74, .45); border-radius: 8px; padding: 4px 8px;
+}
+.fleet-upgrade-row { padding: 3px 0; border-bottom: 1px dashed rgba(226, 178, 74, .16); }
+.fleet-upgrade-row:last-child { border-bottom: none; }
+.m-fleet { color: #e3c98e; opacity: .95; font-weight: 600; }

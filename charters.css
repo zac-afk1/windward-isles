@@ -30,3 +30,29 @@
   .charter-panel { width: 100vw; max-height: 92vh; border-radius: 12px 12px 0 0; }
   .charter-row-main { gap: 4px; }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (charters)
+   ===================================================================== */
+.charter-panel { padding: 0; }
+.charter-head h2 { font-family: var(--serif); color: #ffe6a6; text-shadow: 0 1px 0 #2a180b, 0 2px 3px rgba(0, 0, 0, .5); }
+.charter-head .icon-btn { flex-shrink: 0; }
+.charter-strip { border-bottom: 1px solid rgba(226, 178, 74, .22); }
+.charter-strip .tav-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .32);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14);
+}
+.charter-h { font-family: var(--serif); color: #ffe6a6; padding-bottom: 4px; border-bottom: 1px solid rgba(226, 178, 74, .25); }
+.charter-row {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .3);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.charter-row.offer { border-left: 3px solid #86dcec; border-color: rgba(134, 220, 236, .4); }
+.charter-bar { height: 8px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px rgba(255, 220, 150, .22), inset 0 2px 2px rgba(0, 0, 0, .5); }
+.charter-bar i { background: linear-gradient(180deg, #a5e8b2, #3f9a61); }
+.charter-details { border-top: 1px dashed rgba(226, 178, 74, .3); }
+.charter-log { border-top: 1px solid rgba(226, 178, 74, .28); background: rgba(0, 0, 0, .2); }
+.charter-log-line { padding: 3px 0; border-bottom: 1px solid rgba(226, 178, 74, .12); }
