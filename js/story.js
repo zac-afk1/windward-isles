@@ -321,6 +321,18 @@
   }
 
   /* ---------- hooks ---------- */
+  /* true when a panel other than the market is on screen (job board, city, settlement, battle and so on) */
+  function otherPanelOpen() {
+    try {
+      const list = document.querySelectorAll('.overlay:not(.hidden):not(#market-screen)');
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function wire() {
     injectUI();
     if (W.UI && typeof W.UI.openMarket === 'function' && !W.UI._storyPatched) {
@@ -334,8 +346,15 @@
             const s = ensureState(st);
             const hid = s && s.plan ? s.plan.homeId : null;
             if (hid && port.id === hid && !s.seen) {
-              s.seen = true;
-              setTimeout(function () { openPanel(st); }, 450);
+              setTimeout(function () {
+                try {
+                  if (W.game && W.game.state !== st) return;
+                  if (otherPanelOpen()) return; /* let the player finish the panel they are in; try again on the next dock */
+                  s.seen = true;
+                  try { if (W.Save && typeof W.Save.save === 'function') W.Save.save(st); } catch (e) {}
+                  openPanel(st);
+                } catch (e) {}
+              }, 450);
             }
           }
         } catch (e) {}
