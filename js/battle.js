@@ -12,8 +12,8 @@
   const CFG = {
     RANGE: 520,        /* cannons reach this far */
     ARC: 1.10,         /* a broadside covers this angle either side of abeam (radians): never dead ahead or astern */
-    RELOAD: 1.9,       /* base seconds between your broadsides */
-    E_RELOAD: 2.8,     /* base seconds between enemy broadsides */
+    RELOAD: 2.35,      /* base seconds between your broadsides */
+    E_RELOAD: 3.6,     /* base seconds between enemy broadsides */
     KEEP_MIN: 180,     /* the enemy tries to stay between these distances */
     KEEP_MAX: 400,
     SPEED: 96,         /* pirate speed in a fight */
@@ -30,7 +30,7 @@
     RIG_TURN: 0.55,    /* enemy turn rate while her rigging is cut */
     GRAPPLE_RANGE: 170, /* get this close to throw grapnels */
     GRAPPLE_HOLD: 66,  /* ship-to-ship distance while lashed together */
-    BOARD_EVERY: 1.05, /* seconds between boarding clashes */
+    BOARD_EVERY: 1.15, /* seconds between boarding clashes */
     BOARD_MAX_T: 30,   /* a boarding that drags this long is called off */
     BOARD_MIN_CREW: 6  /* a crew this small cannot keep boarding */
   };
@@ -213,11 +213,12 @@
   function initFoe(q, i, count) {
     if (isNationShip(q)) {
       q.power = q._fpower || 12;
-      q.maxHull = Math.max(40, Math.round((q.maxHull || 100) * 0.85));
+      if (!q._baseHull) q._baseHull = q.maxHull || 100;
+      q.maxHull = Math.max(55, Math.round(q._baseHull * 1.15));
       q.hull = q.maxHull;
       q.crew = Math.max(10, Math.round((q.maxCrew || 36) * 0.45));
     } else {
-      if (!q._seaMax) q._seaMax = Math.round(34 + (q.power || 12) * 1.6);
+      if (!q._seaMax) q._seaMax = Math.round(52 + (q.power || 12) * 2.2);
       q.maxHull = q._seaMax;
       q.hull = q.maxHull;
       q.crew = Math.max(10, Math.round(8 + (q.power || 12) * 1.5));
@@ -327,7 +328,7 @@
     const df = W.Upgrades.damageFactor(ship);
     /* many ships firing at once: each shot does less, so a fleet fight is hard but not instant */
     const crowd = W.clamp(2.2 / Math.max(1, aliveEnemies(b).length), 0.3, 1);
-    const dmg = Math.max(2, Math.round((4 + (p.power || 12) * 0.4 + Math.random() * 3) * df * rangeFactor(aim.dist) * crowd));
+    const dmg = Math.max(2, Math.round((2.5 + (p.power || 12) * 0.28 + Math.random() * 2.2) * df * rangeFactor(aim.dist) * crowd));
     const before = ship.hull;
     ship.hull = Math.max(8, ship.hull - dmg);
     W.Audio.play('thud');
