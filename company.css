@@ -24,3 +24,62 @@
   .company-panel { width: 96vw; }
   .company-actions { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (company, save slots, creator)
+   ===================================================================== */
+.company-panel { padding: clamp(14px, 3.4vw, 24px); }
+.company-head h2 { text-align: left; margin-bottom: 4px; }
+.company-head h2::after { margin-left: 0; }
+.company-head .icon-btn { flex-shrink: 0; }
+.company-strip .tav-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .34);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14);
+}
+.company-h { font-family: var(--serif); color: #ffe6a6; padding-bottom: 4px; border-bottom: 1px solid rgba(226, 178, 74, .28); }
+.company-row, .company-ship-row {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .3);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.company-ship-row.active { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold), inset 0 1px 0 rgba(255, 228, 165, .12); }
+.company-txt h3 { font-family: var(--serif); color: #fff3cf; }
+.company-log-line { border-bottom: 1px solid rgba(226, 178, 74, .16); }
+.m-company { color: #e3c98e; opacity: .95; font-weight: 600; }
+
+/* Save slots */
+#app .mm-slot {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .09), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .4); border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14), 0 2px 6px rgba(0, 0, 0, .3);
+}
+#app .mm-slot.empty { background: rgba(14, 8, 4, .45); border-style: dashed; }
+#app .mm-slotflag { box-shadow: 0 0 0 1.5px rgba(226, 178, 74, .55), 0 2px 5px rgba(0, 0, 0, .4); }
+#app .mm-foot { border-top: 1px solid rgba(226, 178, 74, .25); background: rgba(0, 0, 0, .2); }
+
+/* Company creator */
+#app .cc-input {
+  background: linear-gradient(#22140a, #170d06); color: #f6e7c1;
+  border: 1.5px solid rgba(226, 178, 74, .5);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5);
+}
+#app .cc-port, #app .cc-layout, #app .cc-sym, #app .cc-preset {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .32);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+#app .cc-port.on, #app .cc-layout.on, #app .cc-sym.on {
+  background: linear-gradient(180deg, rgba(255, 216, 115, .28), rgba(226, 178, 74, .12));
+  border-color: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, .3), 0 0 0 1px rgba(255, 216, 115, .35);
+}
+#app .cc-section h3 { font-family: var(--serif); color: #ffe6a6; padding-bottom: 4px; border-bottom: 1px solid rgba(226, 178, 74, .25); }
+#app .cc-foot { border-top: 1px solid rgba(226, 178, 74, .25); background: rgba(0, 0, 0, .2); }
+
+/* Strip stats on dark wood panels: brass labels and cream numbers on every panel */
+.panel.dark .tav-stat { background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03)); border: 1.5px solid rgba(226, 178, 74, .34); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14); }
+.panel.dark .tav-stat span { color: #e0bf82; opacity: .95; }
+.panel.dark .tav-stat b { color: #fff3d6; }

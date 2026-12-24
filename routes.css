@@ -30,3 +30,36 @@
 /* City, shipyard and route panels: light numbers in dark stat boxes */
 .city-strip .tav-stat span, .shipyard-strip .tav-stat span { color: #e0bf82; opacity: .9; }
 .city-strip .tav-stat b, .shipyard-strip .tav-stat b { color: #fff3d6; }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (routes)
+   ===================================================================== */
+.routes-panel { padding: clamp(14px, 3.4vw, 24px); }
+.routes-panel h2, .city-head h2 { text-align: left; }
+.routes-panel h2::after, .city-head h2::after { margin-left: 0; }
+.city-head .icon-btn { flex-shrink: 0; }
+.route-row, .route-create {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .3);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.route-row h3 { font-family: var(--serif); color: #ffe6a6; }
+.route-stop { border: 1px dashed rgba(226, 178, 74, .4); background: rgba(0, 0, 0, .18); }
+.route-log { border-left: 2px solid rgba(226, 178, 74, .55); }
+.route-create select, .route-create input, .route-op select, .route-op input {
+  background: linear-gradient(#22140a, #170d06); color: #f6e7c1;
+  border: 1.5px solid rgba(226, 178, 74, .45); border-radius: 8px;
+  padding: 4px 8px;
+}
+.route-locked {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .12), rgba(226, 178, 74, .06));
+  border: 1.5px solid rgba(226, 178, 74, .5);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .16);
+}
+.city-strip .tav-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .34);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14);
+}
