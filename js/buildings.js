@@ -237,5 +237,27 @@
     });
   };
 
+  /* ---------- settlement buildings: managed from the Settlement panel at the player's own port ---------- */
+  const SETTLE = [
+    { id: 'housing', name: 'Cottages', icon: '🏘', baseCost: 350, step: 1.75, maxLevel: 3, upkeep: 3,
+      desc: 'Neat rows of cottages behind the quay.',
+      perk: '+30 population room per level.' },
+    { id: 'farm', name: 'Provision Plots', icon: '🌾', baseCost: 300, step: 1.75, maxLevel: 3, upkeep: 5,
+      desc: 'Maize, yams and fruit for the townsfolk.',
+      perk: '+50 food per level. Well-fed towns grow faster.' },
+    { id: 'market', name: 'Customs Market', icon: '⚖', baseCost: 600, step: 1.75, maxLevel: 3, upkeep: 8,
+      desc: 'A customs wharf and market hall for visiting traders.',
+      perk: '+trade income and prosperity per level.' },
+    { id: 'barracks', name: 'Militia Barracks', icon: '🛡', baseCost: 700, step: 1.75, maxLevel: 3, upkeep: 10,
+      desc: 'A drill yard and muster house for the town militia.',
+      perk: '+14 defence per level.' },
+    { id: 'battery', name: 'Coastal Battery', icon: '💥', baseCost: 900, step: 1.75, maxLevel: 3, upkeep: 14,
+      desc: 'Heavy guns on the headland covering the harbour mouth.',
+      perk: '+22 defence per level.' }
+  ];
+  B.SETTLE_LIST = SETTLE;
+  B.settleById = {};
+  SETTLE.forEach(function (b) { B.settleById[b.id] = b; });
+
   W.Buildings = B;
 })();

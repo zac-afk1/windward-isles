@@ -34,6 +34,7 @@
       '<div class="city-panel panel dark" role="dialog" aria-modal="true" aria-labelledby="city-title">'
       + '<div class="city-head">'
       + '<div><h2 id="city-title">City</h2><p id="city-sub">Buildings in this town</p></div>'
+      + '<button class="btn small ghost city-settle-btn hidden" id="btn-city-settlement" type="button">Settlement</button>'
       + '<button class="icon-btn light" data-act="close" aria-label="Close city menu" title="Close">'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
       + '</button></div>'
@@ -49,8 +50,11 @@
     C.els.gold = $('city-gold');
     C.els.count = $('city-count');
     C.els.sub = $('city-sub');
+    C.els.settleBtn = $('btn-city-settlement');
 
     screen.addEventListener('click', function (e) {
+      const settleBtn = e.target.closest ? e.target.closest('#btn-city-settlement') : null;
+      if (settleBtn) { C.hide(true); if (W.Settlement && typeof W.Settlement.open === 'function') W.Settlement.open(); return; }
       const closeBtn = e.target.closest ? e.target.closest('[data-act="close"]') : null;
       if (closeBtn) { C.hide(); return; }
       if (e.target === screen) { C.hide(); return; }
@@ -128,6 +132,10 @@
     if (W.Buildings) W.Buildings.ensureState(st);
     const port = W.Ports.byId[st.docked];
     C.els.sub.textContent = (port ? port.name : 'In port') + ' · buildings';
+    if (C.els.settleBtn) {
+      const home = !!(st.factions && st.factions.homeIsle && st.factions.homeIsle.owned && st.docked === 'home_isle');
+      C.els.settleBtn.classList.toggle('hidden', !home);
+    }
     C.els.gold.textContent = W.fmt(st.ship.gold);
     const builtCount = W.Buildings ? W.Buildings.LIST.filter(function (b) { return W.Buildings.has(st, st.docked, b.id); }).length : 0;
     C.els.count.textContent = builtCount + ' / ' + (W.Buildings ? W.Buildings.LIST.length : 0);
