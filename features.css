@@ -352,3 +352,215 @@
   .shipyard-panel .ship-card-stats, .shipyard-panel .ship-card-desc, .shipyard-panel .ship-card-hint { overflow-wrap: anywhere; }
   .shipyard-strip { flex-wrap: wrap; }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (CSS-only: gradients, borders, shadows)
+   ===================================================================== */
+
+/* ---------- Port trade window ---------- */
+.m-head { box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 228, 165, .18), 0 3px 10px rgba(30, 16, 6, .35); }
+.m-charbar { display: flex; justify-content: flex-end; padding: 8px 14px 0; flex: none; }
+.m-charbar .btn { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(0, 0, 0, 0) 50%), linear-gradient(#e6d1a2, #cdb078); border-color: #8a5a1f; color: #3a2210; }
+
+.cat-chip {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(#fbf0d4, #e6cf9d);
+  border-color: #9a6d26; color: #4a3016;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .5), 0 2px 0 #a3752c, 0 3px 6px rgba(90, 60, 25, .18);
+}
+.cat-chip:active { transform: translateY(1px); box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .35), 0 1px 0 #a3752c; }
+.cat-chip.active {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .16), rgba(0, 0, 0, 0) 50%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 8px),
+    linear-gradient(#4a2d15, #2a180b);
+  color: #ffe6a6; border-color: #2a180b;
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 170, .24), 0 2px 0 #150c06, 0 3px 6px rgba(40, 22, 8, .3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .5);
+}
+
+.m-unit {
+  background: linear-gradient(180deg, rgba(248, 235, 205, .98), rgba(242, 226, 190, .97));
+  box-shadow: 0 3px 6px rgba(120, 80, 30, .12), inset 0 -1px 0 rgba(150, 105, 45, .28);
+}
+.unit-btn {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(#fbf0d4, #e6cf9d);
+  border-color: #9a6d26; color: #3a2210;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .5), 0 2px 0 #a3752c, 0 3px 6px rgba(90, 60, 25, .16);
+}
+.unit-btn:active { transform: translateY(1px); box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .35), 0 1px 0 #a3752c; }
+.unit-btn.active {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(#ffdf85, #dfa233 60%, #c98b22);
+  border-color: #7a4a12; color: #2c1606;
+  box-shadow: inset 0 2px 4px rgba(110, 64, 10, .35), inset 0 0 0 1px rgba(255, 246, 205, .55), 0 1px 0 #6f420d;
+}
+
+/* price table framed like a ledger in a sea chest */
+.pk-wrap {
+  border: 1.5px solid #a87a34;
+  background: linear-gradient(180deg, rgba(255, 253, 244, .9), rgba(247, 234, 205, .88));
+  box-shadow: inset 0 0 0 3px rgba(255, 250, 232, .55), inset 0 0 0 4px rgba(150, 105, 45, .22), 0 2px 6px rgba(90, 60, 25, .14);
+}
+.pk-table thead th {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(0, 0, 0, 0) 55%),
+    linear-gradient(#ead7ae, #d9c08c);
+  color: #54381a;
+  border-bottom: 1.5px solid #a87a34;
+  text-shadow: 0 1px 0 rgba(255, 248, 225, .6);
+}
+.pk-table tbody th.pk-good { background: linear-gradient(90deg, #f8ecd0, #f2e2bd); }
+.pk-table tbody tr[data-good].sel th.pk-good { background: linear-gradient(90deg, #ffeab4, #f8d98f); }
+.pk-table td.cur, .pk-table thead th.cur { background: rgba(255, 216, 115, .42); }
+.pk-table td { border-bottom-color: rgba(150, 105, 45, .2); }
+
+/* trade card docked like a log page */
+#trade-card {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(255, 252, 238, .6), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(120, 80, 30, .035) 0 1px, transparent 1px 4px),
+    linear-gradient(#fffbf1, #f5e7c8);
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 -8px 20px rgba(40, 22, 8, .28), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 10px 18px -12px rgba(120, 80, 30, .35);
+}
+.trade-close {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(#fbf0d4, #e2c78f);
+  border-color: #9a6d26; color: #3a2210;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .55), 0 2px 0 #9a6d26, 0 3px 6px rgba(90, 60, 25, .2);
+}
+.trade-close:active { box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .4), 0 1px 0 #9a6d26; filter: brightness(.95); }
+
+/* ---------- Tavern contracts ---------- */
+.tav-h, .up-h {
+  padding-bottom: 5px; margin-bottom: 9px;
+  border-bottom: 1.5px solid rgba(150, 105, 45, .42);
+  text-shadow: 0 1px 0 rgba(255, 248, 225, .6);
+  letter-spacing: .015em;
+}
+.tav-h::before, .up-h::before { content: "❖ "; color: #b98a3a; font-size: .8em; }
+.contract {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(rgba(255, 252, 240, .88), rgba(248, 236, 208, .86));
+  border-color: #c9a870;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 4px rgba(140, 100, 45, .12), 0 2px 5px rgba(90, 60, 25, .12);
+}
+.contract.ready {
+  border-color: #3f7a35;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(rgba(243, 253, 236, .94), rgba(226, 245, 214, .92));
+  box-shadow: inset 3px 0 0 #4f9a52, 0 0 0 2px rgba(79, 138, 66, .22), 0 2px 6px rgba(40, 70, 30, .16);
+}
+
+/* ---------- Mini map ---------- */
+#minimap {
+  border: 2px solid #d9a441;
+  box-shadow: 0 0 0 1.5px rgba(30, 16, 6, .7), 0 3px 10px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 232, 170, .25);
+}
+
+/* ---------- Sea chart ---------- */
+.map-panel {
+  border: 2px solid #c89a45;
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .07), rgba(0, 0, 0, 0) 20%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 9px),
+    linear-gradient(#2a180b, #1a0f07);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 232, 170, .22), inset 0 0 0 4px rgba(20, 12, 6, .9), inset 0 0 0 5px rgba(226, 178, 74, .3);
+}
+.map-head {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(0, 0, 0, 0) 45%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .14) 0 2px, transparent 2px 9px),
+    linear-gradient(#3d2513, #2a180b);
+  border-bottom: 2px solid var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .16);
+}
+.map-head h2 { text-shadow: 0 1px 0 #2a180b, 0 2px 4px rgba(0, 0, 0, .55); }
+.map-wrap { box-shadow: inset 0 0 0 2px rgba(200, 154, 69, .45), inset 0 0 22px rgba(0, 0, 0, .45); }
+.map-foot {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .08), rgba(0, 0, 0, 0) 50%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .14) 0 2px, transparent 2px 9px),
+    linear-gradient(#2f1c0e, #1e1108);
+  border-top: 2px solid var(--gold);
+}
+
+/* ---------- Ship details panel ---------- */
+.sh-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .04));
+  border-color: rgba(226, 178, 74, .42);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .16), inset 0 -2px 4px rgba(0, 0, 0, .35);
+}
+.sh-h { padding-bottom: 4px; border-bottom: 1px solid rgba(226, 178, 74, .3); text-shadow: 0 1px 0 #2a180b, 0 2px 3px rgba(0, 0, 0, .5); }
+.sh-cargo li, .sh-ups li { background: linear-gradient(180deg, rgba(255, 220, 150, .09), rgba(255, 240, 200, .03)); box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1); }
+
+/* ---------- Sea battle bar ---------- */
+#battle-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 170, 120, .1), rgba(0, 0, 0, 0) 45%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 9px),
+    linear-gradient(#3a1a12, #1a0b08);
+  border: 1.5px solid #e8896a;
+  box-shadow: 0 0 0 1px rgba(20, 8, 5, .8), inset 0 0 0 3px rgba(20, 8, 5, .55), inset 0 0 0 4px rgba(255, 154, 120, .3), 0 8px 24px rgba(0, 0, 0, .55);
+}
+.bb-tag { text-shadow: 0 1px 0 rgba(0, 0, 0, .6); letter-spacing: .06em; font-weight: 800; }
+.bb-bar { box-shadow: inset 0 0 0 1px rgba(255, 200, 160, .28), inset 0 2px 3px rgba(0, 0, 0, .65); }
+.bb-fill.mine { background: linear-gradient(180deg, #ffe391 0%, #f2b640 45%, #c98a22 100%); }
+.bb-fill.foe { background: linear-gradient(180deg, #ff9477 0%, #c8472f 50%, #8f2a1e 100%); }
+.bb-actions .btn.primary { animation: none; }
+.bb-actions .btn.ghost { border-color: rgba(255, 170, 130, .55); }
+
+/* ---------- Shipyard ---------- */
+.shipyard-panel .ship-card {
+  border: 1.5px solid rgba(226, 178, 74, .4); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 220, 150, .09), rgba(255, 240, 200, .03));
+  box-shadow: inset 0 30px 0 -29px rgba(255, 228, 165, .3);
+}
+.shipyard-panel .ship-card.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255, 216, 115, .35), inset 3px 0 0 var(--gold); }
+.shipyard-compare thead th { background: rgba(226, 178, 74, .12); color: #ffe6a6; }
+.shipyard-compare th, .shipyard-compare td { border-bottom-color: rgba(226, 178, 74, .16); }
+.shipyard-compare tr.active { background: rgba(226, 178, 74, .16); }
+
+/* ---------- Sailing screen: contract strip ---------- */
+.cs-item {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 150, .12), rgba(0, 0, 0, 0) 55%),
+    linear-gradient(rgba(30, 18, 10, .92), rgba(18, 10, 6, .92));
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .16), 0 2px 6px rgba(0, 0, 0, .35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .5);
+}
+
+/* ---------- Port description ---------- */
+.m-about summary { color: #7a4a12; }
+.m-about[open] summary { margin-bottom: 2px; }
+
+/* ---------- Prices & Trade cards on a phone ---------- */
+.pk-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(rgba(255, 252, 240, .9), rgba(248, 236, 208, .88));
+  border-color: #c9a870;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 5px rgba(90, 60, 25, .14);
+}
+.pk-card.sel {
+  border-color: #9a6d26;
+  background: linear-gradient(180deg, #fff3d0, #ffe3a0);
+  box-shadow: inset 3px 0 0 var(--gold), inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 6px rgba(120, 80, 30, .22);
+}
+.pk-card:active { filter: brightness(.97); }
+.pk-toggle {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 48%), linear-gradient(#fbf0d4, #e2c78f);
+  border-color: #9a6d26; color: #3a2210;
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 225, .5), 0 2px 0 #9a6d26;
+}
+
+/* keep battle-bar tap targets at a comfortable phone height (beats the compact injected rule) */
+html body.in-battle #battle-bar .bb-actions .btn { min-height: 38px; }
