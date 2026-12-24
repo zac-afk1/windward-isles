@@ -3,7 +3,7 @@
   'use strict';
   const W = (window.W = window.W || {});
   const R = {};
-  const ROUTE_FEE = 0.25; /* Trade Office takes 25% of every route sale */
+  const ROUTE_FEE = 0.10; /* Trade Office takes 10% of every route sale */
   R.ROUTE_FEE = ROUTE_FEE;
 
   function portById(id) { return (W.Ports && W.Ports.byId) ? W.Ports.byId[id] : null; }
