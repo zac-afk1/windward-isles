@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
-  const C = { open: false, els: {}, opts: null, draft: null };
+  const C = { vis: false, els: {}, opts: null, draft: null };
 
   function $(id) { return document.getElementById(id); }
   function sfx(name) { try { if (W.Audio && W.Audio.play) W.Audio.play(name); } catch (e) {} }
@@ -142,7 +142,7 @@
   }
 
   function onClick(e) {
-    if (!C.open || !C.draft) return;
+    if (!C.vis || !C.draft) return;
     const t = e.target;
     const closeBtn = t.closest ? t.closest('[data-act="cancel"]') : null;
     if (closeBtn) { sfx('click'); if (C.opts && C.opts.onCancel) C.opts.onCancel(); C.close(); return; }
@@ -260,7 +260,7 @@
     C.draft = opts.initial ? clone(opts.initial) : defaultDraft();
     if (!C.draft.flag) C.draft.flag = (W.Company && W.Company.defaultFlag) ? W.Company.defaultFlag() : defaultDraft().flag;
     if (!C.draft.colors) C.draft.colors = (W.Company && W.Company.defaultColors) ? W.Company.defaultColors() : defaultDraft().colors;
-    C.open = true;
+    C.vis = true;
     const ts = $('title-screen');
     if (ts) ts.classList.add('hidden');
     C.els.screen.classList.remove('hidden');
@@ -272,11 +272,11 @@
   };
 
   C.close = function () {
-    C.open = false;
+    C.vis = false;
     if (C.els.screen) C.els.screen.classList.add('hidden');
   };
 
-  C.isOpen = function () { return C.open; };
+  C.isOpen = function () { return !!C.vis; };
 
   W.CompanyCreator = C;
 })();
