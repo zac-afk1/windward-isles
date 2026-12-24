@@ -62,6 +62,7 @@
       if (!ISLE_SPECS[h.spec]) h.spec = ISLE_DEFAULT_SPEC;
       if (!h.nation || !byId(h.nation)) h.nation = 'england';
       if (!isleActive) activateIsle(h);
+      if (W.Settlement && typeof W.Settlement.ensure === 'function') { try { W.Settlement.ensure(st); } catch (e) {} }
     } else {
       if (isleActive && !islePending) deactivateIsle();
     }
@@ -183,10 +184,13 @@
       s.homeIsle = { owned: true, portId: ISLE_ID, name: String(raw.homeIsle.name || ISLE_NAME).trim().slice(0, 24) || ISLE_NAME,
         spec: ISLE_SPECS[raw.homeIsle.spec] ? raw.homeIsle.spec : ISLE_DEFAULT_SPEC,
         nation: byId(raw.homeIsle.nation) ? raw.homeIsle.nation : 'england' };
+      /* the settlement management data travels with the island grant */
+      if (raw.homeIsle.settlement && typeof raw.homeIsle.settlement === 'object') s.homeIsle.settlement = raw.homeIsle.settlement;
     }
     islePending = false;
     if (s.homeIsle.owned && !isleActive) activateIsle(s.homeIsle);
     if (!s.homeIsle.owned && isleActive) deactivateIsle();
+    if (W.Settlement && typeof W.Settlement.ensure === 'function') { try { W.Settlement.ensure(st); } catch (e) {} }
   }
 
   /* ---------- letters of marque ---------- */
@@ -456,6 +460,7 @@
     initIsleMarkets(st, p);
     try { if (W.Buildings) W.Buildings.ensureState(st); } catch (e) {}
     if (st.buildings && st.buildings[ISLE_ID]) st.buildings[ISLE_ID].trade_office = true;
+    if (W.Settlement && typeof W.Settlement.ensure === 'function') { try { W.Settlement.ensure(st); } catch (e) {} }
     return { ok: true, msg: name + ' is founded on ' + ISLE_NAME + ', in the open sea south-west of Jamaica. Your port there has a Trade Office, so routes can call at it.', port: p };
   }
   function hookIsleSave() {
