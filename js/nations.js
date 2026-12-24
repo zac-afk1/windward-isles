@@ -289,6 +289,7 @@
       }
       if (player && Math.hypot(s.x - player.x, s.y - player.y) > CULL) { ns.list.splice(i, 1); continue; }
       if (s.state === 'battle') continue;   /* sea combat moves and fires her */
+      if (s._sk) continue;                  /* fighting another ship: Skirmish moves and fires her */
       /* A ship of a power our Letter of Marque makes a prize: hunt the player down */
       const foe = player && W.Factions && typeof W.Factions.isLetterFoe === 'function' && W.Factions.isLetterFoe(st, s._nationFaction);
       if (foe) {
