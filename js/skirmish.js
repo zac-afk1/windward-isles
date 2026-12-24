@@ -8,18 +8,22 @@
   const SK = {};
 
   const CFG = {
-    SIGHT: 470,           /* how close two hostile ships must be for a fight to start */
+    SIGHT: 420,           /* how close two hostile ships must be for a fight to start */
     BREAK: 980,           /* a fight ends if the ships get this far apart */
-    MAX_DUELS: 8,         /* most fights running at once on the chart */
-    PIRATE_CHANCE: 0.36,  /* chance a free pirate band attacks a trader it meets */
-    PIRATE_RETRY: 16,     /* seconds a pirate band waits after passing up a trader */
+    MAX_DUELS: 3,         /* most fights running at once on the chart */
+    NATION_CHANCE: 0.16,  /* chance two nations at war fight when they meet */
+    NATION_RETRY: 45,     /* seconds two ships wait after passing each other by */
+    PIRATE_CHANCE: 0.10,  /* chance a free pirate band attacks a trader it meets */
+    PIRATE_RETRY: 34,     /* seconds a pirate band waits after passing up a trader */
     CHECK_EVERY: 0.5,     /* seconds between searches for new fights */
     RANGE: 500,           /* cannons reach this far in a fight */
     ARC: 1.05,            /* broadside arc either side of abeam (radians) */
-    RELOAD: 2.5,          /* base seconds between broadsides */
-    DMG_BASE: 3.2,
-    DMG_POWER: 0.42,
-    MAX_T: 75,            /* a fight that drags on this long breaks off */
+    RELOAD: 2.9,          /* base seconds between broadsides */
+    DMG_BASE: 2.8,
+    DMG_POWER: 0.36,
+    MAX_T: 100,           /* a fight that drags on this long breaks off */
+    LOOT_DROP: 0.5,       /* only half of these wrecks leave cargo crates floating */
+    LOOT_LIFE: 90,        /* seconds a wreck's crates stay on the water */
     VIS: 1500             /* shots are seen and heard within this distance of the player */
   };
   SK.CFG = CFG;
@@ -53,7 +57,7 @@
   /* a pirate ship has no hull until her first fight: give her one like the player's battles do */
   function ensureHull(p) {
     if (!isPirate(p)) return;
-    if (!p._seaMax) p._seaMax = Math.round(34 + (p.power || 12) * 1.6);
+    if (!p._seaMax) p._seaMax = Math.round(52 + (p.power || 12) * 2.2);
     if (!p.maxHull || !p.hull || p.hull > p.maxHull) { p.maxHull = p._seaMax; p.hull = p._seaMax; }
   }
 
@@ -61,9 +65,9 @@
   function canFight(st, s) {
     if (!s || s.dead || s._sk) return false;
     if (s.state === 'battle' || s.state === 'sunk') return false;
+    if ((s._skipT || 0) > 0) return false;
     if (isPirate(s)) {
       if (s.state !== 'patrol' || (s.cooldown || 0) > 0) return false;
-      if ((s._skipT || 0) > 0) return false;
       return true;
     }
     if (s._chasing) return false;
@@ -109,7 +113,7 @@
     [duel.a, duel.b].forEach(function (s) {
       if (s && s._sk && s._sk.duel === duel) {
         s._sk = null;
-        if (retry && isPirate(s)) s._skipT = Math.max(s._skipT || 0, 10);
+        if (!s.dead) s._skipT = Math.max(s._skipT || 0, retry ? 28 : 35);
       }
     });
     const list = st._duels || [];
@@ -163,7 +167,11 @@
   /* One ship sinks in a fight between other ships. Her cargo floats where she went down. */
   function sinkShip(st, ship, killer) {
     const cargo = (W.Battle && typeof W.Battle.takeCargo === 'function') ? W.Battle.takeCargo(ship) : null;
-    if (cargo && W.Battle && typeof W.Battle.dropLoot === 'function') W.Battle.dropLoot(st, ship.x, ship.y, cargo);
+    /* only some wrecks leave crates, and they do not stay long, so the sea does not fill up */
+    if (cargo && Object.keys(cargo).length && Math.random() < CFG.LOOT_DROP && W.Battle && typeof W.Battle.dropLoot === 'function') {
+      const item = W.Battle.dropLoot(st, ship.x, ship.y, cargo);
+      if (item) item.life = CFG.LOOT_LIFE;
+    }
     const duel = ship._sk && ship._sk.duel;
     if (duel) endDuel(st, duel, false);
     ship._sk = null;
@@ -216,8 +224,8 @@
     return true;
   }
 
-  /* Look for new fights: nations hostile to each other pair up, and pirates raid a trader
-     they meet now and then. */
+  /* Look for new fights: nations hostile to each other pair up now and then, and pirates
+     raid a trader they meet now and then. Most meetings pass without a fight. */
   function findDuels(st) {
     const duels = Array.isArray(st._duels) ? st._duels : (st._duels = []);
     if (duels.length >= CFG.MAX_DUELS) return;
@@ -227,7 +235,7 @@
     for (let i = 0; i < ps.length; i++) if (canFight(st, ps[i])) freeP.push(ps[i]);
     for (let i = 0; i < ns.length; i++) if (canFight(st, ns[i])) freeN.push(ns[i]);
 
-    /* 1. nations that are hostile to each other */
+    /* 1. nations that are hostile to each other, now and then */
     for (let i = 0; i < freeN.length && duels.length < CFG.MAX_DUELS; i++) {
       const a = freeN[i];
       if (!canFight(st, a)) continue;
@@ -240,7 +248,13 @@
         const d = W.dist(a.x, a.y, b.x, b.y);
         if (d < CFG.SIGHT && d < bestD) { bestD = d; best = b; }
       }
-      if (best) startDuel(st, a, best);
+      if (best) {
+        if (Math.random() < CFG.NATION_CHANCE) startDuel(st, a, best);
+        else {
+          a._skipT = CFG.NATION_RETRY * (0.7 + Math.random() * 0.6);
+          best._skipT = CFG.NATION_RETRY * (0.7 + Math.random() * 0.6);
+        }
+      }
     }
 
     /* 2. pirates raid a trader sometimes; a band that passes rolls again later */
@@ -267,6 +281,11 @@
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       if (p && p._skipT > 0) p._skipT = Math.max(0, p._skipT - dt);
+    }
+    const nsAll = (st.nations && Array.isArray(st.nations.list)) ? st.nations.list : [];
+    for (let i = 0; i < nsAll.length; i++) {
+      const n = nsAll[i];
+      if (n && n._skipT > 0) n._skipT = Math.max(0, n._skipT - dt);
     }
     const duels = Array.isArray(st._duels) ? st._duels : (st._duels = []);
     for (let i = duels.length - 1; i >= 0; i--) {
