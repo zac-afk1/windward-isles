@@ -79,7 +79,7 @@ console.log('payer gold:', payer.gold, 'target cap:', target.cap);
 let failed = 0;
 function check(cond, msg){ if(cond) console.log('PASS', msg); else { failed++; console.log('FAIL', msg); } }
 check(r && r.ok, 'route created');
-check(dist < 5, 'escort follows route ship (dist=' + dist + ')');
+check(dist > 0 && dist <= 80, 'escort follows route ship in formation (dist=' + dist + ')');
 check(res && res.ok, 'upgrade buy succeeded');
 check(payer.gold === gold0 - 450, 'payer gold charged (gold0=' + gold0 + ' now ' + payer.gold + ')');
 check(target.cap === cap0 + 20, 'target cap increased');

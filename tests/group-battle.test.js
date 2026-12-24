@@ -60,7 +60,7 @@ function freshState() {
   return st;
 }
 
-/* 1. bands: spawn groups of 1-3, never more than 6 ships or 3 bands */
+/* 1. bands: spawn groups up to CFG.GROUP_MAX, never more than CFG.MAX ships or CFG.MAX_GROUPS bands */
 (function () {
   const st = freshState();
   let sawBig = false, maxShips = 0, maxBands = 0;
@@ -76,13 +76,13 @@ function freshState() {
     list.forEach(function (q) { if (!q.dead) { assert(q.groupId, 'every pirate has a band id'); ids[q.groupId] = (ids[q.groupId] || 0) + 1; } });
     const bands = Object.keys(ids);
     maxBands = Math.max(maxBands, bands.length);
-    bands.forEach(function (k) { if (ids[k] >= 2) sawBig = true; assert(ids[k] <= 3, 'a band has at most 3 ships'); });
+    bands.forEach(function (k) { if (ids[k] >= 2) sawBig = true; assert(ids[k] <= P.CFG.GROUP_MAX, 'a band has at most ' + P.CFG.GROUP_MAX + ' ships'); });
   }
-  assert(maxShips <= 6, 'at most 6 pirate ships, saw ' + maxShips);
-  assert(maxBands <= 3, 'at most 3 pirate bands, saw ' + maxBands);
+  assert(maxShips <= P.CFG.MAX, 'at most ' + P.CFG.MAX + ' pirate ships, saw ' + maxShips);
+  assert(maxBands <= P.CFG.MAX_GROUPS, 'at most ' + P.CFG.MAX_GROUPS + ' pirate bands, saw ' + maxBands);
   assert(sawBig, 'saw at least one band of 2 or more ships');
   assert.strictEqual(st.pirates.list.filter(function (q) { return q.groupSize === 1; }).length > 0, true, 'first band is a single weak ship');
-  console.log('ok 1: pirate bands spawn 1-3 ships, max 6 ships / 3 bands');
+  console.log('ok 1: pirate bands spawn 1-' + P.CFG.GROUP_MAX + ' ships, max ' + P.CFG.MAX + ' ships / ' + P.CFG.MAX_GROUPS + ' bands');
 })();
 
 /* helper: a band of n ships placed relative to the player */
@@ -106,11 +106,13 @@ function makeBand(st, n, dist) {
 /* 2. a band chases together and gives up together */
 (function () {
   const st = freshState();
-  const band = makeBand(st, 3, 400);
+  /* inside sight range but outside the range where a real-time sea battle starts */
+  const band = makeBand(st, 3, 520);
   const ev = P.update(st, 0.05, { dir: 0 });
   band.forEach(function (q) { assert.strictEqual(q.state, 'chase', 'whole band chases'); });
   assert(ev.sighted.length >= 3, 'all three sighted');
-  assert(!ev.caught, 'not caught yet from 400 away');
+  assert(!ev.caught, 'not caught yet from 520 away');
+  assert(!W.game.battle, 'no sea battle yet while the band is still closing in');
   /* player gets away */
   st.ship.x += 1500;
   const ev2 = P.update(st, 0.05, { dir: 0 });
@@ -119,25 +121,23 @@ function makeBand(st, n, dist) {
   console.log('ok 2: a band chases together and lets go together');
 })();
 
-/* 3. catch passes the closest band ship and battle starts with the whole band */
+/* 3. the closest band ship closes to fighting range and the battle starts with the whole band */
 (function () {
   const st = freshState();
-  const band = makeBand(st, 3, 60);
-  const ev = P.update(st, 0.05, { dir: 0 });
-  assert(ev.caught, 'caught inside catch range');
-  assert.strictEqual(ev.caught.groupId, band[0].groupId, 'caught ship belongs to the band');
-
   const toasts = [];
   B.init({ toast: function (m) { toasts.push(m); }, save: function () {} });
-  const r = B.start(st, ev.caught);
-  assert(r.ok, 'battle starts');
+  const band = makeBand(st, 3, 60);
+  const ev = P.update(st, 0.05, { dir: 0 });
+  assert(ev.engage, 'a band ship closes to fighting range');
+  assert.strictEqual(ev.engage.groupId, band[0].groupId, 'engaging ship belongs to the band');
   const b = W.game.battle;
+  assert(b, 'battle starts at once at sea');
   assert.strictEqual(b.enemies.length, 3, 'three enemies in the battle');
   b.enemies.forEach(function (e) {
     assert.strictEqual(e.state, 'battle');
     assert(e.hull > 0 && e.maxHull > 0, 'enemy hull set');
     const d = W.dist(e.x, e.y, st.ship.x, st.ship.y);
-    assert(d > 150 && d < 450, 'enemy placed at battle distance, got ' + Math.round(d));
+    assert(d > 25 && d < 450, 'enemy in battle at a fighting distance, got ' + Math.round(d));
   });
   const s = B.state();
   assert.strictEqual(s.enemyCount, 3);
@@ -155,10 +155,9 @@ function makeBand(st, n, dist) {
   };
   st.ships.push(escort);
   const band = makeBand(st, 3, 60);
-  const ev = P.update(st, 0.05, { dir: 0 });
-  const r = B.start(st, ev.caught);
-  assert(r.ok);
+  P.update(st, 0.05, { dir: 0 });
   const b = W.game.battle;
+  assert(b, 'battle starts at once at sea');
   assert.strictEqual(b.allies.length, 1, 'the escort sails on your side');
   assert.strictEqual(B.state().allyCount, 1);
 

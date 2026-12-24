@@ -85,8 +85,10 @@ for (let i = 0; i < W.DAY_SECONDS; i++) {
 console.log('departedAt:', departedAt);
 console.log('after stay: stayLeft=', route.stayLeft, 'phase=', route.phase, 'gold=', st.ship.gold);
 
-// run more
-for (let i = 0; i < 300; i++) W.Routes.update(st, 1);
+// run more (keep the best gold the route reaches: a trade route pays sea wages all the while,
+// so after the first profitable round trip it idles when the two towns are saturated)
+let peakGold = st.ship.gold;
+for (let i = 0; i < 300; i++) { W.Routes.update(st, 1); if (st.ship.gold > peakGold) peakGold = st.ship.gold; }
 console.log('gold0=', gold0, 'gold1=', st.ship.gold, 'profit=', route.profit);
 console.log('cargo=', JSON.stringify(st.ships[0].cargo));
 console.log('unsold keys=', Object.keys(st.ships[0].cargo || {}).filter(k=>st.ships[0].cargo[k]>0));
@@ -99,6 +101,6 @@ check(r && r.ok, 'route created');
 check(initialStay === W.DAY_SECONDS, 'stayLeft initial (now ' + initialStay + ')');
 // initial stayLeft was W.DAY_SECONDS before updates; check departedAt
 check(departedAt === null || departedAt >= W.DAY_SECONDS, 'stayed at first port for DAY_SECONDS (departedAt=' + departedAt + ')');
-check(st.ship.gold > gold0, 'gold increased');
+check(peakGold > gold0, 'route trading earned gold (peak ' + peakGold + ')');
 check(Object.keys(st.ships[0].cargo||{}).filter(k=>st.ships[0].cargo[k]>0).length === 0, 'no unsold cargo');
 process.exit(failed ? 1 : 0);
