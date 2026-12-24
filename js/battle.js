@@ -1,8 +1,9 @@
 /* Windward · sea battles in real time: no popup and no pause.
    Any hostile ship that comes within cannon range opens fire at once. Pirates attack on sight.
    With a Letter of Marque, ships of that power's enemies are lawful prizes: they hunt you and
-   you may sink them for prize money and favour. Your crew fires whenever an enemy lies in the
-   arc of your guns; you keep the helm the whole time and can sail clear to break off. */
+   you may sink them for prize money and favour. You give the gunners their orders: a broadside
+   of round shot on Fire, a chain shot that cuts the enemy's rigging, or grapnels to lash her
+   alongside and board her deck. You keep the helm the whole time and can sail clear to break off. */
 (function () {
   'use strict';
   const W = (window.W = window.W || {});
@@ -22,7 +23,16 @@
     BREAK_T: 5,        /* ...after this many seconds out of reach */
     MAX_ENEMIES: 6,    /* most ships on the other side in one fight */
     ALLY_RANGE: 640,   /* player ships this close to you join the fight on your side */
-    ALLY_RELOAD: 2.9   /* seconds between an escort's broadsides */
+    ALLY_RELOAD: 2.9,  /* seconds between an escort's broadsides */
+    CHAIN_RELOAD: 3.2, /* base seconds between your chain shots */
+    CHAIN_RIG_T: 5.5,  /* seconds an enemy's rigging stays cut after a chain shot */
+    RIG_SPEED: 0.45,   /* enemy speed while her rigging is cut */
+    RIG_TURN: 0.55,    /* enemy turn rate while her rigging is cut */
+    GRAPPLE_RANGE: 170, /* get this close to throw grapnels */
+    GRAPPLE_HOLD: 66,  /* ship-to-ship distance while lashed together */
+    BOARD_EVERY: 1.05, /* seconds between boarding clashes */
+    BOARD_MAX_T: 30,   /* a boarding that drags this long is called off */
+    BOARD_MIN_CREW: 6  /* a crew this small cannot keep boarding */
   };
   B.CFG = CFG;
 
@@ -205,16 +215,20 @@
       q.power = q._fpower || 12;
       q.maxHull = Math.max(40, Math.round((q.maxHull || 100) * 0.85));
       q.hull = q.maxHull;
+      q.crew = Math.max(10, Math.round((q.maxCrew || 36) * 0.45));
     } else {
       if (!q._seaMax) q._seaMax = Math.round(34 + (q.power || 12) * 1.6);
       q.maxHull = q._seaMax;
       q.hull = q.maxHull;
+      q.crew = Math.max(10, Math.round(8 + (q.power || 12) * 1.5));
     }
     q.dead = false;
     q.state = 'battle';
     q.hot = true;
     q.reload = 1.4 + i * 0.55;
     q.stuckT = 0; q.wp = null;
+    q._boardMax = q.crew;
+    q._rigT = 0;
     q._sideIdx = i;
     q._sideFlip = 1;
     q._wantR = W.clamp(235 + (i - (count - 1) / 2) * 44, CFG.KEEP_MIN, CFG.KEEP_MAX);
@@ -282,9 +296,11 @@
       enemies: enemies,
       allies: gatherAllies(st),
       reload: 0.4, reloadMax: reloadTime(ship),
+      chainReload: 0, chainReloadMax: reloadTime(ship) * 1.6,
+      grapple: null, grappleSide: 0, board: null,
       t: 0, side: Math.random() < 0.5 ? 1 : -1,
       shots: 0, eShots: 0,
-      lostT: 0, loot: 0, prize: 0, sunk: 0
+      lostT: 0, loot: 0, prize: 0, sunk: 0, captured: 0
     };
     B.active = true;
     W.Audio.play('alarm');
@@ -318,20 +334,26 @@
     if (ship.hull <= 10) lose(st, p, Math.max(1, Math.round(before - ship.hull)));
   }
 
-  /* Sink one enemy ship. When the last one goes down, the fight is won. */
-  function sinkEnemy(st, p) {
+  /* Sink or take one enemy ship. When the last one goes down, the fight is won. */
+  function sinkEnemy(st, p, captured) {
     const G = W.game, b = G && G.battle;
     if (!b || p.dead) return;
+    if (b.grapple === p) { b.grapple = null; b.grappleSide = 0; b.board = null; }
     /* her cargo goes into the water where she sank, to be picked up after the fight */
     dropLoot(st, p.x, p.y, takeCargo(p));
     p.dead = true; p.sinkT = 1.4; p.state = 'sunk'; p.speed = 0; p.hot = false;
     let gold;
+    if (isNationShip(p)) gold = Math.round(90 + (p.power || 12) * 14 + Math.random() * 50);
+    else gold = Math.round(60 + (p.power || 12) * 9 + Math.random() * 45);
+    if (captured) {
+      gold = Math.round(gold * 1.3);
+      b.captured = (b.captured || 0) + 1;
+    }
     if (isNationShip(p)) {
-      gold = Math.round(90 + (p.power || 12) * 14 + Math.random() * 50);
       b.prize = (b.prize || 0) + gold;
       const enemyFid = p._nationFaction;
       if (W.Factions && enemyFid) {
-        /* prize money and favour for sinking a named enemy under our letter */
+        /* prize money and favour for taking or sinking a named enemy under our letter */
         if (typeof W.Factions.addRep === 'function') W.Factions.addRep(st, enemyFid, -6, 'prize', false);
         const held = (typeof W.Factions.lettersHeld === 'function') ? W.Factions.lettersHeld(st) : [];
         held.forEach(function (fid) {
@@ -340,13 +362,14 @@
         });
       }
     } else {
-      gold = Math.round(60 + (p.power || 12) * 9 + Math.random() * 45);
       b.loot = (b.loot || 0) + gold;
     }
     b.sunk = (b.sunk || 0) + 1;
     const left = aliveEnemies(b).length;
     if (left > 0) {
-      if (B.cb.toast) B.cb.toast('You sank the ' + p.name + '! ' + left + ' enemy ship' + (left > 1 ? 's' : '') + ' still fighting.', 'ok', 2400);
+      if (B.cb.toast) B.cb.toast(captured
+        ? 'You boarded and took the ' + p.name + '! ' + left + ' enemy ship' + (left > 1 ? 's' : '') + ' still fighting.'
+        : 'You sank the ' + p.name + '! ' + left + ' enemy ship' + (left > 1 ? 's' : '') + ' still fighting.', 'ok', 2600);
       return;
     }
     win(st, p, b);
@@ -363,7 +386,7 @@
     finish(st, 'win');
     if (B.cb.toast) {
       const kind = (b.prize && b.loot) ? 'Loot and prize money' : (b.prize ? 'Prize money' : 'Loot');
-      const many = total > 1 ? (total + ' ships sunk') : ('You sank the ' + p.name);
+      const many = total > 1 ? (total + ' enemy ships beaten') : (b.captured ? ('You took the ' + p.name + ' as a prize') : ('You sank the ' + p.name));
       const floats = (Array.isArray(st.loot) && st.loot.length) ? ' Cargo floats on the water. Sail over it to haul it in.' : '';
       B.cb.toast('Battle won! ' + many + '. ' + kind + ': +' + W.fmt(gold) + ' gold.' + floats, 'ok', floats ? 5200 : 4200);
     }
@@ -393,6 +416,7 @@
     const G = W.game;
     const b = G && G.battle;
     const enemies = (b && b.enemies) ? b.enemies : [];
+    if (b) { b.grapple = null; b.grappleSide = 0; b.board = null; }
     G.battle = null;
     B.active = false;
     if (result === 'win') {
@@ -401,6 +425,7 @@
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (!e) continue;
+      e._rigT = 0;
       if (isNationShip(e)) {
         if (e.dead) continue;                /* the nation list fades and removes her */
         if (result !== 'win') {
@@ -418,6 +443,7 @@
 
   /* The enemy the crew aims at: in reach on the beam if any, else the nearest */
   function pickTarget(ship, b) {
+    if (b.grapple && !b.grapple.dead && b.grapple.hull > 0) return b.grapple;
     const alive = aliveEnemies(b);
     if (!alive.length) return b.p;
     let best = null, bestScore = Infinity;
@@ -468,6 +494,7 @@
   B.fire = function (st, target) {
     const G = W.game, b = G && G.battle;
     if (!b) return { ok: false, why: 'none' };
+    if (b.board) return { ok: false, why: 'boarding' };
     const ship = st.ship;
     const p = (target && !target.dead && target.hull > 0) ? target : pickTarget(ship, b);
     b.p = p; b.target = p;
@@ -475,6 +502,150 @@
     if (!aim.inRange || !aim.broadside || b.reload > 0) return { ok: false, why: 'not ready' };
     return doFire(st, aim, p);
   };
+
+  /* Chain shot: a separate attack at the enemy's rigging. Light hull damage, and her
+     speed and turn rate drop for a few seconds. Needs the enemy in your gun arc. */
+  B.chain = function (st, target) {
+    const G = W.game, b = G && G.battle;
+    if (!b) return { ok: false, why: 'none' };
+    if (b.board) return { ok: false, why: 'boarding' };
+    if (b.grapple) {
+      if (B.cb.toast) B.cb.toast('Cast off the grapnels before firing a chain shot.', 'warn', 1800);
+      return { ok: false, why: 'grappled' };
+    }
+    const ship = st.ship;
+    const p = (target && !target.dead && target.hull > 0) ? target : pickTarget(ship, b);
+    b.p = p; b.target = p;
+    const aim = aimAt(ship, p);
+    if (b.chainReload > 0) return { ok: false, why: 'reloading' };
+    if (!aim.inRange || !aim.broadside) {
+      if (B.cb.toast) B.cb.toast('Chain shot needs the enemy in range and on your beam.', 'warn', 1800);
+      return { ok: false, why: 'not ready' };
+    }
+    b.chainReloadMax = reloadTime(ship) * 1.6;
+    b.chainReload = b.chainReloadMax;
+    const guns = W.Upgrades.guns(ship);
+    const px = ship.x + Math.cos(ship.heading + aim.side * Math.PI / 2) * 36;
+    const py = ship.y + Math.sin(ship.heading + aim.side * Math.PI / 2) * 36;
+    W.Audio.play('cannon');
+    W.Render.shot(px, py, p.x + (Math.random() - 0.5) * 26, p.y + (Math.random() - 0.5) * 26);
+    W.Render.shake(0.18);
+    const square = squareOf(aim);
+    const dmg = Math.max(1, Math.round((2 + guns * 0.8) * rangeFactor(aim.dist) * (0.8 + Math.random() * 0.4)));
+    p.hull = Math.max(0, p.hull - dmg);
+    p._rigT = CFG.CHAIN_RIG_T + Math.round(square * 2);
+    if (B.cb.toast) B.cb.toast('Chain shot! -' + dmg + ' hull, her rigging is cut.', 'ok', 1800);
+    if (p.hull <= 0) sinkEnemy(st, p, false);
+    return { ok: true, hit: true, dmg: dmg, rigged: p._rigT };
+  };
+
+  /* Grapple: when the enemy is close, throw grapnels and lash the two ships together.
+     Both ships stop, the enemy's guns go quiet, and you may board her deck. */
+  B.grapple = function (st, target) {
+    const G = W.game, b = G && G.battle;
+    if (!b) return { ok: false, why: 'none' };
+    if (b.board) return { ok: false, why: 'boarding' };
+    if (b.grapple) return { ok: false, why: 'already' };
+    const ship = st.ship;
+    let e = (target && !target.dead && target.hull > 0) ? target : null;
+    if (e && W.dist(ship.x, ship.y, e.x, e.y) > CFG.GRAPPLE_RANGE) e = null;
+    if (!e) {
+      const alive = aliveEnemies(b);
+      let bestD = CFG.GRAPPLE_RANGE;
+      for (let i = 0; i < alive.length; i++) {
+        const d = W.dist(ship.x, ship.y, alive[i].x, alive[i].y);
+        if (d <= bestD) { bestD = d; e = alive[i]; }
+      }
+    }
+    if (!e) {
+      if (B.cb.toast) B.cb.toast('Too far to grapple! Sail closer, then throw the grapnels.', 'warn', 2000);
+      return { ok: false, why: 'far' };
+    }
+    let side = Math.sin(W.angleDiff(ship.heading, Math.atan2(e.y - ship.y, e.x - ship.x))) >= 0 ? 1 : -1;
+    const holdAt = function (sd) {
+      return { x: ship.x + Math.cos(ship.heading + sd * Math.PI / 2) * CFG.GRAPPLE_HOLD,
+               y: ship.y + Math.sin(ship.heading + sd * Math.PI / 2) * CFG.GRAPPLE_HOLD };
+    };
+    let hp = holdAt(side);
+    if (W.World.islandAt(hp.x, hp.y, 20)) { side = -side; hp = holdAt(side); }
+    hp.x = W.clamp(hp.x, 70, W.WORLD.w - 70);
+    hp.y = W.clamp(hp.y, 70, W.WORLD.h - 70);
+    e.x = hp.x; e.y = hp.y; e.heading = ship.heading; e.speed = 0;
+    e.reload = Math.max(e.reload || 0, 1.2);
+    ship.speed = 0; ship.target = null;
+    b.pin = { x: ship.x, y: ship.y, heading: ship.heading };
+    b.grapple = e; b.grappleSide = side;
+    b.p = e; b.target = e;
+    W.Audio.play('thud');
+    if (B.cb.toast) B.cb.toast('Grapnels out! You are lashed to the ' + e.name + '. Tap Board! to storm her deck, or cast off.', 'ok', 3600);
+    return { ok: true, enemy: e.name };
+  };
+
+  /* Let go of the grapnels and pick the fight back up at sea. */
+  B.castOff = function (st) {
+    const G = W.game, b = G && G.battle;
+    if (!b || !b.grapple) return { ok: false, why: 'none' };
+    if (b.board) return { ok: false, why: 'boarding' };
+    const name = b.grapple.name;
+    b.grapple = null; b.grappleSide = 0; b.board = null;
+    W.Audio.play('click');
+    if (B.cb.toast) B.cb.toast('You cast off the grapnels. The ' + name + ' is free again.', '', 2400);
+    return { ok: true };
+  };
+
+  /* Boarding: your sailors swing across and fight it out deck to deck in short clashes.
+     Drive her crew to zero to take the ship; lose too many sailors and you fall back. */
+  B.boardStart = function (st) {
+    const G = W.game, b = G && G.battle;
+    if (!b || !b.grapple) return { ok: false, why: 'no_grapple' };
+    if (b.board) return { ok: false, why: 'boarding' };
+    const e = b.grapple;
+    if (!e || e.dead || e.hull <= 0) return { ok: false, why: 'none' };
+    if ((st.ship.crew || 0) <= CFG.BOARD_MIN_CREW) {
+      if (B.cb.toast) B.cb.toast('Too few sailors left to board her. Hire more crew first.', 'warn', 2200);
+      return { ok: false, why: 'crew' };
+    }
+    b.board = { enemy: e, t: 0, next: 0.35, rounds: 0 };
+    W.Audio.play('alarm');
+    W.Render.shake(0.3);
+    if (B.cb.toast) B.cb.toast('Boarders away! Your sailors swing across to the ' + e.name + '.', 'warn', 3000);
+    return { ok: true };
+  };
+
+  function boardTick(st, b, dt) {
+    const ship = st.ship, bd = b.board, e = bd.enemy;
+    if (!e || e.dead || e.hull <= 0) { b.board = null; b.grapple = null; return; }
+    bd.t += dt;
+    bd.next -= dt;
+    if (bd.next > 0) return;
+    bd.next = CFG.BOARD_EVERY;
+    const pc = Math.max(0, Math.round(ship.crew || 0));
+    const ec = Math.max(0, Math.round(e.crew || 0));
+    const toEnemy = Math.max(1, Math.min(ec, Math.round(0.22 * pc * (0.75 + 0.5 * Math.random()))));
+    const room = Math.max(0, pc - CFG.BOARD_MIN_CREW);
+    const toPlayer = Math.max(1, Math.min(room, Math.round((0.035 * ec + 0.2) * (0.8 + (e.power || 12) / 60) * (0.7 + 0.6 * Math.random()))));
+    e.crew = Math.max(0, ec - toEnemy);
+    ship.crew = Math.max(CFG.BOARD_MIN_CREW, pc - toPlayer);
+    bd.rounds++;
+    W.Audio.play('thud');
+    W.Render.shake(0.16);
+    const mx = (ship.x + e.x) / 2, my = (ship.y + e.y) / 2;
+    if (W.Render.clash) W.Render.clash(mx, my);
+    else if (W.Render.shot) W.Render.shot(mx, my, mx + 1, my + 1);
+    if (e.crew <= 0) {
+      b.board = null; b.grapple = null; b.grappleSide = 0;
+      sinkEnemy(st, e, true);
+      return;
+    }
+    if (ship.crew <= CFG.BOARD_MIN_CREW || bd.t >= CFG.BOARD_MAX_T) {
+      const name = e.name;
+      b.board = null; b.grapple = null; b.grappleSide = 0;
+      W.Audio.play('alarm');
+      if (B.cb.toast) B.cb.toast('Boarding repelled! You cut the lines and fall back. The ' + name + ' still fights.', 'warn', 3400);
+      return;
+    }
+    if (B.cb.toast) B.cb.toast('Cutlasses clash! You lose ' + toPlayer + ' sailor' + (toPlayer > 1 ? 's' : '') + ', they lose ' + toEnemy + '. Your crew ' + ship.crew + ', theirs ' + e.crew + '.', '', 1300);
+  }
 
   /* The player took the helm by hand */
   B.cancelAuto = function () {};
@@ -510,6 +681,7 @@
       e.state = 'patrol'; e.hot = false; e.hull = 0; e.maxHull = 0; e.reload = 0; e._seaMax = 0;
       e.cooldown = 10;
     }
+    if (b) { b.grapple = null; b.grappleSide = 0; b.board = null; }
     G.battle = null;
     B.active = false;
   };
@@ -523,9 +695,16 @@
     const aship = ally.ship;
     const enemies = aliveEnemies(b);
     if (!enemies.length) return;
-    const e = nearestAlive(aship.x, aship.y, enemies);
+    /* do not shoot the ship your boarders are on */
+    let e = null, bestD = Infinity;
+    for (let i = 0; i < enemies.length; i++) {
+      const q = enemies[i];
+      if (b.board && q === b.grapple) continue;
+      const d = W.dist(aship.x, aship.y, q.x, q.y);
+      if (d < bestD) { bestD = d; e = q; }
+    }
     if (!e) return;
-    const dist = W.dist(aship.x, aship.y, e.x, e.y);
+    const dist = bestD;
     if (dist > CFG.RANGE * 0.96) return;
     ally.reload = ally.reloadMax + Math.random() * 0.7;
     const guns = W.Upgrades.guns(aship);
@@ -546,11 +725,18 @@
     const ship = st.ship;
     b.t += dt;
     if (b.reload > 0) b.reload = Math.max(0, b.reload - dt);
+    if (b.chainReload > 0) b.chainReload = Math.max(0, b.chainReload - dt);
+    if (b.grapple && b.grapple.dead) { b.grapple = null; b.board = null; b.grappleSide = 0; }
+    if (b.grapple) {
+      /* held fast by the grapnels: the helm has no way on her while lashed alongside */
+      if (b.pin) { ship.x = b.pin.x; ship.y = b.pin.y; ship.heading = b.pin.heading; }
+      ship.speed = 0; ship.target = null;
+    }
 
     const alive = aliveEnemies(b);
     if (!alive.length) { finish(st, 'win'); return; }
 
-    const target = pickTarget(ship, b);
+    const target = b.grapple ? b.grapple : pickTarget(ship, b);
     b.p = target; b.target = target;
 
     /* break off at sea: sail out of reach, or reach the shelter of a port */
@@ -567,10 +753,25 @@
       return;
     }
 
+    /* a boarding in progress: the crews clash until one side gives way */
+    if (b.board) {
+      boardTick(st, b, dt);
+      if (!G.battle) return;
+    }
+
     /* each enemy circles the player, keeping her broadside ready */
     for (let i = 0; i < b.enemies.length; i++) {
       const p = b.enemies[i];
       if (!p || p.dead) continue;
+      if (p._rigT > 0) p._rigT = Math.max(0, p._rigT - dt);
+      /* a grappled enemy stays lashed alongside, her crew busy with the lines */
+      if (b.grapple === p) {
+        const sd = b.grappleSide || 1;
+        p.x = W.clamp(ship.x + Math.cos(ship.heading + sd * Math.PI / 2) * CFG.GRAPPLE_HOLD, 70, W.WORLD.w - 70);
+        p.y = W.clamp(ship.y + Math.sin(ship.heading + sd * Math.PI / 2) * CFG.GRAPPLE_HOLD, 70, W.WORLD.h - 70);
+        p.heading = ship.heading; p.speed = 0;
+        continue;
+      }
       const dx = ship.x - p.x, dy = ship.y - p.y;
       const d = Math.hypot(dx, dy) || 1;
       const toP = Math.atan2(dy, dx);
@@ -589,10 +790,11 @@
         wy = Math.sin(toP) * (d > wantR ? 1 : -1) + Math.sin(tangent + Math.PI) * 0.6;
       }
       const want = Math.atan2(wy, wx);
-      const turn = (isNationShip(p) ? Math.max(1.4, (p.turnRate || 1.8) * 0.85) : CFG.TURN) * dt;
+      const rigged = p._rigT > 0;
+      const turn = (isNationShip(p) ? Math.max(1.4, (p.turnRate || 1.8) * 0.85) : CFG.TURN) * (rigged ? CFG.RIG_TURN : 1) * dt;
       p.heading = W.normAngle(p.heading + W.clamp(W.angleDiff(p.heading, want), -turn, turn));
       const base = isNationShip(p) ? ((p.maxSpeed || 130) * 0.62) : CFG.SPEED;
-      const targetSpeed = base * W.Ship.windFactor(p.heading, wind);
+      const targetSpeed = base * (rigged ? CFG.RIG_SPEED : 1) * W.Ship.windFactor(p.heading, wind);
       p.speed += (targetSpeed - p.speed) * Math.min(1, dt * 1.5);
       const step = p.speed * dt;
       const nx = p.x + Math.cos(p.heading) * step, ny = p.y + Math.sin(p.heading) * step;
@@ -622,6 +824,7 @@
     for (let i = 0; i < b.enemies.length; i++) {
       const p = b.enemies[i];
       if (!p || p.dead) continue;
+      if (b.grapple === p) continue;   /* lashed alongside: her guns are silent */
       p.reload = Math.max(0, (p.reload || 0) - dt);
       if (p.reload <= 0) {
         const eAim = aimAt(p, ship);
@@ -640,6 +843,13 @@
     if (!b) return null;
     const ship = G.state.ship, p = b.p;
     const aim = aimAt(ship, p);
+    const g = (b.grapple && !b.grapple.dead && b.grapple.hull > 0) ? b.grapple : null;
+    let nearest = Infinity, nearE = null;
+    (b.enemies || []).forEach(function (e) {
+      if (!e || e.dead || e.hull <= 0) return;
+      const d = W.dist(ship.x, ship.y, e.x, e.y);
+      if (d < nearest) { nearest = d; nearE = e; }
+    });
     return {
       enemy: p.name, power: p.power, hull: p.hull, maxHull: p.maxHull,
       reload: b.reload, reloadMax: b.reloadMax, enemyReload: p.reload, t: b.t,
@@ -649,7 +859,15 @@
         return { name: e.name, hull: Math.round(e.hull), maxHull: e.maxHull, power: e.power, sunk: !!e.dead };
       }),
       enemyCount: aliveEnemies(b).length,
-      allyCount: (b.allies || []).length
+      allyCount: (b.allies || []).length,
+      chainReload: b.chainReload || 0, chainReloadMax: b.chainReloadMax || 0,
+      chainReady: !b.board && !g && (b.chainReload || 0) <= 0,
+      rigged: !!(p && p._rigT > 0),
+      crew: Math.round(ship.crew || 0),
+      grapple: g ? { name: g.name, crew: Math.round(g.crew || 0), side: b.grappleSide || 1 } : null,
+      grappleReady: !g && !b.board && !!nearE && nearest <= CFG.GRAPPLE_RANGE,
+      nearestDist: Math.round(nearest === Infinity ? 0 : nearest),
+      board: b.board ? { name: b.board.enemy.name, t: b.board.t, rounds: b.board.rounds, enemyCrew: Math.round(b.board.enemy.crew || 0) } : null
     };
   };
 
