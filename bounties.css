@@ -144,3 +144,181 @@
 .job-bar { box-shadow: inset 0 0 0 1px rgba(255, 220, 150, .26), inset 0 2px 3px rgba(0, 0, 0, .6); }
 .job-bar i { background: linear-gradient(180deg, #ffe391 0%, #f2b640 45%, #c98a22 100%); }
 .job-card.done .job-bar i { background: linear-gradient(180deg, #a5e8b2 0%, #4fae70 50%, #2f7d46 100%); }
+
+/* =====================================================================
+   Wanted · Bounty Contracts (js/bountycontracts.js)
+   ===================================================================== */
+.bc-gone { display: none !important; }
+.bc-tabs {
+  display: flex; gap: 6px; margin: 0 0 8px; flex: none;
+  background: rgba(0, 0, 0, .28); border: 1.5px solid rgba(226, 178, 74, .32);
+  border-radius: 12px; padding: 4px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .4);
+}
+.bc-tab {
+  flex: 1 1 0; min-height: 42px; min-width: 0; padding: 6px 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; font-weight: 800; font-size: 14px; letter-spacing: .03em;
+  color: #cdb88c; background: transparent; border: 1.5px solid transparent;
+  border-radius: 9px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.bc-tab:hover { color: #ffe6a6; }
+.bc-tab.active {
+  color: #2c1606;
+  background: linear-gradient(180deg, #ffe391 0%, #f2b640 48%, #c98a22 100%);
+  border-color: #8a5a1f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 0 #6b4416, 0 3px 7px rgba(0, 0, 0, .35);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, .5);
+}
+.bc-tab-n, .bc-tab-badge {
+  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px;
+  display: inline-grid; place-items: center; line-height: 1; font-size: 11px; font-weight: 800;
+}
+.bc-tab-n { background: rgba(255, 216, 115, .22); color: #ffe6a6; border: 1px solid rgba(226, 178, 74, .45); }
+.bc-tab-badge { background: #3f9a61; color: #f2fff0; border: 1px solid #2f7d46; }
+.bc-tab.active .bc-tab-n { background: rgba(44, 22, 6, .2); color: #2c1606; border-color: rgba(44, 22, 6, .35); }
+.bc-tab-badge.hidden, .bc-tab-n.hidden { display: none !important; }
+
+.bc-body { padding-top: 0; }
+.bc-top { margin-bottom: 6px; }
+
+/* tier legend */
+.bc-tiers { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 2px 6px; }
+.bc-tierchip {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px; border: 1px solid rgba(226, 178, 74, .4);
+  color: #e9d6a8; background: rgba(255, 240, 200, .07); white-space: nowrap;
+}
+.bc-tierchip b { color: #ffe6a6; }
+.bc-tierchip.locked { opacity: .62; border-style: dashed; }
+.bc-tierchip.locked i { font-style: normal; color: #ffb48f; }
+.bc-tierchip.t1.open { border-color: rgba(196, 150, 96, .65); }
+.bc-tierchip.t2.open { border-color: rgba(150, 180, 196, .65); }
+.bc-tierchip.t3.open { border-color: rgba(240, 196, 90, .7); }
+.bc-tierchip.t4.open { border-color: rgba(232, 110, 90, .75); }
+.bc-tip { margin: 0 2px 8px; font-size: 12px; color: #cdb88c; font-weight: 600; line-height: 1.4; }
+.bc-warn-note {
+  margin: 0 2px 8px; padding: 7px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; line-height: 1.35;
+  color: #ffe3c8; background: rgba(176, 58, 46, .28); border: 1.5px solid rgba(255, 154, 120, .55);
+}
+
+/* ---------- wanted poster cards ---------- */
+.bc-card.bc-poster {
+  position: relative; margin-bottom: 10px; padding: 11px 12px 12px;
+  border-radius: 6px;
+  color: #3a2413;
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 250, 230, .55), rgba(255, 250, 230, 0) 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(110, 70, 28, .28), rgba(110, 70, 28, 0) 60%),
+    repeating-linear-gradient(93deg, rgba(120, 80, 36, .05) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #f0deb4 0%, #e6cd98 52%, #d5b77c 100%);
+  border: 2px solid #6b451d;
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 220, .55), inset 0 0 0 4px rgba(107, 69, 29, .35), 0 3px 8px rgba(0, 0, 0, .38);
+  display: flex; flex-direction: column; gap: 6px;
+  overflow: hidden;
+}
+.bc-card.bc-poster::before {
+  /* corner brass studs */
+  content: ""; position: absolute; inset: 5px; pointer-events: none; border-radius: 3px;
+  background:
+    radial-gradient(circle at 0 0, #8a5a1f 0 2.6px, transparent 3px),
+    radial-gradient(circle at 100% 0, #8a5a1f 0 2.6px, transparent 3px),
+    radial-gradient(circle at 0 100%, #8a5a1f 0 2.6px, transparent 3px),
+    radial-gradient(circle at 100% 100%, #8a5a1f 0 2.6px, transparent 3px);
+}
+.bc-card.bc-poster.active { border-color: #8a5a1f; }
+.bc-card.bc-poster.done, .bc-card.bc-poster.sunk, .bc-card.bc-poster.captured {
+  border-color: #2f7d46;
+  box-shadow: inset 0 0 0 2px rgba(255, 246, 220, .55), inset 0 0 0 4px rgba(47, 125, 70, .4), 0 0 0 2px rgba(127, 207, 138, .35), 0 3px 8px rgba(0, 0, 0, .38);
+}
+.bc-card.bc-poster.soon { border-left-color: #b5452e; }
+
+.bc-poster-top { display: flex; gap: 10px; align-items: center; }
+.bc-emblem { flex: 0 0 58px; width: 58px; height: 58px; color: #3a2413; }
+.bc-emblem svg { display: block; width: 100%; height: 100%; }
+.bc-poster-head { min-width: 0; flex: 1 1 auto; }
+.bc-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
+.bc-wanted {
+  font-family: var(--serif, Georgia, "Times New Roman", serif);
+  font-weight: 900; letter-spacing: .18em; text-transform: uppercase; font-size: 12px;
+  color: #f4e4c1; background: #4a2c14; padding: 2px 7px 2px 9px; border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, .25);
+}
+.bc-tier-tag {
+  font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 2px; border: 1.5px solid #6b451d; color: #4a2c14;
+  background: rgba(255, 246, 220, .45);
+}
+.tier-1 .bc-tier-tag { border-color: #8a6a3a; }
+.tier-2 .bc-tier-tag { border-color: #4f6672; color: #263a44; background: rgba(190, 214, 226, .45); }
+.tier-3 .bc-tier-tag { border-color: #9a6c18; color: #5a3c08; background: rgba(255, 222, 140, .55); }
+.tier-4 .bc-tier-tag { border-color: #8f2a1e; color: #fff0e2; background: #8f2a1e; }
+.bc-name {
+  margin: 0; font-family: var(--serif, Georgia, "Times New Roman", serif);
+  font-size: 17.5px; line-height: 1.15; color: #2a180b; font-weight: 900;
+  letter-spacing: .01em; overflow-wrap: anywhere;
+}
+.bc-ship { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; color: #5a3c1e; line-height: 1.3; overflow-wrap: anywhere; }
+.bc-ship b { color: #2a180b; font-weight: 900; }
+.tier-4 .bc-name { color: #5c1710; }
+
+.bc-pin-ic {
+  display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); background: #8f2a1e; border: 1px solid #4a120c; vertical-align: 1px;
+}
+.bc-region {
+  margin: 0; font-size: 12.5px; line-height: 1.35; font-weight: 700; color: #4a2c14;
+  padding: 5px 8px; border-radius: 6px; background: rgba(255, 246, 220, .4);
+  border: 1px dashed rgba(107, 69, 29, .5);
+}
+.bc-region b { font-weight: 900; }
+.bc-live {
+  margin: 0; font-size: 12.5px; line-height: 1.35; font-weight: 800; color: #2f5a3a;
+  padding: 5px 8px; border-radius: 6px; background: rgba(210, 236, 200, .5);
+  border: 1px dashed rgba(47, 90, 58, .45);
+}
+.bc-card.sunk .bc-live, .bc-card.captured .bc-live { color: #1f4a2c; }
+
+.bc-rewards { display: flex; flex-wrap: wrap; gap: 5px; }
+.bc-rw {
+  display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
+  font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 6px; border: 1.5px solid rgba(107, 69, 29, .55);
+  background: rgba(255, 246, 220, .5); color: #4a2c14;
+}
+.bc-rw b { font-size: 13.5px; font-weight: 900; color: #2a180b; font-variant-numeric: tabular-nums; }
+.bc-rw i { font-style: normal; font-weight: 700; opacity: .75; }
+.bc-rw.cap { border-color: #2f7d46; background: rgba(196, 232, 190, .55); color: #1f4a2c; }
+.bc-rw.rep { border-color: #2c6a7a; background: rgba(190, 228, 238, .5); color: #194a58; }
+.bc-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; color: #5a3c1e; }
+.bc-meta b { color: #2a180b; font-weight: 900; }
+.bc-dl { font-weight: 800; color: #4a2c14; }
+.bc-dl.soon { color: #a3301c; }
+.bc-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+.bc-btns .btn { min-height: 44px; padding: 8px 14px; touch-action: manipulation; }
+.bc-btns .bc-claim, .bc-btns .bc-accept { flex: 1 1 auto; }
+.bc-btns .btn:disabled { opacity: .5; }
+.bc-btns .btn.ghost { color: #4a2c14; border-color: #6b451d; background: rgba(255, 246, 220, .45); box-shadow: none; }
+
+.bc-ribbon {
+  align-self: flex-start; margin: -3px 0 -2px; padding: 2px 10px 2px 8px;
+  font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
+  color: #f4e4c1; background: linear-gradient(180deg, #b8862b, #7a531a);
+  border-radius: 2px 8px 8px 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.bc-card.captured .bc-ribbon { background: linear-gradient(180deg, #4fae70, #2f7d46); }
+.bc-card.sunk .bc-ribbon { background: linear-gradient(180deg, #c98a22, #8a5a1f); }
+.bc-card.soon .bc-ribbon { background: linear-gradient(180deg, #c9553a, #8f2a1e); }
+
+/* selected victim: the charge sheet shows through the board panel */
+.bc-body .bounty-h { color: var(--gold-l, #ffe6a6); }
+.bc-body .bounty-empty { color: #cdb88c; }
+
+@media (max-width: 389px) {
+  .bc-card.bc-poster { padding: 10px 10px 11px; }
+  .bc-emblem { flex-basis: 50px; width: 50px; height: 50px; }
+  .bc-name { font-size: 16.5px; }
+  .bc-rw { padding: 3px 6px; font-size: 10.5px; }
+  .bc-rw b { font-size: 12.5px; }
+}
