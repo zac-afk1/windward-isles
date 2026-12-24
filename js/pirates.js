@@ -257,7 +257,7 @@
           q.cooldown -= dt;
           if (q.cooldown <= 0) { q.cooldown = 0; q.wp = null; }
         }
-        if (q.state === 'battle') continue;
+        if (q.state === 'battle' || q._sk) continue;   /* in a player battle or another fight */
         const dP = W.dist(q.x, q.y, ship.x, ship.y);
         if (q.state === 'chase') {
           q.chaseT += dt;
@@ -279,7 +279,7 @@
       if (!chasing && canStart) {
         for (let i = 0; i < grp.length; i++) {
           const q = grp[i];
-          if (q.state === 'battle' || q.cooldown > 0) continue;
+          if (q.state === 'battle' || q._sk || q.cooldown > 0) continue;
           q.state = 'chase'; q.chaseT = 0; q.stuckT = 0;
           ev.sighted.push(q);
         }
@@ -306,7 +306,7 @@
 
     for (let i = 0; i < ps.list.length; i++) {
       const q = ps.list[i];
-      if (q.dead || q.state === 'battle') continue;
+      if (q.dead || q.state === 'battle' || q._sk) continue;
       steer(q, st, dt, wind, rand);
     }
     /* a ship of a power our Letter of Marque names as an enemy, close enough to fight */
