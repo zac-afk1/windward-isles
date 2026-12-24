@@ -23,3 +23,27 @@
   .city-row-main { flex-wrap: wrap; }
   .city-actions { width: 100%; justify-content: flex-end; }
 }
+
+/* =====================================================================
+   Captain's log & ship's fittings theme (city buildings menu)
+   ===================================================================== */
+.city-head h2 { margin: 0; text-align: left; }
+.city-head h2::after { margin-left: 0; }
+.city-head p { color: #d9c79c; }
+.city-head .icon-btn { flex-shrink: 0; }
+.city-strip .tav-stat {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .1), rgba(255, 240, 200, .03));
+  border: 1.5px solid rgba(226, 178, 74, .34);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .14);
+}
+.city-row {
+  background: linear-gradient(180deg, rgba(255, 220, 150, .07), rgba(255, 240, 200, .02));
+  border: 1.5px solid rgba(226, 178, 74, .3);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 165, .1);
+}
+.city-row.built { border-color: rgba(127, 207, 138, .5); box-shadow: inset 3px 0 0 rgba(127, 207, 138, .8), inset 0 1px 0 rgba(255, 228, 165, .1); }
+.city-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.city-txt h3 { font-family: var(--serif); letter-spacing: .01em; }
+.city-built { border: 1px solid rgba(127, 207, 138, .45); }
+.city-details { border-top: 1px dashed rgba(226, 178, 74, .3); }
