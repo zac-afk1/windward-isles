@@ -294,7 +294,24 @@ wp: { x: loc.x, y: loc.y }
 if (!c.target || typeof c.target !== 'object') c.target = {};
 c.target.x = loc.x; c.target.y = loc.y; c.target.heading = heading;
 c.target.alive = true; c.target.spawnedDay = Math.floor(dayNow(st));
+c.anchorX = loc.x; c.anchorY = loc.y;
 return target;
+}
+function anchorOf(c) {
+if (isFinite(c.anchorX) && isFinite(c.anchorY)) return { x: +c.anchorX, y: +c.anchorY };
+const port = portById(c.regionPort);
+if (port && port.dock) {
+const a = isFinite(c.anchorAngle) ? c.anchorAngle : 0;
+const d = isFinite(c.anchorDist) ? c.anchorDist : 760;
+return { x: port.dock.x + Math.cos(a) * d, y: port.dock.y + Math.sin(a) * d };
+}
+return null;
+}
+function pinTarget(c, q) {
+if (!q || q.dead || q.state === 'chase' || q.state === 'battle' || q._sk) return;
+const an = anchorOf(c);
+if (!an) return;
+if (Math.hypot(q.x - an.x, q.y - an.y) > 560) { q.wp = { x: an.x, y: an.y }; if (q.cooldown > 0) q.cooldown = 0; }
 }
 function findTarget(st, c) {
 if (!st || !st.pirates || !Array.isArray(st.pirates.list)) return null;
@@ -333,6 +350,7 @@ if (q) {
 if (q._bcId !== c.id) { applyTargetStats(q, c); changed = true; }
 if (!c.target || typeof c.target !== 'object') c.target = {};
 c.target.x = q.x; c.target.y = q.y; c.target.heading = q.heading; c.target.alive = true;
+pinTarget(c, q);
 } else {
 const at = (c.target && isFinite(c.target.x) && isFinite(c.target.y)) ? { x: c.target.x, y: c.target.y } : null;
 spawnTarget(st, c, at);
@@ -936,6 +954,7 @@ if (q) {
 if (q._bcId !== c.id) applyTargetStats(q, c);
 if (!c.target) c.target = {};
 c.target.x = q.x; c.target.y = q.y; c.target.heading = q.heading; c.target.alive = true;
+pinTarget(c, q);
 } else if (!G.battle) {
 const at = (c.target && isFinite(c.target.x) && isFinite(c.target.y)) ? { x: c.target.x, y: c.target.y } : null;
 spawnTarget(st, c, at);
@@ -992,6 +1011,7 @@ if (isFinite(o.doneDay)) out.doneDay = Math.floor(+o.doneDay);
 if (o.target && typeof o.target === 'object' && isFinite(o.target.x) && isFinite(o.target.y)) {
 out.target = { x: +o.target.x, y: +o.target.y, heading: isFinite(o.target.heading) ? +o.target.heading : 0, alive: !!o.target.alive };
 } else out.target = null;
+if (isFinite(o.anchorX) && isFinite(o.anchorY)) { out.anchorX = +o.anchorX; out.anchorY = +o.anchorY; }
 return out;
 }
 function loadD() {
