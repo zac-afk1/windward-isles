@@ -82,7 +82,7 @@
       if (UI.handlers.saveAndExit) UI.handlers.saveAndExit();
     });
     els['menu-help'].addEventListener('click', function () {
-      W.Audio.play('click'); UI.handlers.openHelp('menu');
+      W.Audio.play('click'); UI.openHelp('menu');
     });
     els['menu-new'].addEventListener('click', function () {
       W.Audio.play('click'); UI.handlers.newFromMenu();
@@ -222,6 +222,12 @@
   UI.showGame = function () {
     els['title-screen'].classList.add('hidden');
     els['help-screen'].classList.add('hidden');
+    els['menu-screen'].classList.add('hidden');
+    els['market-screen'].classList.add('hidden');
+    UI.marketOpen = false;
+    if (els['encounter-screen']) els['encounter-screen'].classList.add('hidden');
+    if (els['ship-screen']) els['ship-screen'].classList.add('hidden');
+    if (els['battle-bar']) els['battle-bar'].classList.add('hidden');
     els['hud'].classList.remove('hidden');
   };
 
