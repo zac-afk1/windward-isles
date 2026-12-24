@@ -54,6 +54,13 @@
     return W.clamp(1.15 - 0.5 * (dist / CFG.RANGE), 0.6, 1);
   }
 
+  /* How square the broadside is: 0 at the edge of the arc, 1 with the enemy right on the beam.
+     A square shot lands more of the guns on the target. */
+  function squareOf(aim) {
+    const arcMin = Math.cos(CFG.ARC);
+    return W.clamp((Math.abs(Math.sin(aim.rel)) - arcMin) / (1 - arcMin), 0, 1);
+  }
+
   function aliveEnemies(b) {
     return (b && b.enemies ? b.enemies : []).filter(function (e) { return e && !e.dead && e.hull > 0; });
   }
@@ -95,6 +102,8 @@
     }
     return out;
   }
+
+  B.takeCargo = takeCargo;
 
   function dropLoot(st, x, y, cargo) {
     if (!st || !cargo) return null;
@@ -235,7 +244,7 @@
     if (!lead) {
       for (let i = 0; i < nations.length; i++) {
         const q = nations[i];
-        if (!q || q.dead || q.state === 'battle') continue;
+        if (!q || q.dead || q.state === 'battle' || q._sk) continue;
         if (!isFoe(st, q)) continue;
         const d = W.dist(ship.x, ship.y, q.x, q.y);
         if (d <= CFG.ENGAGE && d < leadD) { leadD = d; lead = q; }
@@ -253,7 +262,7 @@
         if (!lead.groupId || q.groupId !== lead.groupId) continue;
         if (W.dist(ship.x, ship.y, q.x, q.y) > 1150) continue;
       }
-      if (isNationShip(q) && q.state === 'battle') continue;
+      if (isNationShip(q) && (q.state === 'battle' || q._sk)) continue;
       group.push(q);
     }
     if (!group.length) group.push(lead);
@@ -439,8 +448,14 @@
     W.Render.shot(px, py, p.x + (Math.random() - 0.5) * 18, p.y + (Math.random() - 0.5) * 18);
     W.Render.shake(0.25);
     const cb = (ship.cannonBonus || 0);
-    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12 + cb * 1) * (0.8 + Math.random() * 0.4) * rangeFactor(aim.dist)));
+    /* a square broadside puts every gun on the target; a glancing shot throws half of them wide */
+    const square = squareOf(aim);
+    const aimMult = 0.8 + 0.7 * square;
+    const dmg = Math.max(3, Math.round((8 + guns * 3.5 + ship.crew * 0.12 + cb * 1) * (0.9 + Math.random() * 0.2) * rangeFactor(aim.dist) * aimMult));
     p.hull = Math.max(0, p.hull - dmg);
+    /* tell the player how good that broadside was */
+    const label = square > 0.82 ? 'Square broadside!' : (square > 0.45 ? 'Solid hit' : 'Glancing shot');
+    if (B.cb.toast) B.cb.toast(label + ' -' + dmg, square > 0.82 ? 'ok' : '', 1500);
     if (p.hull <= 0) {
       sinkEnemy(st, p);
       return { ok: true, hit: true, sunk: true, dmg: dmg };
@@ -595,14 +610,7 @@
       p.y = W.clamp(p.y, 70, W.WORLD.h - 70);
     }
 
-    /* your gunners fire on their own as soon as an enemy lies in the arc */
-    if (b.reload <= 0) {
-      const aimNow = aimAt(ship, b.target);
-      if (aimNow.inRange && aimNow.broadside) {
-        B.fire(st, b.target);
-        if (!G.battle) return;
-      }
-    }
+    /* your gunners wait for your order: tap Fire when the enemy is square on your beam */
 
     /* your escorts fire on the nearest enemy in reach */
     for (let i = 0; i < b.allies.length; i++) {
@@ -635,7 +643,7 @@
     return {
       enemy: p.name, power: p.power, hull: p.hull, maxHull: p.maxHull,
       reload: b.reload, reloadMax: b.reloadMax, enemyReload: p.reload, t: b.t,
-      dist: Math.round(aim.dist), bearing: aim.bearing, inRange: aim.inRange, broadside: aim.broadside,
+      dist: Math.round(aim.dist), bearing: aim.bearing, inRange: aim.inRange, broadside: aim.broadside, square: squareOf(aim),
       shots: b.shots, eShots: b.eShots,
       enemies: (b.enemies || []).map(function (e) {
         return { name: e.name, hull: Math.round(e.hull), maxHull: e.maxHull, power: e.power, sunk: !!e.dead };
@@ -644,6 +652,11 @@
       allyCount: (b.allies || []).length
     };
   };
+
+  /* fights between other ships live in js/skirmish.js: load it right after this file */
+  if (!W.Skirmish && typeof document !== 'undefined' && typeof document.write === 'function') {
+    document.write('<script src="js/skirmish.js"><\/script>');
+  }
 
   W.Battle = B;
 })();
